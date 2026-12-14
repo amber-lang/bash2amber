@@ -1,132 +1,113 @@
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 use crate::bash::ast::*;
 
-use super::context::GlobalVarType;
-use super::syntax::{classify_assignment_rhs, is_identifier};
+use super::syntax::is_identifier;
+use super::types::arithmetic_assignment_target;
 
-pub(super) fn collect_non_local_assignments(commands: &[Command], out: &mut HashMap<String, Option<GlobalVarType>>) {
+/// Names of variables assigned (without `local`) by the commands, including
+/// assignments nested in compound commands but not in function definitions or
+/// subshells. Returned in order of first appearance.
+pub(super) fn assigned_names(commands: &[Command]) -> Vec<String> {
+    let mut names = Vec::new();
     for command in commands {
-        collect_non_local_assignments_from_command(command, out);
+        collect_assigned_names(command, &mut names);
     }
+    names
 }
 
-fn collect_non_local_assignments_from_command(command: &Command, out: &mut HashMap<String, Option<GlobalVarType>>) {
+fn collect_assigned_names(command: &Command, out: &mut Vec<String>) {
+    let mut push = |name: &str| {
+        if !out.iter().any(|existing| existing == name) {
+            out.push(name.to_string());
+        }
+    };
+
     match command {
         Command::Simple(simple) => {
-            // Skip `local` assignments
-            if simple.words.first().is_some_and(|w| w == "local") {
-                return;
-            }
-            if let Some(first_word) = simple.words.first() {
-                if let Some((name, value)) = first_word.split_once('=') {
-                    if is_identifier(name) {
-                        let rhs_type = classify_assignment_rhs(value);
-                        let entry = out.entry(name.to_string()).or_insert(Some(rhs_type));
-                        if let Some(existing) = *entry {
-                            *entry = existing.merge(rhs_type);
-                        }
-                    }
-                }
+            if let Some(name) = simple
+                .words
+                .first()
+                .and_then(|word| word.split_once('='))
+                .map(|(name, _)| name)
+                .filter(|name| is_identifier(name))
+            {
+                push(name);
             }
         }
-        Command::If(if_cmd) => {
-            collect_non_local_assignments(&if_cmd.then_body, out);
-            if let Some(else_body) = &if_cmd.else_body {
-                collect_non_local_assignments(else_body, out);
+        Command::Arithmetic(arith) => {
+            if let Some(name) = arithmetic_assignment_target(&arith.expression) {
+                push(&name);
             }
         }
-        Command::While(while_cmd) => {
-            collect_non_local_assignments(&while_cmd.body, out);
-        }
-        Command::For(for_cmd) => {
-            collect_non_local_assignments(&for_cmd.body, out);
-        }
-        Command::CStyleFor(for_cmd) => {
-            collect_non_local_assignments(&for_cmd.body, out);
-        }
-        Command::Case(case_cmd) => {
-            for clause in &case_cmd.clauses {
-                collect_non_local_assignments(&clause.body, out);
+        Command::Function(_) | Command::Subshell(_) | Command::Background(_) => {}
+        _ => {
+            for child in command.children() {
+                collect_assigned_names(child, out);
             }
         }
-        Command::Group(body) => {
-            collect_non_local_assignments(body, out);
-        }
-        Command::Function(_) => {
-            // Don't recurse into nested function definitions
-        }
-        Command::Arithmetic(_) | Command::Background(_) | Command::Connection(_) => {}
     }
 }
 
-pub(super) fn commands_reference_variable(commands: &[Command], var_name: &str) -> bool {
-    let dollar_var = format!("${var_name}");
-    let braced_var = format!("${{{var_name}}}");
-    commands
-        .iter()
-        .any(|cmd| command_references_variable(cmd, &dollar_var, &braced_var))
+/// Names of all variables referenced by the commands (`$name`, `${name...}`
+/// and bare names inside arithmetic), including function bodies.
+pub(super) fn referenced_names(commands: &[Command]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for command in commands {
+        command.walk(&mut |inner| {
+            let arithmetic = matches!(inner, Command::Arithmetic(_) | Command::CStyleFor(_));
+            for word in inner.own_words() {
+                collect_referenced_names(word, arithmetic, &mut names);
+            }
+        });
+    }
+    names
 }
 
-fn command_references_variable(command: &Command, dollar_var: &str, braced_var: &str) -> bool {
-    match command {
-        Command::Simple(simple) => simple
-            .words
-            .iter()
-            .any(|word| word.contains(dollar_var) || word.contains(braced_var)),
-        Command::If(if_cmd) => {
-            command_references_variable(&if_cmd.condition, dollar_var, braced_var)
-                || if_cmd
-                    .then_body
-                    .iter()
-                    .any(|c| command_references_variable(c, dollar_var, braced_var))
-                || if_cmd.else_body.as_ref().is_some_and(|body| {
-                    body.iter()
-                        .any(|c| command_references_variable(c, dollar_var, braced_var))
-                })
+fn collect_referenced_names(text: &str, arithmetic: bool, out: &mut HashSet<String>) {
+    let chars: Vec<char> = text.chars().collect();
+    let mut i = 0usize;
+    let mut in_arith = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch == '$' && chars.get(i + 1) == Some(&'(') && chars.get(i + 2) == Some(&'(') {
+            in_arith += 1;
+            i += 3;
+            continue;
         }
-        Command::While(while_cmd) => {
-            command_references_variable(&while_cmd.condition, dollar_var, braced_var)
-                || while_cmd
-                    .body
-                    .iter()
-                    .any(|c| command_references_variable(c, dollar_var, braced_var))
+        if ch == ')' && chars.get(i + 1) == Some(&')') && in_arith > 0 {
+            in_arith -= 1;
+            i += 2;
+            continue;
         }
-        Command::For(for_cmd) => {
-            for_cmd.items.iter().any(|w| w.contains(dollar_var) || w.contains(braced_var))
-                || for_cmd
-                    .body
-                    .iter()
-                    .any(|c| command_references_variable(c, dollar_var, braced_var))
+        if ch == '$' {
+            let mut start = i + 1;
+            if chars.get(start) == Some(&'{') {
+                start += 1;
+                if matches!(chars.get(start), Some('#' | '!')) {
+                    start += 1;
+                }
+            }
+            let mut end = start;
+            while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
+                end += 1;
+            }
+            let name: String = chars[start..end].iter().collect();
+            if is_identifier(&name) {
+                out.insert(name);
+            }
+            i = end.max(i + 1);
+            continue;
         }
-        Command::CStyleFor(for_cmd) => for_cmd
-            .body
-            .iter()
-            .any(|c| command_references_variable(c, dollar_var, braced_var)),
-        Command::Case(case_cmd) => {
-            case_cmd.word.contains(dollar_var)
-                || case_cmd.word.contains(braced_var)
-                || case_cmd.clauses.iter().any(|clause| {
-                    clause
-                        .body
-                        .iter()
-                        .any(|c| command_references_variable(c, dollar_var, braced_var))
-                })
+        if (arithmetic || in_arith > 0) && (ch.is_ascii_alphabetic() || ch == '_') {
+            let mut end = i + 1;
+            while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
+                end += 1;
+            }
+            out.insert(chars[i..end].iter().collect());
+            i = end;
+            continue;
         }
-        Command::Group(body) => body
-            .iter()
-            .any(|c| command_references_variable(c, dollar_var, braced_var)),
-        Command::Function(func) => func
-            .body
-            .iter()
-            .any(|c| command_references_variable(c, dollar_var, braced_var)),
-        Command::Background(inner) => command_references_variable(inner, dollar_var, braced_var),
-        Command::Connection(conn) => {
-            command_references_variable(&conn.left, dollar_var, braced_var)
-                || command_references_variable(&conn.right, dollar_var, braced_var)
-        }
-        Command::Arithmetic(arith) => {
-            arith.expression.contains(dollar_var) || arith.expression.contains(braced_var)
-        }
+        i += 1;
     }
 }

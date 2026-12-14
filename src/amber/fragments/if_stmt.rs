@@ -2,7 +2,7 @@ use super::{BlockFragment, FragmentKind, FragmentRenderable, TranslateMetadata};
 
 #[derive(Debug, Clone)]
 pub struct IfFragment {
-    pub condition: Box<FragmentKind>,
+    pub condition: String,
     pub then_body: BlockFragment,
     pub else_body: Option<BlockFragment>,
 }
@@ -17,11 +17,7 @@ impl FragmentRenderable for IfFragment {
 
         let pad = meta.pad();
         let mut lines = Vec::new();
-        let mut inline_meta = TranslateMetadata::default();
-        lines.push(format!(
-            "{pad}if {} {{",
-            (*condition).to_string(&mut inline_meta)
-        ));
+        lines.push(format!("{pad}if {condition} {{"));
 
         let rendered_then = then_body.to_string(meta);
         if !rendered_then.is_empty() {

@@ -2,4 +2,5 @@ fun wrap(msg: Text): Text {
     return "[{msg}]"
 }
 let output = wrap("hello")
-echo(output)
+trust $ echo \${nameof(output)} $
+exit(status())

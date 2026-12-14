@@ -1,3 +1,4 @@
-trust $ echo hi > file $
-trust $ echo hi >> file $
-trust $ ls &> file $
+trust $ echo hi>file $
+trust $ echo hi>>file $
+trust $ ls &>file $
+exit(status())

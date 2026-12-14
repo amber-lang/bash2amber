@@ -1,2 +1,2 @@
-trust $ x="\\\$HOME" $
-trust $ echo "\$x" $
+let x = "$HOME"
+echo(x)

@@ -1,0 +1,6 @@
+let name = "World"
+trust $ cat <<<"Hello \${nameof(name)}
+It's \\"quoted\\"" $
+trust $ cat <<<'No \$expansion here' $
+trust $ cat <<<"indented \${nameof(name)}" $
+echo("after")

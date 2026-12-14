@@ -1,0 +1,9 @@
+let n = 0
+while not (n >= 3) {
+    echo("n={n}")
+    n = n + 1
+}
+trust $ ( cd /tmp && pwd ) $
+let x = "outer"
+trust $ ( {nameof(x)}=inner; echo "\${nameof(x)}" ) $
+echo(x)

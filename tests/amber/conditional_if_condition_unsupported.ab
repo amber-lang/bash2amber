@@ -1,5 +1,6 @@
 fun run() {
-    if trust $ grep -q "needle" /dev/null $ {
+    trust $ grep -q "needle" /dev/null $
+    if status() == 0 {
         echo("found")
     } else {
         echo("missing")

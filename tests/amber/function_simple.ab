@@ -1,4 +1,4 @@
-fun foo(arg1) {
+fun foo(arg1: Text) {
     echo("Hello {arg1}")
 }
 foo("Pablo")

@@ -1,0 +1,16 @@
+import { trim } from "std/text"
+
+let tmp = trust $ mktemp $
+trust $ printf 'a b\\n  padded line  \\nlast\\n' > "\${nameof(tmp)}" $
+trust $ while read -r first second; do echo "[\$first|\$second]"; done < "\${nameof(tmp)}" $
+let count = 0
+for raw_line in trust lines(tmp) {
+    let line = trim(raw_line)
+    count = count + 1
+    echo("<{line}>")
+}
+echo("lines: {count}")
+for line in trust lines(tmp) {
+    echo("<{line}>")
+}
+trust rm(tmp, false, true)

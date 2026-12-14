@@ -1,0 +1,10 @@
+let s = "Hello World"
+echo(len(s))
+trust $ echo "\$\{{nameof(s)}:0:5}" $
+trust $ echo "\$\{{nameof(s)}/World/There}" $
+trust $ echo "\$\{{nameof(s)},,}" $
+let file = "archive.tar.gz"
+trust $ echo "\$\{{nameof(file)}%%.*} \$\{{nameof(file)}#*.}" $
+trust $ x=\$\{undefined:-default} $
+trust $ echo "\$x" $
+exit(status())

@@ -1,1 +1,2 @@
 trust $ ls | grep src && echo "ok" $
+exit(status())

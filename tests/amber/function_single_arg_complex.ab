@@ -1,6 +1,6 @@
-fun process_item(value) {
+fun process_item(value: Text) {
     echo("input:{value}")
-    trust $ printf -v {nameof value} "%s_processed" {value} $
+    trust $ printf -v {nameof(value)} "%s_processed" "\${nameof(value)}" $
     echo(value)
 }
 process_item("amber")

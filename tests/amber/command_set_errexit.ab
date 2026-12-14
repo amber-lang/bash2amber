@@ -1,0 +1,2 @@
+$ false $ failed(code) { exit(code) }
+echo("never printed")

@@ -1,0 +1,4 @@
+trust $ a=hi $
+trust $ r=a $
+trust $ echo "\$\{!r}" $
+exit(status())

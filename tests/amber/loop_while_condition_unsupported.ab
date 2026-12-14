@@ -1,4 +1,6 @@
-while trust $ grep -q "needle" /dev/null $ {
+while true {
+    trust $ grep -q "needle" /dev/null $
+    if status() != 0 { break }
     echo("loop")
 }
 echo("done")

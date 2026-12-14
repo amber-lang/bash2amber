@@ -1,2 +1,10 @@
-trust $ fact() \{ n="\$1"; if [ "\$n" -le 1 ]; then echo 1; else prev=\$((n - 1)); sub=\$(fact "\$prev" ); echo \$((n * sub)); fi; } $
-trust $ fact 5 $
+fun fact(n: Int): Int {
+    if n <= 1 {
+        return 1
+    } else {
+        let prev = n - 1
+        let sub = fact(prev)
+        return n * sub
+    }
+}
+echo(fact(5))

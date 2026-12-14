@@ -2,9 +2,8 @@ use std::sync::LazyLock;
 
 use crate::bash::ast::*;
 
-use super::context::GlobalVarType;
 
-pub(super) fn is_identifier(text: &str) -> bool {
+pub(crate) fn is_identifier(text: &str) -> bool {
     let mut chars = text.chars();
     let Some(first) = chars.next() else {
         return false;
@@ -50,16 +49,19 @@ pub(super) fn sanitize_function_name(name: &str) -> String {
     out
 }
 
-pub(super) fn is_number(text: &str) -> bool {
-    text.parse::<i64>().is_ok() || text.parse::<f64>().is_ok()
+/// Returns true for integer literals that Bash and Amber print identically
+/// (no leading `+`, no leading zeros).
+pub(crate) fn is_int_literal(text: &str) -> bool {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    !digits.is_empty()
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && (digits == "0" || !digits.starts_with('0'))
+        && text != "-0"
+        && text.parse::<i64>().is_ok()
 }
 
-pub(super) fn is_double_quoted(word: &str) -> bool {
+pub(crate) fn is_double_quoted(word: &str) -> bool {
     word.len() >= 2 && word.starts_with('"') && word.ends_with('"')
-}
-
-pub(super) fn is_single_quoted(word: &str) -> bool {
-    word.len() >= 2 && word.starts_with('\'') && word.ends_with('\'')
 }
 
 pub(super) fn is_reserved_keyword(word: &str) -> bool {
@@ -93,56 +95,16 @@ pub(super) fn detect_function_traits(commands: &[Command]) -> FunctionTraits {
 }
 
 fn detect_command_traits(command: &Command) -> FunctionTraits {
-    match command {
-        Command::Simple(simple) => simple
-            .words
-            .iter()
-            .map(|word| analyze_text(word))
-            .fold(FunctionTraits::default(), FunctionTraits::merge),
-        Command::Arithmetic(arith) => analyze_text(&arith.expression),
-        Command::Background(inner) => detect_command_traits(inner),
-        Command::Connection(connection) => {
-            detect_command_traits(&connection.left).merge(detect_command_traits(&connection.right))
-        }
-        Command::If(if_cmd) => {
-            let cond = detect_command_traits(&if_cmd.condition);
-            let then_traits = detect_function_traits(&if_cmd.then_body);
-            let else_traits = if_cmd
-                .else_body
-                .as_ref()
-                .map(|body| detect_function_traits(body))
-                .unwrap_or_default();
-            cond.merge(then_traits).merge(else_traits)
-        }
-        Command::While(while_cmd) => {
-            detect_command_traits(&while_cmd.condition).merge(detect_function_traits(&while_cmd.body))
-        }
-        Command::For(for_cmd) => detect_function_traits(&for_cmd.body),
-        Command::CStyleFor(for_cmd) => {
-            let init = analyze_text(&for_cmd.init);
-            let cond = analyze_text(&for_cmd.condition);
-            let update = analyze_text(&for_cmd.update);
-            init.merge(cond).merge(update).merge(detect_function_traits(&for_cmd.body))
-        }
-        Command::Case(case_cmd) => {
-            let subject = analyze_text(&case_cmd.word);
-            let clauses = case_cmd
-                .clauses
-                .iter()
-                .map(|clause| {
-                    let pattern_traits = clause
-                        .patterns
-                        .iter()
-                        .map(|pattern| analyze_text(pattern))
-                        .fold(FunctionTraits::default(), FunctionTraits::merge);
-                    pattern_traits.merge(detect_function_traits(&clause.body))
-                })
-                .fold(FunctionTraits::default(), FunctionTraits::merge);
-            subject.merge(clauses)
-        }
-        Command::Function(function) => detect_function_traits(&function.body),
-        Command::Group(body) => detect_function_traits(body),
-    }
+    let own = command
+        .own_words()
+        .into_iter()
+        .map(analyze_text)
+        .fold(FunctionTraits::default(), FunctionTraits::merge);
+    command
+        .children()
+        .into_iter()
+        .map(detect_command_traits)
+        .fold(own, FunctionTraits::merge)
 }
 
 /// Analyze text for positional references and variadic usage
@@ -201,7 +163,7 @@ fn max_positional_reference(text: &str) -> usize {
     max_found
 }
 
-pub(super) fn strip_outer_double_quotes(word: &str) -> &str {
+pub(crate) fn strip_outer_double_quotes(word: &str) -> &str {
     if is_double_quoted(word) {
         &word[1..word.len() - 1]
     } else {
@@ -209,48 +171,24 @@ pub(super) fn strip_outer_double_quotes(word: &str) -> &str {
     }
 }
 
-pub(super) fn classify_assignment_rhs(value: &str) -> GlobalVarType {
-    if value.is_empty() {
-        return GlobalVarType::Text;
-    }
-    if is_number(value) {
-        return GlobalVarType::Int;
-    }
-    if value.starts_with("$((") && value.ends_with("))") {
-        return GlobalVarType::Int;
-    }
-    if is_double_quoted(value) {
-        let inner = &value[1..value.len() - 1];
-        // Pure variable ref like "$result" → Unknown
-        if inner.starts_with('$')
-            && !inner.contains(' ')
-            && inner[1..].chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '{' || c == '}')
-        {
-            return GlobalVarType::Unknown;
-        }
-        return GlobalVarType::Text;
-    }
-    if is_single_quoted(value) {
-        return GlobalVarType::Text;
-    }
-    if value.starts_with('$') {
-        return GlobalVarType::Unknown;
-    }
-    GlobalVarType::Unknown
-}
-
+/// Keywords and builtin names that Amber (staging) rejects as identifiers.
 static RESERVED_KEYWORDS: LazyLock<Vec<&str>> = LazyLock::new(|| {
     vec![
         "Bool",
+        "Int",
         "Null",
-        "Number",
+        "Num",
         "Text",
         "and",
         "as",
+        "await",
         "break",
         "cd",
+        "clear",
         "const",
         "continue",
+        "cp",
+        "disown",
         "echo",
         "else",
         "exit",
@@ -268,26 +206,34 @@ static RESERVED_KEYWORDS: LazyLock<Vec<&str>> = LazyLock::new(|| {
         "len",
         "let",
         "lines",
+        "lock",
         "loop",
+        "ls",
         "main",
         "mv",
         "nameof",
-        "touch",
         "not",
         "null",
         "or",
+        "pid",
         "pub",
+        "pwd",
         "ref",
         "return",
+        "rm",
+        "shellname",
+        "shellversion",
         "silent",
         "sleep",
         "status",
-        "sudo",
         "succeeded",
+        "sudo",
         "suppress",
+        "test",
         "then",
-        "trust",
+        "touch",
         "true",
+        "trust",
         "unsafe",
         "while",
     ]

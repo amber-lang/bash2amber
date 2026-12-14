@@ -1,3 +1,2 @@
-for item in trust $ "\$@" $ {
-    echo(item)
-}
+trust $ for item in "\$@"; do echo "\$item"; done $
+exit(status())

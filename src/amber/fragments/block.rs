@@ -21,7 +21,6 @@ impl BlockFragment {
 
 impl FragmentRenderable for BlockFragment {
     fn to_string(self, meta: &mut TranslateMetadata) -> String {
-        let root_scope = meta.is_root();
         if self.increase_indent {
             meta.increase_indent();
         }
@@ -48,11 +47,7 @@ impl FragmentRenderable for BlockFragment {
             meta.decrease_indent();
         }
 
-        let mut output = result.join("\n");
-        if root_scope && !self.increase_indent && !output.is_empty() && !output.ends_with('\n') {
-            output.push('\n');
-        }
-        output
+        result.join("\n")
     }
 
     fn to_frag(self) -> FragmentKind {

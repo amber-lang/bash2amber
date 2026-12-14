@@ -1,13 +1,16 @@
 use crate::bash::ast::*;
 
 use crate::amber::builtins;
-use crate::amber::fragments::{FragmentKind, FragmentRenderable, RawFragment, VarStmtFragment};
+use crate::amber::fragments::{
+    BlockFragment, FragmentKind, FragmentRenderable, RawFragment, VarStmtFragment,
+};
 
-use super::context::{FunctionRenderMode, RenderContext, TypeCommentReturnContract};
-use super::fallback::command_literal_from_command;
-use super::fragment_expr::render_expression_fragment;
-use super::syntax::{is_identifier, is_number};
-use super::word::{parse_assignment, render_simple_function_call_expr, word_to_expr};
+use super::bash_word::{has_unquoted_redirection, word_literal_value};
+use super::control_flow::render_arithmetic_assignment;
+use super::context::{FunctionRenderMode, RenderContext, TypeCommentReturnContract, VarType};
+use super::fallback::{command_literal_from_command, statement_from_command};
+use super::substitution::render_echo_payload;
+use super::word::{parse_assignment, render_simple_function_call_expr, word_to_typed};
 
 pub(super) fn render_simple(simple: &SimpleCommand, ctx: &mut RenderContext) -> Option<FragmentKind> {
     if let Some(assignment) = parse_assignment(simple, ctx) {
@@ -16,118 +19,178 @@ pub(super) fn render_simple(simple: &SimpleCommand, ctx: &mut RenderContext) -> 
         if !assignment.is_reassignment && assignment.name == assignment.value {
             return None;
         }
+        // `x=$(cmd)` fails when `cmd` fails (relevant with `set -e`).
+        let value = match assignment.value.strip_prefix("trust ") {
+            Some(failable) if ctx.errexit() => ctx.handle_failure(failable),
+            _ => assignment.value,
+        };
         return Some(
             VarStmtFragment {
                 name: assignment.name,
-                value: Box::new(render_expression_fragment(&assignment.value)),
+                value,
                 is_reassignment: assignment.is_reassignment,
             }
             .to_frag(),
         );
     }
 
-    if let Some(printf_v) = render_printf_v(simple, ctx) {
-        return Some(RawFragment { value: printf_v }.to_frag());
-    }
-
-    if let Some(call) = render_function_call_statement(simple, ctx) {
-        return Some(RawFragment { value: call }.to_frag());
-    }
-
-    if simple.words.first().is_some_and(|word| word == "echo") {
-        if simple.words.len() == 1 {
-            return Some(
-                RawFragment {
-                    value: "echo(\"\")".to_string(),
-                }
-                .to_frag(),
-            );
-        }
-
-        if simple.words.len() == 2
-            && let Some(expr) = word_to_expr(&simple.words[1], ctx)
+    if !simple.words.iter().any(|word| has_unquoted_redirection(word)) {
+        if simple.words.first().is_some_and(|word| word == "return")
+            && let Some(statement) = render_return(&simple.words[1..], ctx)
         {
-            return Some(
-                RawFragment {
-                    value: format!("echo({expr})"),
-                }
-                .to_frag(),
-            );
+            return Some(raw(statement));
         }
 
-        if simple.words.len() > 2 {
-            let merged = simple.words[1..].join(" ");
-            let merged_trimmed = merged.trim();
-            if merged_trimmed.starts_with("$((")
-                && merged_trimmed.ends_with("))")
-                && let Some(expr) = word_to_expr(merged_trimmed, ctx)
-            {
-                return Some(
-                    RawFragment {
-                        value: format!("echo({expr})"),
-                    }
-                    .to_frag(),
-                );
+        if simple.words.first().is_some_and(|word| word == "set")
+            && let Some(fragment) = render_set(&simple.words[1..], ctx)
+        {
+            return Some(fragment);
+        }
+
+        if simple.words.first().is_some_and(|word| word == "let")
+            && let Some(fragment) = render_let(&simple.words[1..], ctx)
+        {
+            return Some(fragment);
+        }
+
+        if let Some(call) = render_function_call_statement(simple, ctx) {
+            return Some(raw(call));
+        }
+
+        if simple.words.first().is_some_and(|word| word == "echo")
+            && let Some(payload) = render_echo_payload(&Command::Simple(simple.clone()), ctx)
+        {
+            if let Some(return_type) = ctx.echo_return() {
+                // The enclosing function returns its output (see `EchoReturnShapes`).
+                if let Some(value) = payload.coerce(return_type) {
+                    return Some(raw(format!("return {value}")));
+                }
+            } else {
+                return Some(raw(format!("echo({})", payload.code)));
             }
         }
-    }
 
-    // Try to convert to Amber builtins (rm, cp, mv, ls, etc.)
-    if let Some(builtin) = builtins::render_builtin(simple, ctx) {
-        return Some(RawFragment { value: builtin }.to_frag());
-    }
-
-    Some(
-        RawFragment {
-            value: command_literal_from_command(&Command::Simple(simple.clone()), ctx),
+        if simple.words.first().is_some_and(|word| word == "echo")
+            && ctx.echo_return() == Some(VarType::Text)
+        {
+            let output = command_literal_from_command(&Command::Simple(simple.clone()), ctx);
+            return Some(raw(format!("return {output}")));
         }
-        .to_frag(),
-    )
+
+        if let Some(builtin) = builtins::render_builtin(simple, ctx) {
+            let statement = match builtin.strip_prefix("trust ") {
+                Some(failable) => ctx.handle_failure(failable),
+                None => builtin,
+            };
+            return Some(raw(statement));
+        }
+    }
+
+    Some(raw(statement_from_command(
+        &Command::Simple(simple.clone()),
+        ctx,
+    )))
 }
 
-fn render_printf_v(simple: &SimpleCommand, ctx: &mut RenderContext) -> Option<String> {
-    if simple.words.len() < 4 {
+/// `let "a = 1" b++` evaluates each argument as an arithmetic statement.
+fn render_let(args: &[String], ctx: &mut RenderContext) -> Option<FragmentKind> {
+    if args.is_empty() {
         return None;
     }
+    let mut scratch = ctx.with_child_scope();
+    let mut statements = Vec::new();
+    for arg in args {
+        let expression = word_literal_value(arg, &scratch)?;
+        statements.push(render_arithmetic_assignment(&expression, &mut scratch)?);
+    }
+    *ctx = scratch;
+    Some(BlockFragment::new(statements, false).to_frag())
+}
 
-    if simple.words[0] != "printf" || simple.words[1] != "-v" {
+/// `return` in a function: failable functions `fail` with non-zero codes.
+fn render_return(args: &[String], ctx: &RenderContext) -> Option<String> {
+    let failable = ctx.function_failable()?;
+    if ctx.echo_return().is_some() || ctx.current_return_var().is_some() {
         return None;
     }
-
-    let target_raw = &simple.words[2];
-    if !is_identifier(target_raw) {
-        return None;
-    }
-
-    let target = ctx
-        .resolve_var(target_raw)
-        .unwrap_or_else(|| ctx.declare_var(target_raw));
-
-    let mut args = Vec::new();
-    for word in simple.words.iter().skip(3) {
-        let expr = word_to_expr(word, ctx)?;
-        if (expr.starts_with('"') && expr.ends_with('"')) || is_number(&expr) {
-            args.push(expr);
-        } else {
-            args.push(format!("{{{expr}}}"));
+    match args {
+        [] => Some("return null".to_string()),
+        [code] if code == "0" => Some("return null".to_string()),
+        [code] if failable => {
+            let typed = word_to_typed(code, ctx)?;
+            let code = match typed.ty {
+                VarType::Int => typed.code,
+                VarType::Text => format!("{} as Int", typed.code),
+                _ => return None,
+            };
+            Some(format!("fail {code}"))
         }
+        _ => None,
     }
+}
 
-    Some(format!(
-        "trust $ printf -v {{nameof {target}}} {} $",
-        args.join(" ")
-    ))
+/// `set -e` is emulated (Amber runs commands in `&&`/`||` lists, where Bash
+/// ignores `errexit`); other options are passed to the shell.
+fn render_set(args: &[String], ctx: &RenderContext) -> Option<FragmentKind> {
+    let mut kept = Vec::new();
+    let mut changed = false;
+    let mut iter = args.iter().peekable();
+    while let Some(arg) = iter.next() {
+        if (arg == "-o" || arg == "+o") && iter.peek().is_some_and(|next| *next == "errexit") {
+            iter.next();
+            ctx.set_errexit(arg == "-o");
+            changed = true;
+            continue;
+        }
+        let is_flags = (arg.starts_with('-') || arg.starts_with('+'))
+            && arg.len() > 1
+            && arg[1..].chars().all(|c| c.is_ascii_alphabetic());
+        if is_flags && arg.contains('e') {
+            ctx.set_errexit(arg.starts_with('-'));
+            changed = true;
+            let rest: String = arg[1..].chars().filter(|c| *c != 'e').collect();
+            if !rest.is_empty() {
+                kept.push(format!("{}{rest}", &arg[..1]));
+            }
+            continue;
+        }
+        kept.push(arg.clone());
+    }
+    if !changed {
+        return None;
+    }
+    if kept.is_empty() {
+        return Some(BlockFragment::new(Vec::new(), false).to_frag());
+    }
+    let mut words = vec!["set".to_string()];
+    words.extend(kept);
+    Some(raw(command_literal_from_command(
+        &Command::Simple(SimpleCommand { words }),
+        ctx,
+    )))
+}
+
+fn raw(value: String) -> FragmentKind {
+    RawFragment { value }.to_frag()
 }
 
 fn render_function_call_statement(simple: &SimpleCommand, ctx: &mut RenderContext) -> Option<String> {
     let function_name = simple.words.first()?;
     let sig = ctx.resolve_function(function_name)?.clone();
-    // Only FullFallback prevents native call site rendering
     if sig.render_mode == FunctionRenderMode::FullFallback {
         return None;
     }
 
     let expr = render_simple_function_call_expr(simple, ctx)?;
+
+    if let Some(return_type) = sig.echo_return {
+        // The function returns what it would print.
+        if let Some(enclosing) = ctx.echo_return() {
+            let typed = super::word::TypedExpr::new(expr, return_type);
+            return Some(format!("return {}", typed.coerce(enclosing)?));
+        }
+        return Some(format!("echo({expr})"));
+    }
 
     if sig.returns_value
         && let Some(type_signature) = sig.typed_signature
@@ -142,6 +205,10 @@ fn render_function_call_statement(simple: &SimpleCommand, ctx: &mut RenderContex
             return Some(format!("{target} = {expr}"));
         }
         return Some(format!("let {target} = {expr}"));
+    }
+
+    if sig.failable {
+        return Some(ctx.handle_failure(&expr));
     }
 
     Some(expr)

@@ -1,0 +1,9 @@
+trust $ X=1 $
+trust $ export X $
+let Y = 2
+trust $ Y=3 bash -c "echo \\\$Y" $
+echo(Y)
+trust $ export Z=5 $
+trust $ bash -c "echo \\\$X \\\$Z" $
+trust $ unset {nameof(Y)} $
+echo("[{Y}]")

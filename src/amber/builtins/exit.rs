@@ -1,24 +1,12 @@
+use super::int_arg;
 use crate::amber::render::context::RenderContext;
-use crate::amber::render::word::word_to_expr;
-use crate::bash::ast::SimpleCommand;
 
-pub(crate) fn render(simple: &SimpleCommand, ctx: &RenderContext) -> Option<String> {
-    let mut code: Option<String> = None;
-
-    for arg in simple.words.iter().skip(1) {
-        if arg.starts_with('-') {
-            return None;
-        }
-        if code.is_some() {
-            return None;
-        }
-        code = Some(word_to_expr(arg, ctx)?);
+pub(crate) fn render(args: &[String], ctx: &RenderContext) -> Option<String> {
+    match args {
+        // A bare `exit` uses the status of the last command, which Amber
+        // builtins do not track.
+        [] => None,
+        [code] => Some(format!("exit({})", int_arg(code, ctx)?)),
+        _ => None,
     }
-
-    let result = match code {
-        Some(c) => format!("exit({c})"),
-        None => "exit()".to_string(),
-    };
-
-    Some(result)
 }

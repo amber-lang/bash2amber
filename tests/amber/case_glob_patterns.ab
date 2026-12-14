@@ -1,0 +1,3 @@
+for f in ["report.txt", "image.png", "notes.md"] {
+    trust $ case "\${nameof(f)}" in *.txt) echo "text: \${nameof(f)}" ;; *.png|*.jpg) echo "image: \${nameof(f)}" ;; *) echo "other: \${nameof(f)}" ;; esac $
+}

@@ -1,0 +1,6 @@
+trust $ printf "%s\\n" "a b" "c" $
+trust $ echo "x"y'z' 2>&1 $
+trust $ ls /nonexistent-b2a 2>&1 | head -1 $
+let x = 1
+trust $ echo \${nameof(x)}>/dev/null $
+echo("done")

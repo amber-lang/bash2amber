@@ -1,20 +1,233 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use crate::bash::ast::*;
-use crate::bash::parser;
 
-use crate::amber::fragments::{BlockFragment, FragmentKind, FragmentRenderable, FunctionFragment, RawFragment};
+use crate::amber::fragments::{
+    BlockFragment, FragmentKind, FragmentRenderable, FunctionFragment, RawFragment,
+};
 
-use super::analysis::{collect_non_local_assignments, commands_reference_variable};
+use super::analysis::{assigned_names, referenced_names};
 use super::context::{
-    FunctionRenderMode, FunctionSig, FunctionTypeHint, GlobalVarType, RenderContext,
-    TypeCommentReturnContract,
+    FunctionRenderMode, FunctionSig, FunctionTypeHint, RenderContext, TypeCommentReturnContract,
+    VarType,
 };
 use super::fallback::command_literal_from_command;
 use super::syntax::{
     detect_function_traits, is_double_quoted, is_identifier, is_reserved_keyword,
     normalize_identifier, sanitize_function_name,
 };
+use super::types::FunctionShapes;
+
+/// Decides which functions return their output as a value.
+///
+/// Amber cannot capture what an Amber function prints, so a function whose
+/// output is captured with `$(name ...)` is translated into a function that
+/// returns the text instead. This is only possible when the output is produced
+/// by `echo` statements in tail position (or right before `return`).
+pub(super) struct EchoReturnShapes {
+    captured: HashSet<String>,
+}
+
+impl EchoReturnShapes {
+    pub(super) fn new(program: &Program) -> Self {
+        let mut captured = HashSet::new();
+        for command in &program.statements {
+            command.walk(&mut |inner| {
+                for word in inner.own_words() {
+                    collect_captured_calls(word, &mut captured);
+                }
+            });
+        }
+        Self { captured }
+    }
+}
+
+impl FunctionShapes for EchoReturnShapes {
+    fn echo_return_words(&self, function: &FunctionDef) -> Option<Vec<String>> {
+        if !self.captured.contains(&function.name) {
+            return None;
+        }
+        let mut words = Vec::new();
+        collect_tail_echo_words(&function.body, true, &mut words).then_some(words)
+    }
+}
+
+/// Collects names of commands invoked as `$(name ...)`.
+/// Over-approximates by collecting every identifier-like word inside the
+/// substitution: a function that is converted needlessly still behaves the
+/// same, since its plain calls become `echo(name(...))`.
+fn collect_captured_calls(word: &str, out: &mut HashSet<String>) {
+    let mut rest = word;
+    while let Some(start) = rest.find("$(") {
+        let after = &rest[start + 2..];
+        let end = matching_paren(after).unwrap_or(after.len());
+        for name in after[..end].split(|c: char| {
+            c.is_whitespace() || matches!(c, ')' | '(' | ';' | '|' | '&' | '`' | '"' | '\'')
+        }) {
+            if is_identifier(name) {
+                out.insert(name.to_string());
+            }
+        }
+        rest = after;
+    }
+}
+
+fn matching_paren(text: &str) -> Option<usize> {
+    let mut depth = 1usize;
+    for (index, ch) in text.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(index);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Checks that every statement producing output is an `echo` with at most one
+/// argument in tail position, and collects the echoed words.
+fn collect_tail_echo_words(commands: &[Command], is_tail: bool, out: &mut Vec<String>) -> bool {
+    for (index, command) in commands.iter().enumerate() {
+        let is_last = index + 1 == commands.len();
+        let followed_by_return = commands
+            .get(index + 1)
+            .is_some_and(is_plain_return);
+        let in_tail = (is_tail && is_last) || followed_by_return;
+
+        match command {
+            Command::Simple(simple) => {
+                let Some(first) = simple.words.first() else {
+                    continue;
+                };
+                if stdout_redirected(&simple.words) {
+                    continue;
+                }
+                if first == "echo" {
+                    if !in_tail || simple.words.len() > 2 {
+                        return false;
+                    }
+                    out.push(simple.words.get(1).cloned().unwrap_or_default());
+                    continue;
+                }
+                if first == "return" {
+                    if !is_plain_return(command) {
+                        return false;
+                    }
+                    continue;
+                }
+                let is_assignment = first
+                    .split_once('=')
+                    .is_some_and(|(name, _)| is_identifier(name.trim_end_matches('+')));
+                let is_silent = SILENT_COMMANDS.contains(&first.as_str())
+                    || (first == "printf" && simple.words.get(1).is_some_and(|arg| arg == "-v"));
+                if !is_assignment && !is_silent {
+                    return false;
+                }
+            }
+            Command::Connection(connection) => {
+                if connection.op == Connector::Pipe
+                    || !is_test_command(&connection.left)
+                    || !collect_tail_echo_words(
+                        std::slice::from_ref(connection.right.as_ref()),
+                        false,
+                        out,
+                    )
+                {
+                    return false;
+                }
+            }
+            Command::Arithmetic(_) => {}
+            Command::If(if_cmd) => {
+                // The condition runs before any output; only its exit status matters.
+                if !collect_tail_echo_words(&if_cmd.then_body, in_tail, out) {
+                    return false;
+                }
+                match &if_cmd.else_body {
+                    Some(body) => {
+                        if !collect_tail_echo_words(body, in_tail, out) {
+                            return false;
+                        }
+                    }
+                    None if in_tail && is_last => out.push(String::new()),
+                    None => {}
+                }
+            }
+            Command::Case(case_cmd) => {
+                for clause in &case_cmd.clauses {
+                    if !collect_tail_echo_words(&clause.body, in_tail, out) {
+                        return false;
+                    }
+                }
+                if in_tail && is_last {
+                    out.push(String::new());
+                }
+            }
+            Command::While(while_cmd) => {
+                if !collect_tail_echo_words(&while_cmd.body, false, out) {
+                    return false;
+                }
+            }
+            Command::For(for_cmd) => {
+                if !collect_tail_echo_words(&for_cmd.body, false, out) {
+                    return false;
+                }
+            }
+            Command::CStyleFor(for_cmd) => {
+                if !collect_tail_echo_words(&for_cmd.body, false, out) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+    if is_tail && commands.is_empty() {
+        out.push(String::new());
+    }
+    true
+}
+
+/// Commands that do not write to standard output.
+const SILENT_COMMANDS: &[&str] = &[
+    ":", "true", "false", "[", "[[", "test", "local", "declare", "typeset", "readonly", "export",
+    "unset", "shift", "set", "read", "cd", "mkdir", "rm", "touch", "cp", "mv", "sleep", "let",
+];
+
+fn stdout_redirected(words: &[String]) -> bool {
+    words.iter().any(|word| {
+        matches!(word.as_str(), ">&2" | "1>&2")
+            || word.starts_with(">/dev/null")
+            || word.starts_with("1>/dev/null")
+            || word.starts_with("&>")
+    })
+}
+
+fn is_test_command(command: &Command) -> bool {
+    match command {
+        Command::Simple(simple) => simple
+            .words
+            .first()
+            .is_some_and(|word| matches!(word.as_str(), "[" | "[[" | "test" | "true" | "false")),
+        Command::Arithmetic(_) => true,
+        Command::Connection(connection) => {
+            connection.op != Connector::Pipe
+                && is_test_command(&connection.left)
+                && is_test_command(&connection.right)
+        }
+        _ => false,
+    }
+}
+
+fn is_plain_return(command: &Command) -> bool {
+    matches!(command, Command::Simple(simple)
+        if simple.words.first().is_some_and(|word| word == "return")
+            && (simple.words.len() == 1 || (simple.words.len() == 2 && simple.words[1] == "0")))
+}
+
 pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut RenderContext) {
     for (index, command) in commands.iter().enumerate() {
         let Command::Function(function) = command else {
@@ -28,11 +241,15 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
         let function_body = &function.body[positional_bindings.len()..];
         let hint = ctx.next_function_hint(&function.name);
 
+        let param_types = (1..=arity)
+            .map(|index| ctx.type_info().param(&function.name, index))
+            .collect();
+        let echo_return = ctx.type_info().function_return(&function.name);
+
         let mut sig = FunctionSig {
             amber_name,
             arity,
-            returns_value: false,
-            // Variadic functions use ShallowFallback (native call site, body may have trust $)
+            returns_value: echo_return.is_some(),
             render_mode: if traits.is_variadic {
                 FunctionRenderMode::ShallowFallback
             } else {
@@ -40,114 +257,191 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
             },
             typed_signature: None,
             global_vars: Vec::new(),
+            param_types,
+            echo_return,
+            failable: echo_return.is_none() && returns_failure(function_body),
+            status_known: last_status_known(function_body),
         };
 
-        // Check if function has a type comment - if so, use it
-        if let Some(hint) = hint.as_ref() {
-            if let FunctionTypeHint::Typed(type_signature) = &hint.type_hint {
-                if type_signature.params.len() == arity {
-                    match &type_signature.return_contract {
-                        TypeCommentReturnContract::TypedVariable { variable_name, .. } => {
-                            if function_contains_assignment_target(function_body, variable_name) {
-                                sig.returns_value = true;
-                                sig.typed_signature = Some(type_signature.clone());
-                                ctx.register_function(&function.name, sig);
-                                continue;
-                            }
-                        }
-                        TypeCommentReturnContract::Null => {
-                            sig.typed_signature = Some(type_signature.clone());
-                            ctx.register_function(&function.name, sig);
-                            continue;
-                        }
-                    }
-                }
-            }
-        }
-
-        // No valid type comment - check if function captures self-call values
-        let captures_self_call_value =
-            function_captures_self_call_value(function_body, &function.name);
-        if captures_self_call_value {
-            // Needs type comment but doesn't have one - full fallback
-            sig.render_mode = FunctionRenderMode::FullFallback;
-            let line = hint.as_ref().map(|item| item.function_line).unwrap_or(0);
-            let reason = "function captures return value from recursive call but has no type comment";
-            if line > 0 {
-                ctx.warn(
-                    &format!(
-                        "Function '{}' at line {line} is unsupported without explicit type comment. Falling back to trust literal.",
-                        function.name
-                    ),
-                    Some(reason),
-                );
-            } else {
-                ctx.warn(
-                    &format!(
-                        "Function '{}' is unsupported without explicit type comment. Falling back to trust literal.",
-                        function.name
-                    ),
-                    Some(reason),
-                );
-            }
+        if ctx.is_forced_shell_function(&function.name) {
+            // Called from shell code: keep it a Bash function.
+            make_shell_function(&mut sig, &function.body, ctx);
             ctx.register_function(&function.name, sig);
             continue;
         }
 
-        // For Native non-returning functions, detect global output variables
-        if sig.render_mode == FunctionRenderMode::Native && !sig.returns_value {
-            let binding_names: HashSet<String> = positional_bindings
-                .iter()
-                .map(|(name, _)| name.clone())
-                .collect();
-            let mut non_local: HashMap<String, Option<GlobalVarType>> = HashMap::new();
-            collect_non_local_assignments(function_body, &mut non_local);
-            // Remove positional binding names - those are parameter aliases, not globals
-            for name in &binding_names {
-                non_local.remove(name);
-            }
-            // Filter to variables actually referenced after this function definition
-            let rest = &commands[index + 1..];
-            let referenced: Vec<(String, Option<GlobalVarType>)> = non_local
-                .into_iter()
-                .filter(|(var, _)| commands_reference_variable(rest, var))
-                .collect();
-
-            // Check for type conflicts (Int vs Text in different branches)
-            if referenced.iter().any(|(_, ty)| ty.is_none()) {
-                let line = hint.as_ref().map(|item| item.function_line).unwrap_or(0);
-                let reason = "global output variable has conflicting types (Int vs Text) across branches";
-                if line > 0 {
-                    ctx.warn(
-                        &format!(
-                            "Function '{}' at line {line} has conflicting global variable types. Falling back to trust literal.",
-                            function.name
-                        ),
-                        Some(reason),
-                    );
-                } else {
-                    ctx.warn(
-                        &format!(
-                            "Function '{}' has conflicting global variable types. Falling back to trust literal.",
-                            function.name
-                        ),
-                        Some(reason),
-                    );
+        if let Some(hint) = hint.as_ref()
+            && let FunctionTypeHint::Typed(type_signature) = &hint.type_hint
+            && type_signature.params.len() == arity
+        {
+            let usable = match &type_signature.return_contract {
+                TypeCommentReturnContract::TypedVariable { variable_name, .. } => {
+                    function_contains_assignment_target(function_body, variable_name)
                 }
-                sig.render_mode = FunctionRenderMode::FullFallback;
+                TypeCommentReturnContract::Null => true,
+            };
+            if usable {
+                sig.param_types = type_signature
+                    .params
+                    .iter()
+                    .map(|param| parse_type_name(&param.type_name))
+                    .collect();
+                sig.returns_value = matches!(
+                    type_signature.return_contract,
+                    TypeCommentReturnContract::TypedVariable { .. }
+                );
+                sig.echo_return = None;
+                sig.failable = false;
+                sig.typed_signature = Some(type_signature.clone());
                 ctx.register_function(&function.name, sig);
                 continue;
             }
-
-            let mut globals: Vec<(String, GlobalVarType)> = referenced
-                .into_iter()
-                .map(|(name, ty)| (name, ty.unwrap_or(GlobalVarType::Unknown)))
-                .collect();
-            globals.sort_by(|a, b| a.0.cmp(&b.0));
-            sig.global_vars = globals;
         }
 
+        if sig.echo_return.is_none()
+            && function_captures_self_call_value(function_body, &function.name)
+        {
+            make_shell_function(&mut sig, &function.body, ctx);
+            let line = hint.as_ref().map(|item| item.function_line).unwrap_or(0);
+            let location = if line > 0 {
+                format!(" at line {line}")
+            } else {
+                String::new()
+            };
+            ctx.warn(
+                &format!(
+                    "Function '{}'{location} is unsupported without explicit type comment. Falling back to trust literal.",
+                    function.name
+                ),
+                Some("function captures the output of a recursive call that cannot be turned into a return value"),
+            );
+            ctx.register_function(&function.name, sig);
+            continue;
+        }
+
+        // Variables assigned by the function and used after its definition
+        // must be declared before it, so that the function updates them.
+        let binding_names: HashSet<&str> = positional_bindings
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
+        let later = referenced_names(&commands[index + 1..]);
+        let locals = local_names(function_body);
+        sig.global_vars = assigned_names(function_body)
+            .into_iter()
+            .filter(|name| !binding_names.contains(name.as_str()) && !locals.contains(name))
+            .filter(|name| later.contains(name))
+            .filter_map(|name| ctx.inferred_type(&name).map(|ty| (name, ty)))
+            .collect();
+
         ctx.register_function(&function.name, sig);
+    }
+}
+
+/// Turns the signature into one of a function defined in Bash. Variables the
+/// function uses must exist (as Amber variables) before its definition, so
+/// that `nameof` can refer to them.
+fn make_shell_function(sig: &mut FunctionSig, body: &[Command], ctx: &RenderContext) {
+    sig.render_mode = FunctionRenderMode::FullFallback;
+    sig.echo_return = None;
+    sig.failable = false;
+    sig.returns_value = false;
+    sig.typed_signature = None;
+
+    let locals = local_names(body);
+    let mut names = assigned_names(body);
+    let mut referenced: Vec<String> = referenced_names(body).into_iter().collect();
+    referenced.sort();
+    for name in referenced {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    sig.global_vars = names
+        .into_iter()
+        .filter(|name| !locals.contains(name) && ctx.type_info().var(name).is_some())
+        .filter_map(|name| ctx.inferred_type(&name).map(|ty| (name, ty)))
+        .collect();
+}
+
+/// True when the function returns a status that may be non-zero.
+fn returns_failure(commands: &[Command]) -> bool {
+    let mut found = false;
+    for command in commands {
+        visit_function_scope(command, &mut |inner| {
+            if let Command::Simple(simple) = inner
+                && let [first, code] = simple.words.as_slice()
+                && first == "return"
+                && code != "0"
+            {
+                found = true;
+            }
+        });
+    }
+    found
+}
+
+/// Visits commands of the function itself, without nested function bodies.
+fn visit_function_scope(command: &Command, visit: &mut dyn FnMut(&Command)) {
+    if matches!(command, Command::Function(_)) {
+        return;
+    }
+    visit(command);
+    for child in command.children() {
+        visit_function_scope(child, visit);
+    }
+}
+
+/// True when the function ends with a statement whose status is known, so
+/// the status of a call only depends on its `return` statements.
+fn last_status_known(commands: &[Command]) -> bool {
+    match commands.last() {
+        None => true,
+        Some(Command::Simple(simple)) => simple.words.first().is_some_and(|first| {
+            matches!(first.as_str(), "return" | "echo" | "printf" | ":" | "true" | "exit" | "local")
+                || first
+                    .split_once('=')
+                    .is_some_and(|(name, _)| is_identifier(name))
+        }),
+        Some(Command::If(if_cmd)) => {
+            last_status_known(&if_cmd.then_body)
+                && if_cmd
+                    .else_body
+                    .as_ref()
+                    .is_none_or(|body| last_status_known(body))
+        }
+        Some(Command::Case(case_cmd)) => case_cmd
+            .clauses
+            .iter()
+            .all(|clause| last_status_known(&clause.body)),
+        Some(Command::For(_) | Command::CStyleFor(_) | Command::While(_)) => true,
+        _ => false,
+    }
+}
+
+fn local_names(commands: &[Command]) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for command in commands {
+        command.walk(&mut |inner| {
+            if let Command::Simple(simple) = inner
+                && simple.words.first().is_some_and(|word| word == "local")
+            {
+                for word in &simple.words[1..] {
+                    let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
+                    names.insert(name.to_string());
+                }
+            }
+        });
+    }
+    names
+}
+
+fn parse_type_name(type_name: &str) -> VarType {
+    match type_name.trim() {
+        "Int" => VarType::Int,
+        "[Int]" => VarType::IntArray,
+        "[Text]" => VarType::TextArray,
+        _ => VarType::Text,
     }
 }
 
@@ -156,53 +450,46 @@ pub(super) fn render_function(
     ctx: &mut RenderContext,
     render_commands: fn(&[Command], &mut RenderContext, bool) -> Vec<FragmentKind>,
 ) -> FragmentKind {
-    let sig = ctx.resolve_function(&function.name).cloned();
-    if sig
-        .as_ref()
-        .is_some_and(|sig| sig.render_mode == FunctionRenderMode::FullFallback)
-    {
+    let Some(sig) = ctx.resolve_function(&function.name).cloned() else {
+        return RawFragment {
+            value: command_literal_from_command(&Command::Function(function.clone()), ctx),
+        }
+        .to_frag();
+    };
+    if sig.render_mode == FunctionRenderMode::FullFallback {
         return RawFragment {
             value: command_literal_from_command(&Command::Function(function.clone()), ctx),
         }
         .to_frag();
     }
 
-    let fun_name = sig
-        .as_ref()
-        .map(|sig| sig.amber_name.clone())
-        .unwrap_or_else(|| sanitize_function_name(&function.name));
-    let arity = sig
-        .as_ref()
-        .map(|sig| sig.arity)
-        .unwrap_or_else(|| detect_function_traits(&function.body).arity);
-    let positional_bindings = infer_positional_bindings_prefix(&function.body, arity);
-    let mut params = build_function_params(arity, &positional_bindings);
-    let mut typed_params = None::<Vec<String>>;
+    let positional_bindings = infer_positional_bindings_prefix(&function.body, sig.arity);
+    let mut params = build_function_params(sig.arity, &positional_bindings);
+    let mut param_types = sig.param_types.clone();
     let mut return_type = None::<String>;
     let mut return_var_name = None::<String>;
     let mut return_tail = false;
 
-    if let Some(type_comment) = sig.as_ref().and_then(|s| s.typed_signature.as_ref()) {
+    if let Some(type_comment) = sig.typed_signature.as_ref() {
         let mut comment_names = Vec::new();
-        let mut rendered_typed = Vec::new();
-
         for (index, param) in type_comment.params.iter().enumerate() {
             let name = if let Some(n) = &param.name {
                 sanitize_param_name(n)
             } else {
-                // Unnamed param: use positional binding name or default arg{N}
                 positional_bindings
                     .iter()
                     .find(|(_, idx)| *idx == index + 1)
                     .map(|(name, _)| sanitize_param_name(name))
                     .unwrap_or_else(|| format!("arg{}", index + 1))
             };
-            let name = push_unique_param_name(&mut comment_names, name);
-            rendered_typed.push(format!("{name}: {}", param.type_name));
+            push_unique_param_name(&mut comment_names, name);
         }
-
         params = comment_names;
-        typed_params = Some(rendered_typed);
+        param_types = type_comment
+            .params
+            .iter()
+            .map(|param| parse_type_name(&param.type_name))
+            .collect();
         if let TypeCommentReturnContract::TypedVariable {
             type_name,
             variable_name,
@@ -212,15 +499,31 @@ pub(super) fn render_function(
             return_var_name = Some(variable_name.clone());
             return_tail = true;
         }
-    } else if sig.as_ref().is_some_and(|s| s.returns_value) {
+    } else if let Some(ty) = sig.echo_return {
+        return_type = Some(ty.amber_name().to_string());
         return_tail = true;
+    } else if sig.failable {
+        return_type = Some("Null?".to_string());
     }
+
+    let rendered_params = params
+        .iter()
+        .zip(&param_types)
+        .map(|(name, ty)| format!("{name}: {}", ty.amber_name()))
+        .collect::<Vec<String>>();
 
     let function_body = &function.body[positional_bindings.len()..];
 
     let mut fn_ctx = ctx.with_child_scope();
+    // References after the definition are handled through `global_vars`.
+    fn_ctx.set_outer_refs(std::rc::Rc::new(HashSet::new()));
+    fn_ctx.set_echo_return(sig.echo_return);
+    fn_ctx.set_function_failable(Some(sig.failable));
     if let Some(return_var_name) = &return_var_name {
         fn_ctx.push_return_var(return_var_name);
+    }
+    for (name, ty) in params.iter().zip(&param_types) {
+        fn_ctx.set_alias_type(name, *ty);
     }
     fn_ctx.push_positional_scope_with_names(&params);
     for (raw_name, index) in &positional_bindings {
@@ -228,47 +531,97 @@ pub(super) fn render_function(
             fn_ctx.bind_var_alias(raw_name, alias);
         }
     }
-    let body = BlockFragment::new(
-        render_commands(function_body, &mut fn_ctx, return_tail),
-        true,
-    );
-    if return_tail {
-        fn_ctx.pop_return_var();
+    let mut statements = render_commands(function_body, &mut fn_ctx, return_tail);
+    if sig.echo_return.is_some() && !ends_with_return(&statements) {
+        let empty = match sig.echo_return {
+            Some(VarType::Int) => "0",
+            _ => "\"\"",
+        };
+        statements.push(
+            RawFragment {
+                value: format!("return {empty}"),
+            }
+            .to_frag(),
+        );
     }
-    fn_ctx.pop_positional_scope();
+    let body = BlockFragment::new(statements, true);
+    ctx.merge_from_child(fn_ctx);
 
     FunctionFragment {
-        name: fun_name,
-        params: typed_params.unwrap_or(params),
+        name: sig.amber_name.clone(),
+        params: rendered_params,
         return_type,
         body,
     }
     .to_frag()
 }
 
-pub(super) fn infer_positional_bindings_prefix(commands: &[Command], arity: usize) -> Vec<(String, usize)> {
-    let mut bindings = Vec::new();
+fn ends_with_return(statements: &[FragmentKind]) -> bool {
+    match statements.last() {
+        Some(FragmentKind::Raw(raw)) => raw.value.trim_start().starts_with("return"),
+        Some(FragmentKind::If(if_frag)) => {
+            if_frag.else_body.as_ref().is_some_and(|body| ends_with_return(&body.statements))
+                && ends_with_return(&if_frag.then_body.statements)
+        }
+        Some(FragmentKind::IfChain(chain)) => {
+            chain
+                .else_body
+                .as_ref()
+                .is_some_and(|body| ends_with_return(&body.statements))
+                && chain
+                    .branches
+                    .iter()
+                    .all(|branch| ends_with_return(&branch.body.statements))
+        }
+        _ => false,
+    }
+}
+
+pub(super) fn infer_positional_bindings_prefix(
+    commands: &[Command],
+    arity: usize,
+) -> Vec<(String, usize)> {
+    let mut bindings: Vec<(String, usize)> = Vec::new();
     for command in commands {
         let Some((raw_name, index)) = parse_positional_binding(command) else {
             break;
         };
-        if index == 0 || index > arity {
+        if index == 0
+            || index > arity
+            || bindings
+                .iter()
+                .any(|(name, idx)| *name == raw_name || *idx == index)
+        {
             break;
         }
         bindings.push((raw_name, index));
     }
-    bindings
+
+    // A parameter cannot be reassigned in Amber: keep bindings that are
+    // modified later as regular variables.
+    let rest = &commands[bindings.len()..];
+    let modified = assigned_names(rest);
+    let mut kept = Vec::new();
+    for binding in bindings {
+        if modified.contains(&binding.0) {
+            break;
+        }
+        kept.push(binding);
+    }
+    kept
 }
 
 fn parse_positional_binding(command: &Command) -> Option<(String, usize)> {
     let Command::Simple(simple) = command else {
         return None;
     };
-    if simple.words.len() != 1 {
-        return None;
-    }
+    let assignment = match simple.words.as_slice() {
+        [word] => word,
+        [local, word] if local == "local" => word,
+        _ => return None,
+    };
 
-    let (raw_name, value) = simple.words[0].split_once('=')?;
+    let (raw_name, value) = assignment.split_once('=')?;
     if !is_identifier(raw_name) {
         return None;
     }
@@ -327,9 +680,6 @@ fn push_unique_param_name(params: &mut Vec<String>, candidate: String) -> String
 
 fn sanitize_param_name(raw_name: &str) -> String {
     let mut candidate = normalize_identifier(raw_name);
-    if !is_identifier(&candidate) {
-        candidate.insert(0, '_');
-    }
     if is_reserved_keyword(&candidate) {
         candidate.push_str("_param");
     }
@@ -353,201 +703,30 @@ fn unique_param_name(mut candidate: String, params: &[String], current_index: us
 }
 
 pub(super) fn function_contains_assignment_target(commands: &[Command], variable_name: &str) -> bool {
-    commands
-        .iter()
-        .any(|command| command_contains_assignment_target(command, variable_name))
-}
-
-fn command_contains_assignment_target(command: &Command, variable_name: &str) -> bool {
-    match command {
-        Command::Simple(simple) => simple.words.iter().any(|word| {
-            let Some((name, _)) = word.split_once('=') else {
-                return false;
-            };
-            name == variable_name && is_identifier(name)
-        }),
-        Command::Background(inner) => command_contains_assignment_target(inner, variable_name),
-        Command::Connection(connection) => {
-            command_contains_assignment_target(&connection.left, variable_name)
-                || command_contains_assignment_target(&connection.right, variable_name)
-        }
-        Command::If(if_cmd) => {
-            command_contains_assignment_target(&if_cmd.condition, variable_name)
-                || function_contains_assignment_target(&if_cmd.then_body, variable_name)
-                || if_cmd
-                    .else_body
-                    .as_ref()
-                    .is_some_and(|body| function_contains_assignment_target(body, variable_name))
-        }
-        Command::While(while_cmd) => {
-            command_contains_assignment_target(&while_cmd.condition, variable_name)
-                || function_contains_assignment_target(&while_cmd.body, variable_name)
-        }
-        Command::For(for_cmd) => function_contains_assignment_target(&for_cmd.body, variable_name),
-        Command::CStyleFor(for_cmd) => {
-            function_contains_assignment_target(&for_cmd.body, variable_name)
-        }
-        Command::Case(case_cmd) => case_cmd
-            .clauses
-            .iter()
-            .any(|clause| function_contains_assignment_target(&clause.body, variable_name)),
-        Command::Function(function) => {
-            function_contains_assignment_target(&function.body, variable_name)
-        }
-        Command::Group(body) => function_contains_assignment_target(body, variable_name),
-        Command::Arithmetic(_) => false,
+    let mut found = false;
+    for command in commands {
+        command.walk(&mut |inner| {
+            if let Command::Simple(simple) = inner
+                && simple.words.iter().any(|word| {
+                    word.split_once('=')
+                        .is_some_and(|(name, _)| name == variable_name)
+                })
+            {
+                found = true;
+            }
+        });
     }
+    found
 }
 
 fn function_captures_self_call_value(commands: &[Command], raw_function_name: &str) -> bool {
-    commands
-        .iter()
-        .any(|command| command_contains_self_call(command, raw_function_name))
-}
-
-fn command_contains_self_call(command: &Command, raw_function_name: &str) -> bool {
-    match command {
-        Command::Simple(simple) => {
-            // Only check for self-calls inside command substitutions $()
-            // Direct calls like `foo arg` don't capture return values
-            let merged = simple.words.join(" ");
-            extract_command_substitutions(&merged).iter().any(|body| {
-                // Check if the command substitution directly calls the function
-                // $(func arg) means we're capturing the function's stdout as return value
-                if let Ok(parsed) = parser::parse(body.trim(), None) {
-                    parsed.statements.iter().any(|stmt| {
-                        // Check if statement is a direct call to the function
-                        if let Command::Simple(inner) = stmt {
-                            if inner
-                                .words
-                                .first()
-                                .is_some_and(|word| word == raw_function_name)
-                            {
-                                return true;
-                            }
-                        }
-                        // Also recurse for nested command substitutions
-                        command_contains_self_call(stmt, raw_function_name)
-                    })
-                } else {
-                    body.split_whitespace()
-                        .next()
-                        .is_some_and(|name| name == raw_function_name)
-                }
-            })
-        }
-        Command::Arithmetic(_) => false,
-        Command::Background(inner) => command_contains_self_call(inner, raw_function_name),
-        Command::Connection(connection) => {
-            command_contains_self_call(&connection.left, raw_function_name)
-                || command_contains_self_call(&connection.right, raw_function_name)
-        }
-        Command::If(if_cmd) => {
-            command_contains_self_call(&if_cmd.condition, raw_function_name)
-                || function_captures_self_call_value(&if_cmd.then_body, raw_function_name)
-                || if_cmd
-                    .else_body
-                    .as_ref()
-                    .map(|body| function_captures_self_call_value(body, raw_function_name))
-                    .unwrap_or(false)
-        }
-        Command::While(while_cmd) => {
-            command_contains_self_call(&while_cmd.condition, raw_function_name)
-                || function_captures_self_call_value(&while_cmd.body, raw_function_name)
-        }
-        Command::For(for_cmd) => function_captures_self_call_value(&for_cmd.body, raw_function_name),
-        Command::CStyleFor(for_cmd) => {
-            function_captures_self_call_value(&for_cmd.body, raw_function_name)
-        }
-        Command::Case(case_cmd) => case_cmd
-            .clauses
-            .iter()
-            .any(|clause| function_captures_self_call_value(&clause.body, raw_function_name)),
-        Command::Function(function) => {
-            function_captures_self_call_value(&function.body, raw_function_name)
-        }
-        Command::Group(body) => function_captures_self_call_value(body, raw_function_name),
-    }
-}
-
-fn extract_command_substitutions(word: &str) -> Vec<String> {
-    let chars: Vec<char> = word.chars().collect();
-    let mut substitutions = Vec::new();
-    let mut i = 0usize;
-
-    while i + 1 < chars.len() {
-        if chars[i] == '$' && chars[i + 1] == '(' {
-            // Skip arithmetic expansion $((...))
-            if i + 2 < chars.len() && chars[i + 2] == '(' {
-                i += 1;
-                continue;
+    let mut captured = HashSet::new();
+    for command in commands {
+        command.walk(&mut |inner| {
+            for word in inner.own_words() {
+                collect_captured_calls(word, &mut captured);
             }
-            let start = i + 2;
-            let Some(end) = find_command_substitution_end(&chars, start) else {
-                break;
-            };
-            substitutions.push(chars[start..end].iter().collect());
-            i = end + 1;
-            continue;
-        }
-
-        i += 1;
+        });
     }
-
-    substitutions
-}
-
-fn find_command_substitution_end(chars: &[char], start: usize) -> Option<usize> {
-    let mut depth = 1usize;
-    let mut i = start;
-    let mut in_single = false;
-    let mut in_double = false;
-    let mut escaped = false;
-
-    while i < chars.len() {
-        let ch = chars[i];
-
-        if escaped {
-            escaped = false;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\\' && !in_single {
-            escaped = true;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\'' && !in_double {
-            in_single = !in_single;
-            i += 1;
-            continue;
-        }
-
-        if ch == '"' && !in_single {
-            in_double = !in_double;
-            i += 1;
-            continue;
-        }
-
-        if !in_single && !in_double {
-            if ch == '$' && i + 1 < chars.len() && chars[i + 1] == '(' {
-                depth += 1;
-                i += 2;
-                continue;
-            }
-
-            if ch == ')' {
-                depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    return Some(i);
-                }
-            }
-        }
-
-        i += 1;
-    }
-
-    None
+    captured.contains(raw_function_name)
 }

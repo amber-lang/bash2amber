@@ -1,0 +1,7 @@
+trust $ false $
+echo("code: {status()}")
+trust $ grep -q x /dev/null $
+let rc = status()
+echo("rc={rc}")
+trust $ ls /nope 2>/dev/null || echo "failed with \$?" $
+exit(status())

@@ -1,4 +1,4 @@
-fun countdown_direct(arg1) {
+fun countdown_direct(arg1: Int) {
     echo(arg1)
     if arg1 > 0 {
         countdown_direct(arg1 - 1)

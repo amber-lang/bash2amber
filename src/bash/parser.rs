@@ -8,17 +8,19 @@ pub fn parse(source: &str, path: Option<String>) -> Result<Program, String> {
     if let Some(path) = path.clone() {
         compiler.set_path(path);
     }
-    compiler.load(source);
+    let prepared = rewrite_heredocs(source);
+    compiler.load(prepared.as_str());
 
     let tokens = compiler
         .tokenize()
-        .map_err(|(kind, pos)| lexer_error_to_string(kind, pos, source))?;
+        .map_err(|(kind, pos)| lexer_error_to_string(kind, pos, &prepared))?;
+    let tokens = split_subshell_parens(merge_adjacent_tokens(tokens));
 
     let mut module = ProgramModule::new();
-    let mut meta = DefaultMetadata::new(tokens, path, Some(source.to_string()));
+    let mut meta = DefaultMetadata::new(tokens, path, Some(prepared.clone()));
 
     if let Err(failure) = module.parse(&mut meta) {
-        return Err(failure_to_string(failure, source));
+        return Err(failure_to_string(failure, &prepared));
     }
 
     consume_separators(&mut meta);
@@ -88,10 +90,7 @@ fn parse_statement(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 fn parse_and_or(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_pipeline(meta)?;
 
-    loop {
-        let Some(word) = current_word(meta) else {
-            break;
-        };
+    while let Some(word) = current_word(meta) {
 
         let connector = match word.as_str() {
             "&&" => Connector::And,
@@ -116,10 +115,7 @@ fn parse_and_or(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 fn parse_pipeline(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_command_unit(meta)?;
 
-    loop {
-        let Some(word) = current_word(meta) else {
-            break;
-        };
+    while let Some(word) = current_word(meta) {
 
         if word != "|" {
             break;
@@ -144,23 +140,63 @@ fn parse_command_unit(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, "Expected command");
     };
 
-    match word.as_str() {
-        "if" => parse_if(meta),
-        "while" => parse_while(meta),
-        "for" => parse_for(meta),
-        "case" => parse_case(meta),
-        "function" => parse_function_keyword(meta),
-        "{" => parse_group(meta),
+    let command = match word.as_str() {
+        "if" => parse_if(meta)?,
+        "while" | "until" => parse_while(meta)?,
+        "(" => parse_subshell(meta)?,
+        "for" => parse_for(meta)?,
+        "case" => parse_case(meta)?,
+        "function" => return parse_function_keyword(meta),
+        "{" => parse_group(meta)?,
         _ => {
             if looks_like_arithmetic_command_start(&word) {
-                parse_arithmetic(meta)
+                parse_arithmetic(meta)?
             } else if looks_like_function(meta) {
-                parse_function_style(meta)
+                return parse_function_style(meta);
             } else {
-                parse_simple(meta)
+                return parse_simple(meta);
             }
         }
+    };
+
+    parse_trailing_redirections(meta, command)
+}
+
+/// Redirections after a compound command (`done < file`, `} > log`).
+fn parse_trailing_redirections(
+    meta: &mut DefaultMetadata,
+    command: Command,
+) -> Result<Command, Failure> {
+    let mut redirections = Vec::new();
+    while let Some(word) = current_word(meta) {
+        if !is_redirection_word(&word) {
+            break;
+        }
+        meta.increment_index();
+        let is_bare_operator = word
+            .trim_start_matches(|c: char| c.is_ascii_digit())
+            .chars()
+            .all(|c| matches!(c, '<' | '>' | '&'));
+        let mut redirection = word;
+        if is_bare_operator && !redirection.ends_with('&') {
+            let Some(target) = consume_word(meta) else {
+                return error!(meta, None, "Expected redirection target");
+            };
+            redirection.push(' ');
+            redirection.push_str(&target);
+        }
+        redirections.push(redirection);
     }
+
+    if redirections.is_empty() {
+        return Ok(command);
+    }
+    Ok(Command::Redirect(Box::new(command), redirections))
+}
+
+fn is_redirection_word(word: &str) -> bool {
+    let rest = word.trim_start_matches(|c: char| c.is_ascii_digit());
+    rest.starts_with('<') || rest.starts_with('>') || rest.starts_with("&>")
 }
 
 fn looks_like_arithmetic_command_start(word: &str) -> bool {
@@ -543,7 +579,8 @@ fn parse_if_tail(meta: &mut DefaultMetadata) -> Result<IfCommand, Failure> {
 }
 
 fn parse_while(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    expect_word(meta, "while")?;
+    let until = current_word(meta).as_deref() == Some("until");
+    expect_word(meta, if until { "until" } else { "while" })?;
     consume_separators(meta);
 
     let condition = parse_statement(meta)?;
@@ -554,6 +591,7 @@ fn parse_while(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     expect_word(meta, "done")?;
 
     Ok(Command::While(WhileCommand {
+        until,
         condition: Box::new(condition),
         body,
     }))
@@ -749,6 +787,16 @@ fn parse_function_style(meta: &mut DefaultMetadata) -> Result<Command, Failure> 
     Ok(Command::Function(FunctionDef { name, body }))
 }
 
+fn parse_subshell(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
+    expect_word(meta, "(")?;
+    let body = parse_program(meta, &[")"])?;
+    if current_word(meta).as_deref() != Some(")") {
+        return error!(meta, None, "Unterminated subshell");
+    }
+    meta.increment_index();
+    Ok(Command::Subshell(body))
+}
+
 fn parse_group(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let body = parse_block_in_braces(meta, "group")?;
     Ok(Command::Group(body))
@@ -769,110 +817,46 @@ fn parse_block_in_braces(
 
 fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut words = Vec::new();
-    let mut command_substitution_depth = 0usize;
 
-    loop {
-        let Some(word) = current_word(meta) else {
-            break;
-        };
-
-        if command_substitution_depth == 0 && (is_simple_stop(&word) || is_comment(&word)) {
+    while let Some(token) = meta.get_current_token() {
+        if is_simple_stop(&token.word) || is_comment(&token.word) {
             break;
         }
-
-        command_substitution_depth =
-            update_command_substitution_depth(command_substitution_depth, &word);
-        words.push(word);
         meta.increment_index();
+
+        // Words with unbalanced parentheses (`$(cmd arg`, `$((a + b`,
+        // `arr=(a b`) continue until the parentheses close. The grouped word
+        // is taken verbatim from the source to keep its exact spacing.
+        let mut depth = paren_balance(&token.word).max(0);
+        let mut last = token.clone();
+        while depth > 0 {
+            let Some(next) = meta.get_current_token() else {
+                break;
+            };
+            meta.increment_index();
+            depth = (depth + paren_balance(&next.word)).max(0);
+            last = next;
+        }
+
+        let word = if last.start == token.start {
+            token.word
+        } else {
+            source_slice(meta, token.start, last.start + last.word.chars().count())
+                .unwrap_or(token.word)
+        };
+        words.push(word);
     }
 
     if words.is_empty() {
         return error!(meta, meta.get_current_token(), "Expected command");
     }
 
-    Ok(Command::Simple(SimpleCommand {
-        words: normalize_simple_words(words),
-    }))
+    Ok(Command::Simple(SimpleCommand { words }))
 }
 
-fn update_command_substitution_depth(mut depth: usize, word: &str) -> usize {
-    let chars: Vec<char> = word.chars().collect();
-    let mut i = 0usize;
-    let mut in_single = false;
-    let mut in_double = false;
-    let mut escaped = false;
-
-    while i < chars.len() {
-        let ch = chars[i];
-
-        if escaped {
-            escaped = false;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\\' {
-            escaped = true;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\'' && !in_double {
-            in_single = !in_single;
-            i += 1;
-            continue;
-        }
-
-        if ch == '"' && !in_single {
-            in_double = !in_double;
-            i += 1;
-            continue;
-        }
-
-        if !in_single && !in_double && ch == '$' && i + 1 < chars.len() && chars[i + 1] == '(' {
-            let is_arithmetic = i + 2 < chars.len() && chars[i + 2] == '(';
-            if !is_arithmetic {
-                depth = depth.saturating_add(1);
-                i += 2;
-                continue;
-            }
-        }
-
-        if !in_single && !in_double && ch == ')' && depth > 0 {
-            depth -= 1;
-        }
-
-        i += 1;
-    }
-
-    depth
-}
-
-fn normalize_simple_words(words: Vec<String>) -> Vec<String> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < words.len() {
-        let current = &words[index];
-        if looks_like_assignment_prefix(current) && index + 1 < words.len() {
-            let next = &words[index + 1];
-            if next.starts_with('\"') || next.starts_with('\'') || next.starts_with('`') {
-                result.push(format!("{current}{next}"));
-                index += 2;
-                continue;
-            }
-        }
-        result.push(current.clone());
-        index += 1;
-    }
-    result
-}
-
-fn looks_like_assignment_prefix(word: &str) -> bool {
-    if !word.ends_with('=') || word == "=" {
-        return false;
-    }
-    let name = &word[..word.len() - 1];
-    is_identifier(name)
+fn source_slice(meta: &DefaultMetadata, start: usize, end: usize) -> Option<String> {
+    let code = meta.code.as_ref()?;
+    Some(code.chars().skip(start).take(end.saturating_sub(start)).collect())
 }
 
 fn skip_comment(meta: &mut DefaultMetadata) {
@@ -978,7 +962,329 @@ fn is_comment(word: &str) -> bool {
 }
 
 fn is_simple_stop(word: &str) -> bool {
-    is_separator(word) || matches!(word, "|" | "&&" | "||" | "&")
+    is_separator(word) || matches!(word, "|" | "&&" | "||" | "&" | ")")
+}
+
+/// The lexer splits words on quotes and operator symbols, which loses Bash word
+/// boundaries (`"a"b'c'` is a single word, `2>&1` is a single redirection).
+/// Rejoin tokens that touch each other in the source, except for control
+/// operators that always delimit commands. A backslash-newline line
+/// continuation is dropped entirely.
+fn merge_adjacent_tokens(tokens: Vec<Token>) -> Vec<Token> {
+    let mut merged: Vec<Token> = Vec::with_capacity(tokens.len());
+    let mut iter = tokens.into_iter().peekable();
+
+    while let Some(token) = iter.next() {
+        if token.word == "\\"
+            && iter
+                .peek()
+                .is_some_and(|next| next.word == "\n" && next.start == token_end(&token))
+        {
+            iter.next();
+            continue;
+        }
+
+        if let Some(previous) = merged.last_mut()
+            && token_end(previous) == token.start
+            && is_mergeable_token(&previous.word)
+            && is_mergeable_token(&token.word)
+        {
+            previous.word.push_str(&token.word);
+            continue;
+        }
+
+        merged.push(token);
+    }
+
+    merged
+}
+
+fn token_end(token: &Token) -> usize {
+    token.start + token.word.chars().count()
+}
+
+fn is_mergeable_token(word: &str) -> bool {
+    !matches!(word, ";" | "|" | "&" | "&&" | "||" | "\n") && !is_comment(word)
+}
+
+/// Splits the parentheses of subshells (`(cd dir; make)`) into separate
+/// tokens. The lexer does not treat `(` and `)` as operators because they are
+/// part of many words (`$(...)`, `arr=(...)`, `((...))`, `name()`), so they are
+/// only split when they open a command or close an open subshell.
+fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
+    let mut result: Vec<Token> = Vec::with_capacity(tokens.len());
+    let mut subshell_depth = 0usize;
+    let mut case_depth = 0usize;
+    let mut command_start = true;
+
+    for mut token in tokens {
+        if command_start && token.word.starts_with('(') && !token.word.starts_with("((") {
+            subshell_depth += 1;
+            let rest = token.word[1..].to_string();
+            result.push(Token {
+                word: "(".to_string(),
+                pos: token.pos,
+                start: token.start,
+            });
+            if rest.is_empty() {
+                continue;
+            }
+            token = Token {
+                word: rest,
+                pos: (token.pos.0, token.pos.1 + 1),
+                start: token.start + 1,
+            };
+        }
+
+        match token.word.as_str() {
+            "case" if command_start => case_depth += 1,
+            "esac" => case_depth = case_depth.saturating_sub(1),
+            _ => {}
+        }
+
+        let mut closing = 0usize;
+        if subshell_depth > 0 && case_depth == 0 {
+            let mut balance = paren_balance(&token.word);
+            while balance < 0 && token.word.ends_with(')') && closing < subshell_depth {
+                token.word.pop();
+                balance += 1;
+                closing += 1;
+            }
+        }
+
+        let word = token.word.clone();
+        if !word.is_empty() {
+            result.push(token.clone());
+        }
+        for _ in 0..closing {
+            subshell_depth -= 1;
+            result.push(Token {
+                word: ")".to_string(),
+                pos: token.pos,
+                start: token.start + word.chars().count(),
+            });
+        }
+
+        command_start = closing == 0
+            && (matches!(
+                word.as_str(),
+                ";" | "\n" | "|" | "&&" | "||" | "&" | "then" | "do" | "else" | "elif" | "{" | "!"
+                    | "if" | "while" | "until" | "time"
+            ) || (closing == 0 && word.is_empty()));
+        if closing > 0 {
+            command_start = false;
+        }
+    }
+
+    result
+}
+
+/// Counts unquoted parentheses: `(` adds one, `)` removes one.
+fn paren_balance(word: &str) -> isize {
+    let mut balance = 0isize;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for ch in word.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if !in_single => escaped = true,
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            '(' if !in_single && !in_double => balance += 1,
+            ')' if !in_single && !in_double => balance -= 1,
+            _ => {}
+        }
+    }
+    balance
+}
+
+struct PendingHeredoc {
+    strip_tabs: bool,
+    quoted: bool,
+    delimiter: String,
+    marker: String,
+}
+
+/// Replaces here-documents with equivalent here-strings so that the body is
+/// never seen by the lexer (heredoc bodies may contain unbalanced quotes).
+/// `cat <<EOF\nhi $x\nEOF` becomes `cat <<<"hi $x"`.
+fn rewrite_heredocs(source: &str) -> String {
+    if !source.contains("<<") {
+        return source.to_string();
+    }
+
+    let lines: Vec<&str> = source.split_inclusive('\n').collect();
+    let mut out = String::with_capacity(source.len());
+    let mut index = 0usize;
+    let mut in_single = false;
+    let mut in_double = false;
+
+    while index < lines.len() {
+        let line = lines[index];
+        index += 1;
+
+        let (rewritten, pending) = scan_heredoc_operators(line, &mut in_single, &mut in_double);
+        if pending.is_empty() {
+            out.push_str(line);
+            continue;
+        }
+
+        let mut rewritten = rewritten;
+        for heredoc in pending {
+            let mut body = String::new();
+            while index < lines.len() {
+                let body_line = lines[index];
+                index += 1;
+                let content = body_line.trim_end_matches('\n');
+                let content = if heredoc.strip_tabs {
+                    content.trim_start_matches('\t')
+                } else {
+                    content
+                };
+                if content == heredoc.delimiter {
+                    break;
+                }
+                body.push_str(content);
+                body.push('\n');
+            }
+            let replacement = heredoc_to_herestring(&body, heredoc.quoted);
+            rewritten = rewritten.replacen(&heredoc.marker, &replacement, 1);
+        }
+        out.push_str(&rewritten);
+    }
+
+    out
+}
+
+fn heredoc_to_herestring(body: &str, quoted: bool) -> String {
+    if body.is_empty() {
+        return "</dev/null".to_string();
+    }
+    let content = body.strip_suffix('\n').unwrap_or(body);
+    if quoted {
+        format!("<<<'{}'", content.replace('\'', "'\\''"))
+    } else {
+        format!("<<<\"{}\"", content.replace('"', "\\\""))
+    }
+}
+
+/// Finds `<<DELIM` / `<<-DELIM` operators on a line and replaces each with a
+/// unique marker. Tracks quoting across lines.
+fn scan_heredoc_operators(
+    line: &str,
+    in_single: &mut bool,
+    in_double: &mut bool,
+) -> (String, Vec<PendingHeredoc>) {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut pending = Vec::new();
+    let mut arith_depth = 0usize;
+    let mut i = 0usize;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        if *in_single {
+            if ch == '\'' {
+                *in_single = false;
+            }
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        if ch == '\\' {
+            out.push(ch);
+            if let Some(&next) = chars.get(i + 1) {
+                out.push(next);
+            }
+            i += 2;
+            continue;
+        }
+        if ch == '"' {
+            *in_double = !*in_double;
+        } else if ch == '\'' && !*in_double {
+            *in_single = true;
+        } else if !*in_double {
+            if ch == '#' && (i == 0 || chars[i - 1].is_whitespace()) {
+                out.extend(&chars[i..]);
+                break;
+            }
+            if ch == '(' && chars.get(i + 1) == Some(&'(') {
+                arith_depth += 1;
+            } else if ch == ')' && chars.get(i + 1) == Some(&')') && arith_depth > 0 {
+                arith_depth -= 1;
+            } else if ch == '<'
+                && arith_depth == 0
+                && chars.get(i + 1) == Some(&'<')
+                && chars.get(i + 2) != Some(&'<')
+                && (i == 0 || chars[i - 1] != '<')
+                && let Some((heredoc, end)) = parse_heredoc_operator(&chars, i + 2, pending.len())
+            {
+                out.push_str(&heredoc.marker);
+                pending.push(heredoc);
+                i = end;
+                continue;
+            }
+        }
+        out.push(ch);
+        i += 1;
+    }
+
+    (out, pending)
+}
+
+fn parse_heredoc_operator(
+    chars: &[char],
+    mut i: usize,
+    count: usize,
+) -> Option<(PendingHeredoc, usize)> {
+    let strip_tabs = chars.get(i) == Some(&'-');
+    if strip_tabs {
+        i += 1;
+    }
+    while matches!(chars.get(i), Some(' ' | '\t')) {
+        i += 1;
+    }
+
+    let mut delimiter = String::new();
+    let mut quoted = false;
+    while let Some(&ch) = chars.get(i) {
+        match ch {
+            '\'' | '"' => {
+                quoted = true;
+                let close = chars[i + 1..].iter().position(|c| *c == ch)? + i + 1;
+                delimiter.extend(&chars[i + 1..close]);
+                i = close + 1;
+            }
+            '\\' => {
+                quoted = true;
+                delimiter.push(*chars.get(i + 1)?);
+                i += 2;
+            }
+            c if c.is_whitespace() || matches!(c, ';' | '|' | '&' | '<' | '>' | '(' | ')') => break,
+            c => {
+                delimiter.push(c);
+                i += 1;
+            }
+        }
+    }
+
+    if delimiter.is_empty() {
+        return None;
+    }
+
+    Some((
+        PendingHeredoc {
+            strip_tabs,
+            quoted,
+            delimiter,
+            marker: format!("\u{1}HEREDOC{count}\u{1}"),
+        },
+        i,
+    ))
 }
 
 fn lexer_error_to_string(kind: LexerErrorType, pos: PositionInfo, source: &str) -> String {
@@ -1077,26 +1383,5 @@ mod tests {
         assert_eq!(pipe_connection.op, Connector::Pipe);
         assert_simple_words(&pipe_connection.left, &["b"]);
         assert_simple_words(&pipe_connection.right, &["c"]);
-    }
-}
-
-#[cfg(test)]
-mod debug_tests {
-    use super::*;
-    use heraclitus_compiler::prelude::*;
-
-    #[test]
-    fn debug_dollar_hash_tokens() {
-        let source = "while [[ $# -gt 0 ]]; do\n  echo hi\ndone\n";
-        let mut compiler = Compiler::new("Bash", rules::get_rules());
-        compiler.set_separator(SeparatorMode::Automatic("\\".to_string()));
-        compiler.load(source);
-        let tokens = compiler.tokenize().expect("tokenize");
-        for (i, tok) in tokens.iter().enumerate() {
-            eprintln!("Token[{i}]: word={:?} pos={:?}", tok.word, tok.pos);
-        }
-        // Also try parsing
-        let result = parse(source, None);
-        eprintln!("Parse result: {:?}", result);
     }
 }

@@ -1,3 +1,8 @@
-trust $ ackermann() \{ m="\$1"; n="\$2"; if [ "\$m" -eq 0 ]; then echo \$((n + 1)); else if [ "\$m" -gt 0 ] && [ "\$n" -eq 0 ]; then m1=\$((m - 1)); ackermann "\$m1" 1; else n1=\$((n - 1)); inner=\$(ackermann "\$m" "\$n1" ); m1=\$((m - 1)); ackermann "\$m1" "\$inner"; fi; fi; } $
+let m = 0
+let n = 0
+let m1 = 0
+let n1 = 0
+let inner = ""
+trust $ ackermann() \{ {nameof(m)}="\$1"; {nameof(n)}="\$2"; if [ "\${nameof(m)}" -eq 0 ]; then echo \$(({nameof(n)} + 1)); else if [ "\${nameof(m)}" -gt 0 ] && [ "\${nameof(n)}" -eq 0 ]; then {nameof(m1)}=\$(({nameof(m)} - 1)); ackermann "\${nameof(m1)}" 1; else {nameof(n1)}=\$(({nameof(n)} - 1)); {nameof(inner)}=\$(ackermann "\${nameof(m)}" "\${nameof(n1)}"); {nameof(m1)}=\$(({nameof(m)} - 1)); ackermann "\${nameof(m1)}" "\${nameof(inner)}"; fi; fi; } $
 let ack22 = trust $ ackermann 2 2 $
 echo(ack22)

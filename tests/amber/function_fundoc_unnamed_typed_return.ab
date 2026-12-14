@@ -1,5 +1,4 @@
-fun fact(arg1: Int): Int {
-    let n = arg1
+fun fact(n: Int): Int {
     if n <= 1 {
         return 1
     } else {

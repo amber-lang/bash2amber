@@ -1,5 +1,5 @@
 let value = 0
-if not value {
+if not (value != 0) {
     echo("zero")
 } else {
     echo("nonzero")

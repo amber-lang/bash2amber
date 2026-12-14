@@ -1,5 +1,4 @@
-fun greet(arg1: Text) {
-    let name = arg1
+fun greet(name: Text) {
     echo("Hello {name}")
 }
 greet("world")

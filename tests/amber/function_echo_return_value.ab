@@ -1,0 +1,9 @@
+fun greet(arg1: Text) {
+    echo("Hi {arg1}")
+}
+greet("Bob")
+fun add(arg1: Int, arg2: Int): Int {
+    return arg1 + arg2
+}
+let r = add(2, 3)
+echo("r={r}")

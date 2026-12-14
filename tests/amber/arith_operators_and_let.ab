@@ -1,0 +1,15 @@
+let a = 10
+let b = 3
+echo("{a / b} {a % b} {a * b - 1}")
+let c = (a + b) * 2
+echo("c={c}")
+if c > 20 {
+    echo("big")
+}
+a = a + 1
+echo("a={a}")
+let d = a * 2
+echo("d={d}")
+echo(a > b then a else b)
+let flag = a == 11 then 1 else 0
+echo("flag={flag}")
