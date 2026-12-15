@@ -249,6 +249,29 @@ impl<'a> ShellWriter<'a> {
             return rendered.join(" ");
         }
 
+        // Operands of arithmetic comparisons in `[[ ]]` are arithmetic
+        // expressions (`[[ n -eq 7 ]]` reads the variable `n`).
+        if words.first().is_some_and(|word| word == "[[") {
+            let is_arith_op = |word: &String| {
+                matches!(word.as_str(), "-eq" | "-ne" | "-lt" | "-le" | "-gt" | "-ge")
+            };
+            return words
+                .iter()
+                .enumerate()
+                .map(|(index, word)| {
+                    let next_to_op = (index > 0 && is_arith_op(&words[index - 1]))
+                        || words.get(index + 1).is_some_and(is_arith_op);
+                    let bare = !word.contains(['"', '\'', '$', '`', '\\']);
+                    if next_to_op && bare {
+                        self.rewrite_arithmetic_expression(word)
+                    } else {
+                        self.rewrite_shell_text(word)
+                    }
+                })
+                .collect::<Vec<String>>()
+                .join(" ");
+        }
+
         let mut rendered = Vec::with_capacity(words.len());
         let mut command: Option<&str> = None;
         let mut printf_expects_name = false;
@@ -376,6 +399,11 @@ impl<'a> ShellWriter<'a> {
         let mut in_single = false;
         let mut in_ansi_c = false;
         let mut in_double = false;
+        // Open `$(...)` substitutions: nesting depth of parentheses and
+        // whether a command already ran inside (then `$?` refers to it).
+        let mut substitutions: Vec<(usize, bool)> = Vec::new();
+        // Raw shell text with several commands (`f; echo $?`).
+        let mut top_level_after_command = false;
 
         while i < chars.len() {
             let ch = chars[i];
@@ -435,10 +463,36 @@ impl<'a> ShellWriter<'a> {
                     out.push(ch);
                     i += 1;
                 }
+                '$' if chars.get(i + 1) == Some(&'(') && chars.get(i + 2) != Some(&'(') => {
+                    substitutions.push((0, false));
+                    out.push_str("\\$(");
+                    i += 2;
+                }
                 '$' => {
+                    let inside_after_command = match substitutions.last() {
+                        Some(frame) => frame.1,
+                        None => top_level_after_command,
+                    };
+                    let previous = self
+                        .after_command
+                        .replace(self.after_command.get() || inside_after_command);
                     i = self.rewrite_dollar(&chars, i, &mut out);
+                    self.after_command.set(previous);
                 }
                 _ => {
+                    if let Some(frame) = substitutions.last_mut() {
+                        match ch {
+                            '(' => frame.0 += 1,
+                            ')' if frame.0 == 0 => {
+                                substitutions.pop();
+                            }
+                            ')' => frame.0 -= 1,
+                            ';' | '|' | '&' | '\n' => frame.1 = true,
+                            _ => {}
+                        }
+                    } else if matches!(ch, ';' | '|' | '&' | '\n') && !in_double {
+                        top_level_after_command = true;
+                    }
                     escape_char(ch, &mut out);
                     i += 1;
                 }
@@ -588,6 +642,30 @@ impl<'a> ShellWriter<'a> {
 
         while i < chars.len() {
             let ch = chars[i];
+            // A command substitution inside arithmetic is shell code.
+            if ch == '$' && chars.get(i + 1) == Some(&'(') && chars.get(i + 2) != Some(&'(') {
+                let mut depth = 0usize;
+                let mut close = None;
+                for (offset, &inner) in chars[i + 1..].iter().enumerate() {
+                    match inner {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                close = Some(i + 1 + offset);
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if let Some(close) = close {
+                    let text: String = chars[i..=close].iter().collect();
+                    out.push_str(&self.rewrite_shell_text(&text));
+                    i = close + 1;
+                    continue;
+                }
+            }
             if ch == '$' {
                 i = self.rewrite_dollar(&chars, i, &mut out);
                 continue;

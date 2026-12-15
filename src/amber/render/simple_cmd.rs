@@ -281,6 +281,13 @@ fn render_set(args: &[String], ctx: &RenderContext) -> Option<FragmentKind> {
     let mut changed = false;
     let mut iter = args.iter().peekable();
     while let Some(arg) = iter.next() {
+        // Everything after `--` (or the first non-option) is a positional
+        // parameter.
+        if arg == "--" || !(arg.starts_with('-') || arg.starts_with('+')) {
+            kept.push(arg.clone());
+            kept.extend(iter.by_ref().cloned());
+            break;
+        }
         if (arg == "-o" || arg == "+o") && iter.peek().is_some_and(|next| *next == "errexit") {
             iter.next();
             ctx.set_errexit(arg == "-o");

@@ -21,7 +21,7 @@ use crate::amber::fragments::{
 };
 use crate::bash::ast::*;
 
-use analysis::{assigned_names, referenced_names};
+use analysis::{assigned_names, loop_carried_names, referenced_names};
 use bash_word::has_unquoted_redirection;
 use context::{RenderContext, SharedState, VarType};
 use control_flow::{
@@ -173,9 +173,12 @@ fn render_commands(
         // Amber variables are block scoped: declare them up front.
         if is_block_command(command) && !renders_as_ternary_assignment(command, ctx) {
             let loop_refs = loop_condition_refs(command);
+            let carried = loop_carried_names(command);
             for name in assigned_names(std::slice::from_ref(command)) {
                 if ctx.resolve_var(&name).is_some()
-                    || !(later.contains(&name) || loop_refs.contains(&name))
+                    || !(later.contains(&name)
+                        || loop_refs.contains(&name)
+                        || carried.contains(&name))
                 {
                     continue;
                 }

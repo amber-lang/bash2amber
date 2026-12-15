@@ -591,9 +591,7 @@ fn parse_if(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 }
 
 fn parse_if_tail(meta: &mut DefaultMetadata) -> Result<IfCommand, Failure> {
-    consume_separators(meta);
-    let condition = parse_statement(meta)?;
-    consume_separators(meta);
+    let condition = parse_condition_list(meta, "then")?;
     expect_word(meta, "then")?;
 
     let then_body = parse_program(meta, &["else", "elif", "fi"])?;
@@ -623,13 +621,28 @@ fn parse_if_tail(meta: &mut DefaultMetadata) -> Result<IfCommand, Failure> {
     })
 }
 
+/// `if a; b; then` / `while a; b; do`: the last command decides.
+fn parse_condition_list(meta: &mut DefaultMetadata, end: &str) -> Result<Command, Failure> {
+    consume_separators(meta);
+    let mut commands = vec![parse_statement(meta)?];
+    consume_separators(meta);
+    while current_word(meta).is_some_and(|word| word != end) {
+        commands.push(parse_statement(meta)?);
+        consume_separators(meta);
+    }
+    Ok(if commands.len() == 1 {
+        commands.remove(0)
+    } else {
+        Command::Group(commands)
+    })
+}
+
 fn parse_while(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let until = current_word(meta).as_deref() == Some("until");
     expect_word(meta, if until { "until" } else { "while" })?;
     consume_separators(meta);
 
-    let condition = parse_statement(meta)?;
-    consume_separators(meta);
+    let condition = parse_condition_list(meta, "do")?;
     expect_word(meta, "do")?;
 
     let body = parse_program(meta, &["done"])?;
@@ -658,7 +671,18 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, format!("Invalid loop variable name '{name}'"));
     }
 
-    consume_separators(meta);
+    // `for name; do` loops over the positional parameters.
+    let has_separator = consume_separators(meta) > 0;
+    if current_word(meta).as_deref() == Some("do") && has_separator {
+        meta.increment_index();
+        let body = parse_program(meta, &["done"])?;
+        expect_word(meta, "done")?;
+        return Ok(Command::For(ForCommand {
+            variable: name,
+            items: vec!["\"$@\"".to_string()],
+            body,
+        }));
+    }
     expect_word(meta, "in")?;
 
     let mut items = Vec::new();
@@ -867,10 +891,17 @@ fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 
     while let Some(token) = meta.get_current_token() {
         if in_conditional {
-            meta.increment_index();
             in_conditional = token.word != "]]";
-            if token.word != "\n" {
-                words.push(token.word);
+            if token.word == "\n" || token.word == "(" || token.word == ")" {
+                meta.increment_index();
+                if token.word != "\n" {
+                    words.push(token.word);
+                }
+                continue;
+            }
+            // `$((n + 1))` is one word.
+            if let Some(word) = consume_grouped_word(meta, false) {
+                words.push(word);
             }
             continue;
         }
@@ -1500,14 +1531,34 @@ fn heredoc_to_herestring(body: &str, quoted: bool) -> String {
 /// them need extra escaping.
 fn unquoted_heredoc_to_double_quoted(content: &str) -> String {
     let mut out = String::with_capacity(content.len());
-    let mut chars = content.chars().peekable();
-    while let Some(ch) = chars.next() {
+    let chars: Vec<char> = content.chars().collect();
+    // Inside `$(...)` the text is shell code with its own quoting.
+    let mut substitution_depth = 0usize;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if substitution_depth > 0 {
+            match ch {
+                '(' => substitution_depth += 1,
+                ')' => substitution_depth -= 1,
+                _ => {}
+            }
+            out.push(ch);
+            i += 1;
+            continue;
+        }
         match ch {
-            '\\' => match chars.peek() {
+            '$' if chars.get(i + 1) == Some(&'(') => {
+                substitution_depth = 1;
+                out.push_str("$(");
+                i += 2;
+                continue;
+            }
+            '\\' => match chars.get(i + 1) {
                 Some(&next @ ('$' | '`' | '\\' | '\n')) => {
                     out.push('\\');
                     out.push(next);
-                    chars.next();
+                    i += 1;
                 }
                 Some('"') => out.push_str("\\\\"),
                 _ => out.push('\\'),
@@ -1515,6 +1566,7 @@ fn unquoted_heredoc_to_double_quoted(content: &str) -> String {
             '"' => out.push_str("\\\""),
             _ => out.push(ch),
         }
+        i += 1;
     }
     out
 }

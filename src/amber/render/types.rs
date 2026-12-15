@@ -128,7 +128,66 @@ pub(crate) fn infer_types(program: &Program, shapes: &dyn FunctionShapes) -> Typ
         }
     }
 
+    // Amber variables always hold a value; a variable whose unset state is
+    // tested (`${x-default}`, `${x+set}`, `[[ -v x ]]`) stays in Bash.
+    let (unset_tested, empty_tested) = set_tested_names(&program.statements);
+    for name in unset_tested {
+        facts.assignments.push((name, Source::Conflict));
+    }
+    // `${x:-default}` sees an unassigned variable as empty: such variables
+    // are text (an Amber `Int` starts as 0).
+    for name in empty_tested {
+        facts
+            .assignments
+            .push((name, Source::Text { split_safe: false }));
+    }
+
     solve(&facts)
+}
+
+fn set_tested_names(commands: &[Command]) -> (HashSet<String>, HashSet<String>) {
+    let mut names = HashSet::new();
+    let mut empty_tested = HashSet::new();
+    for command in commands {
+        command.walk(&mut |inner| {
+            let words = inner.own_words();
+            let is_test = matches!(inner, Command::Simple(simple)
+                if simple.words.first().is_some_and(|w| matches!(w.as_str(), "[[" | "[" | "test")));
+            for (index, word) in words.iter().enumerate() {
+                if is_test
+                    && *word == "-v"
+                    && let Some(next) = words.get(index + 1)
+                {
+                    let name = next.trim_matches(|c| c == '"' || c == '\'');
+                    if is_identifier(name) {
+                        names.insert(name.to_string());
+                    }
+                }
+                let mut rest = *word;
+                while let Some(start) = rest.find("${") {
+                    let after = &rest[start + 2..];
+                    let end = after
+                        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                        .unwrap_or(after.len());
+                    let name = &after[..end];
+                    if is_identifier(name) {
+                        let op = &after[end..];
+                        if op.starts_with(['-', '+', '=', '?']) {
+                            names.insert(name.to_string());
+                        } else if op.starts_with(":-")
+                            || op.starts_with(":+")
+                            || op.starts_with(":=")
+                            || op.starts_with(":?")
+                        {
+                            empty_tested.insert(name.to_string());
+                        }
+                    }
+                    rest = after;
+                }
+            }
+        });
+    }
+    (names, empty_tested)
 }
 
 /// Shell variables with a special meaning (or that are usually exported):

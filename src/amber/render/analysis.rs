@@ -25,13 +25,15 @@ fn collect_assigned_names(command: &Command, out: &mut Vec<String>) {
 
     match command {
         Command::Simple(simple) => {
-            if let Some(name) = simple
-                .words
-                .first()
-                .and_then(|word| word.split_once('='))
-                .map(|(name, _)| name)
-                .filter(|name| is_identifier(name))
-            {
+            // Leading assignments, including `name+=value`.
+            for word in &simple.words {
+                let Some((name, _)) = word.split_once('=') else {
+                    break;
+                };
+                let name = name.trim_end_matches('+');
+                if !is_identifier(name) {
+                    break;
+                }
                 push(name);
             }
         }
@@ -41,6 +43,22 @@ fn collect_assigned_names(command: &Command, out: &mut Vec<String>) {
             }
         }
         Command::Function(_) | Command::Subshell(_) | Command::Background(_) => {}
+        Command::For(for_cmd) => {
+            push(&for_cmd.variable);
+            for child in &for_cmd.body {
+                collect_assigned_names(child, out);
+            }
+        }
+        Command::CStyleFor(for_cmd) => {
+            for part in for_cmd.init.split(',') {
+                if let Some(name) = arithmetic_assignment_target(part) {
+                    push(&name);
+                }
+            }
+            for child in &for_cmd.body {
+                collect_assigned_names(child, out);
+            }
+        }
         _ => {
             for child in command.children() {
                 collect_assigned_names(child, out);
@@ -110,4 +128,58 @@ fn collect_referenced_names(text: &str, arithmetic: bool, out: &mut HashSet<Stri
         }
         i += 1;
     }
+}
+
+/// Variables whose value is carried from one iteration of a loop to the next
+/// (or that may be read before the loop assigns them): they must be declared
+/// before the loop. Variables assigned unconditionally at the start of the
+/// body before any use are not carried.
+pub(super) fn loop_carried_names(command: &Command) -> HashSet<String> {
+    let (body, own_variable) = match command {
+        Command::While(while_cmd) => (&while_cmd.body, None),
+        Command::For(for_cmd) => (&for_cmd.body, Some(for_cmd.variable.as_str())),
+        Command::CStyleFor(for_cmd) => (&for_cmd.body, None),
+        _ => return HashSet::new(),
+    };
+    let referenced = referenced_names(std::slice::from_ref(command));
+    let mut definite: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    for statement in body {
+        let reads = referenced_names(std::slice::from_ref(statement));
+        // Nested loops assign their own loop variables before using them.
+        match statement {
+            Command::For(for_cmd) if !seen.contains(&for_cmd.variable) => {
+                definite.insert(for_cmd.variable.clone());
+            }
+            Command::CStyleFor(for_cmd) => {
+                for part in for_cmd.init.split(',') {
+                    if let Some(name) = arithmetic_assignment_target(part)
+                        && !seen.contains(&name)
+                    {
+                        definite.insert(name);
+                    }
+                }
+            }
+            _ => {}
+        }
+        if let Command::Simple(simple) = statement {
+            for word in &simple.words {
+                let Some((name, _)) = word.split_once('=') else {
+                    break;
+                };
+                if name.ends_with('+') || !is_identifier(name) {
+                    break;
+                }
+                if !seen.contains(name) {
+                    definite.insert(name.to_string());
+                }
+            }
+        }
+        seen.extend(reads);
+    }
+    assigned_names(body)
+        .into_iter()
+        .filter(|name| Some(name.as_str()) != own_variable)
+        .filter(|name| referenced.contains(name) && !definite.contains(name))
+        .collect()
 }
