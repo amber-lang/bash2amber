@@ -1,0 +1,3686 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/arithmetic.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === arith10__m03a ===
+let arr = ["a", "b", "c", "d", "e"]
+trust $ {nameof(arr)}[\$((1+2))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arith10__m03b ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 0
+trust $ {nameof(arr)}[\$(({nameof(i)}+=1))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
+exit(status())
+
+// === arith10__m03c ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 0
+trust $ {nameof(arr)}[{nameof(i)}+=1]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
+exit(status())
+
+// === arith10__m03d ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 0
+trust $ {nameof(arr)}[\$(({nameof(i)}+1))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
+exit(status())
+
+// === arith10__m03e ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 0
+trust $ {nameof(arr)}[{nameof(i)}++]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
+exit(status())
+
+// === arith10__m03f ===
+let arr = ["a", "b", "c", "d", "e"]
+trust $ {nameof(arr)}[\$((j=2))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \$j" $
+exit(status())
+
+// === arith10__m03g ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 1
+arr[i] = "Z"
+trust $ {nameof(arr)}[\$(({nameof(i)}*2))]=Y $
+trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
+exit(status())
+
+// === arith10__r01_expr_ops ===
+let a = 7
+let b = 3
+trust $ echo "\$(expr \${nameof(a)} \\* \${nameof(b)}) \$(expr \${nameof(a)} / \${nameof(b)}) \$(expr \${nameof(a)} % \${nameof(b)}) \$(expr \${nameof(a)} - \${nameof(b)})" $
+trust $ echo "\$(expr length "hello world") \$(expr substr "hello" 2 3) \$(expr index "hello" l)" $
+exit(status())
+
+// === arith10__r02_postfix_side_effects ===
+let i = 5
+trust $ echo "\$(({nameof(i)}++)) \$(({nameof(i)}++)) \${nameof(i)}" $
+trust $ echo "\$((++{nameof(i)})) \$((--{nameof(i)})) \${nameof(i)}" $
+let x = 0
+trust $ {nameof(x)}=\$(({nameof(i)} += 10)) $
+echo("x={x} i={i}")
+
+// === arith10__r03_index_side_effects ===
+let arr = ["a", "b", "c", "d", "e"]
+let i = 0
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}++]} \$\{{nameof(arr)}[{nameof(i)}++]} i=\${nameof(i)}" $
+trust $ {nameof(arr)}[\$(({nameof(i)}+=1))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} i=\${nameof(i)}" $
+exit(status())
+
+// === arith10__r04_let_modify_ops ===
+let i = 1
+let j = 5
+let n = 20
+let k = 3
+i = i + 1
+j = j - 1
+echo("i={i} j={j}")
+trust $ let "{nameof(k)} <<= 2" $
+echo("k={k}")
+n = n / 2
+echo("n={n}")
+n = n % 4
+echo("n={n}")
+n = n * -3
+echo("n={n}")
+
+// === arith10__r05_chained_assign ===
+trust $ (( a = b = 3 )) $
+trust $ echo "a=\$a b=\$b" $
+trust $ (( c = (d = 4) + 1 )) $
+trust $ echo "c=\$c d=\$d" $
+trust $ e=f=1 2>/dev/null $
+trust $ echo "e=\$e" $
+exit(status())
+
+// === arith10__r07_unset_vars ===
+trust $ echo "\$((undefined + 1))" $
+trust $ (( u++ )) $
+trust $ echo "u=\$u" $
+trust $ echo "[\$((empty_var * 4))]" $
+exit(status())
+
+// === arith10__r08_numeric_test_empty ===
+let n = ""
+trust $ [ -z "\${nameof(n)}" ] || [ "\${nameof(n)}" -gt 3 ] $
+if status() == 0 {
+    echo("empty or big")
+}
+n = "5"
+trust $ [ -n "\${nameof(n)}" ] && [ "\${nameof(n)}" -gt 3 ] $
+if status() == 0 {
+    echo("big {n}")
+}
+trust $ [ "\${nameof(n)}" -eq 5 ] && [ "\${nameof(n)}" -ne 6 ] && echo "five" $
+exit(status())
+
+// === arith10__r09_arith_case_subject ===
+for n in [1, 2, 3, 4, 10] {
+    if {
+        "{n % 2}" == "0" {
+            echo("{n} even")
+        }
+        else {
+            echo("{n} odd")
+        }
+    }
+}
+
+// === arith10__r10_until_arith ===
+let n = 0
+while not (n >= 5) {
+    trust $ printf '%d ' "\${nameof(n)}" $
+    n = n + 1
+}
+echo("end={n}")
+
+// === arith10__r11_digit_count ===
+let n = 0
+trust $ {nameof(n)}=\$((2**20)) $
+trust $ echo "\${nameof(n)} has \$\{#{nameof(n)}} digits" $
+let m = n * 1000
+trust $ echo "len=\$\{#{nameof(m)}} val=\${nameof(m)}" $
+exit(status())
+
+// === arith10__r12_sum_array_loop ===
+let arr = [3, 14, 15, 92, 6]
+let sum = 0
+for v in arr {
+    sum = sum + v
+}
+trust $ echo "sum=\${nameof(sum)} count=\$\{#{nameof(arr)}[@]} avg=\$(({nameof(sum)} / \$\{#{nameof(arr)}[@]}))" $
+exit(status())
+
+// === arith10__r13_positional_default_arith ===
+trust $ echo "\$(( \$\{1:-5} * 2 ))" $
+trust $ echo "\$(( \$\{2:-1} + \$\{3:-0} ))" $
+trust $ set -- 7 8 $
+trust $ echo "\$(( \$1 * \$2 ))" $
+exit(status())
+
+// === arith10__r14_ternary_subscript ===
+let arr = ["zero", "one", "two"]
+let i = 0
+trust $ echo "\$\{{nameof(arr)}[({nameof(i)}>0)?1:0]} \$\{{nameof(arr)}[({nameof(i)}==0)?2:1]}" $
+i = 3
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}>2 ? 0 : 1]}" $
+exit(status())
+
+// === arith10__r15_declare_int_plus_eq ===
+trust $ declare -i total=0 $
+trust $ total+=5 $
+trust $ total+=\$((3)) $
+trust $ echo "total=\$total" $
+trust $ total=total*2 $
+trust $ echo "total=\$total" $
+exit(status())
+
+// === arith10__r16_awk_float_math ===
+let avg = trust $ awk 'BEGIN \{ printf "%.3f", 10/3 }' $
+echo("avg={avg}")
+let pct = trust $ awk -v a=3 -v b=8 'BEGIN \{ printf "%d%%", a*100/b }' $
+echo(pct)
+trust $ echo "\$(( 10 / 4 )) \$(echo 'scale=2; 10/4' | awk '\{print \$0 * 1}')" $
+exit(status())
+
+// === arith10__r17_printf_numeric_formats ===
+trust $ printf '%d %d\\n' "'A" "'z" $
+trust $ printf '%5.2f|%-6d|%+.1e\\n' 3 42 12345 $
+trust $ printf '%x %o %X %#x\\n' 255 8 255 255 $
+trust $ printf '%05.1f %s\\n' 2.5 \$((2*3)) $
+exit(status())
+
+// === arith10__r18_bitcount_shift_while ===
+let n = 37
+let c = 0
+while true {
+    trust $ \{ (( {nameof(n)} >>= 1 )); } $
+    if status() != 0 { break }
+    c = c + 1
+}
+echo("bits_after={c} n={n}")
+let v = 255
+let ones = 0
+while v != 0 {
+    trust $ (( {nameof(ones)} += {nameof(v)} & 1, {nameof(v)} >>= 1 )) $
+}
+echo("ones={ones}")
+
+// === arith10__r19_exit_arith ===
+let count = 0
+for f in ["a", "b", "c"] {
+    count = count + 1
+}
+echo("count={count}")
+exit(count * 2 + 1)
+
+// === arith10__r20_neg_array_index ===
+let arr = ["one", "two", "three"]
+trust $ echo "\$\{{nameof(arr)}[-1]} \$\{{nameof(arr)}[-3]}" $
+let i = -2
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}]}" $
+trust $ {nameof(arr)}[-1]=THREE $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arith10__r21_string_compare_numbers ===
+trust $ [[ 10 < 9 ]] $
+if status() == 0 {
+    echo("lex10<9")
+} else {
+    echo("lex10>=9")
+}
+if 10 < 9 {
+    echo("num10<9")
+} else {
+    echo("num10>=9")
+}
+let a = 10
+let b = 9
+if a > b {
+    echo("numeric gt")
+}
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] && echo "string gt" || echo "string not gt" $
+exit(status())
+
+// === arith10__r22_paren_spacing ===
+let x = (3 + 4) * 2
+echo(x)
+let y = (x - 1) / (2)
+echo(y)
+if (x > 10) and (y < 10) {
+    echo("both")
+}
+
+// === arith10__r23_test_side_effect ===
+let n = 0
+trust $ [ \$(({nameof(n)}++)) -eq 0 ] $
+if status() == 0 {
+    echo("was zero")
+}
+echo("n={n}")
+trust $ [ \$(({nameof(n)} += 2)) -eq 3 ] && echo "three n=\${nameof(n)}" $
+exit(status())
+
+// === arith10__r24_redirect_fd_arith ===
+let fd = 1 + 1
+trust $ echo "to stderr" >&\${nameof(fd)} $
+trust $ echo "to stdout" >&\$(({nameof(fd)} - 1)) $
+exit(status())
+
+// === arith10__r25_nested_cmdsub_arith_loop ===
+let total = 0
+trust $ for line in \$(printf '%s\\n' 4 5 6); do {nameof(total)}=\$(( {nameof(total)} + \$(echo \$line | tr -d ' ') * 2 )); done $
+echo("total={total}")
+
+// === arith10__r26_bool_arith_values ===
+let t = 3 > 2 then 1 else 0
+let f = 3 < 2 then 1 else 0
+echo("t={t} f={f} not={not (0 != 0) then 1 else 0} {not (5 != 0) then 1 else 0}")
+let x = t != 0 and f != 0 then 1 else 0
+let y = t != 0 or f != 0 then 1 else 0
+echo("x={x} y={y}")
+echo((t != 0 then 10 else 20) + f)
+
+// === arith2__b01_func_param_arith ===
+trust $ add_scaled() \{ local a=\$1 b=\$2; echo \$(( a * 10 + b )); } $
+trust $ add_scaled 3 4 $
+let x = 0
+trust $ {nameof(x)}=\$(add_scaled 5 6) $
+echo(x + 1)
+trust $ echo "\$(( \$(add_scaled 1 2) + 1 ))" $
+exit(status())
+
+// === arith2__b02_func_result_in_arith ===
+trust $ f() \{ echo \$(( \$1 * \$1 )); } $
+trust $ echo \$(( \$(f 3) + 1 )) $
+trust $ echo \$(( \$(f 2) * \$(f 4) )) $
+let total = 0
+for n in [1, 2, 3] {
+    trust $ {nameof(total)}=\$(( {nameof(total)} + \$(f \${nameof(n)}) )) $
+}
+echo("total={total}")
+
+// === arith2__b03_wc_lines_compare ===
+let f = trust $ mktemp $
+trust $ printf '%s\\n' alpha beta gamma delta > "\${nameof(f)}" $
+let n = trust $ wc -l < "\${nameof(f)}" $
+trust $ [ "\${nameof(n)}" -gt 3 ] $
+if status() == 0 {
+    echo("more than 3: {n}")
+}
+if (n as Int) == 4 {
+    echo("four")
+}
+let count = trust $ wc -l < "\${nameof(f)}" | tr -d ' ' $
+echo((count as Int) * 2)
+trust rm(f, false, true)
+
+// === arith2__b04_cut_numbers_loop ===
+let data = "10:20:30
+4:5:6"
+let sum = 0
+trust $ while IFS=: read -r a b c; do {nameof(sum)}=\$(( {nameof(sum)} + a + b + c )); done <<< "\${nameof(data)}" $
+echo("sum={sum}")
+let v = trust $ echo "7:8" | cut -d: -f2 $
+echo((v as Int) * (v as Int))
+
+// === arith2__b05_expr_cmd ===
+let a = 12
+let b = 5
+trust $ expr \${nameof(a)} + \${nameof(b)} $
+trust $ expr \${nameof(a)} \\* \${nameof(b)} $
+let r = trust $ expr \${nameof(a)} / \${nameof(b)} $
+echo("r={r}")
+trust $ echo "m=\$(expr \${nameof(a)} % \${nameof(b)})" $
+trust $ [ \$(expr \${nameof(a)} - \${nameof(b)}) -eq 7 ] $
+if status() == 0 {
+    echo("seven")
+}
+trust $ expr 3 '>' 2 $
+exit(status())
+
+// === arith2__b06_bc_calc ===
+let x = trust $ echo "2 + 3 * 4" | bc $
+echo(x)
+let y = trust $ echo "scale=2; 10 / 4" | bc $
+echo(y)
+let n = trust $ echo "17 % 5" | bc $
+echo((n as Int) + 1)
+
+// === arith2__b07_legacy_bracket ===
+let a = 4
+let b = a * 3 + 2
+echo(b)
+let c = b / 2
+echo(c)
+echo((a + b) * 2)
+
+// === arith2__b08_declare_int ===
+trust $ declare -i count=0 $
+trust $ count+=5 $
+trust $ count+=2 $
+trust $ echo "count=\$count" $
+trust $ declare -i prod $
+trust $ prod=6*7 $
+trust $ echo "prod=\$prod" $
+trust $ val="3+4" $
+trust $ declare -i sum2 $
+trust $ sum2=val $
+trust $ echo "sum2=\$sum2" $
+exit(status())
+
+// === arith2__b09_array_elem_arith ===
+let nums = ["3", "8", "1", "9"]
+trust $ echo \$(( {nameof(nums)}[0] + {nameof(nums)}[1] )) $
+let total = 0
+for i in [0, 1, 2, 3] {
+    trust $ {nameof(total)}=\$(( {nameof(total)} + {nameof(nums)}[{nameof(i)}] )) $
+}
+echo("total={total}")
+trust $ {nameof(nums)}[2]=\$(( {nameof(nums)}[2] * 10 )) $
+trust $ echo "\$\{{nameof(nums)}[2]}" $
+let idx = 3
+trust $ echo \$(( {nameof(nums)}[{nameof(idx)}] - {nameof(nums)}[{nameof(idx)} - 1] )) $
+exit(status())
+
+// === arith2__b10_nested_ternary ===
+trust $ classify() \{ local n=\$1; echo \$(( n < 0 ? -1 : n == 0 ? 0 : n < 10 ? 1 : 2 )); } $
+for v in [-5, 0, 7, 42] {
+    trust $ echo "\${nameof(v)} -> \$(classify \${nameof(v)})" $
+}
+let x = 3
+echo(x > 2 then (x > 5 then 100 else 50) else 0)
+
+// === arith2__b11_var_text_then_num ===
+let v = "hello"
+echo("v={v}")
+v = "12"
+echo((v as Int) + 1)
+v = "{(v as Int) * 2}"
+echo("v={v}")
+if (v as Int) > 20 {
+    echo("big")
+}
+v = "abc"
+echo("v={v}")
+v = "7"
+echo((v as Int) % 4)
+
+// === arith2__b12_while_complex_cond ===
+let arr = [4, 9, 13, 20, 25]
+let i = 0
+let found = 0
+let n = 20
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(arr)}[@]} && {nameof(found)} == 0 )); } $
+    if status() != 0 { break }
+    trust $ \{ (( {nameof(arr)}[{nameof(i)}] == {nameof(n)} )); } $
+    if status() == 0 {
+        found = 1
+        echo("found at {i}")
+    }
+    i = i + 1
+}
+echo("found={found} i={i}")
+
+// === arith2__b13_cfor_var_bounds ===
+let lo = 2
+let hi = lo * 3
+let i = lo
+while i <= hi {
+    trust $ printf '%d ' "\${nameof(i)}" $
+    i = i + 1
+}
+echo("")
+let j = hi * 2
+while j > lo {
+    trust $ printf '%d ' "\${nameof(j)}" $
+    j = j - 2
+}
+echo("")
+
+// === arith2__b14_countdown_decr ===
+let n = 5
+while true {
+    trust $ \{ (( {nameof(n)}-- > 0 )); } $
+    if status() != 0 { break }
+    trust $ echo -n "\${nameof(n)} " $
+}
+echo("")
+let k = 10
+while not (k <= 7) {
+    k = k - 1
+    echo("k={k}")
+}
+
+// === arith2__b15_break_numeric ===
+let sum = 0
+let i = 0
+i = 1
+while true {
+    sum = sum + i * i
+    if sum > 50 {
+        trust $ break $
+    }
+    i = i + 1
+}
+echo("i={i} sum={sum}")
+let c = 0
+while true {
+    c = c + 3
+    if c >= 12 {
+        trust $ break $
+    }
+}
+echo("c={c}")
+
+// === arith2__b16_prime_sieve ===
+let limit = 30
+let composite = [Int]
+let j = 0
+let i = 2
+while i <= limit {
+    trust $ [[ -z \$\{{nameof(composite)}[{nameof(i)}]} ]] $
+    if status() == 0 {
+        trust $ printf '%d ' "\${nameof(i)}" $
+        j = i * i
+        while j <= limit {
+            composite[j] = 1
+            j = j + i
+        }
+    }
+    i = i + 1
+}
+echo("")
+
+// === arith2__b17_gcd_lcm ===
+trust $ gcd() \{ local a=\$1 b=\$2 t; while (( b != 0 )); do t=\$(( b )); b=\$(( a % b )); a=\$t; done; echo \$a; } $
+trust $ lcm() \{ local g; g=\$(gcd "\$1" "\$2"); echo \$(( \$1 * \$2 / g )); } $
+trust $ echo "gcd=\$(gcd 48 18)" $
+trust $ echo "lcm=\$(lcm 4 6)" $
+trust $ echo \$(( \$(gcd 100 75) + 1 )) $
+exit(status())
+
+// === arith2__b18_base_convert ===
+let n = 255
+trust $ echo "hex=\$(printf '%x' \${nameof(n)}) oct=\$(printf '%o' \${nameof(n)})" $
+echo("bin:")
+let s = ""
+let m = n
+while m > 0 {
+    s = "{m % 2}{s}"
+    m = m / 2
+}
+echo(s)
+trust $ echo \$(( 16#ff + 2#101 )) $
+trust $ echo \$(( 0x1F )) $
+trust $ echo \$(( 8#17 )) $
+exit(status())
+
+// === arith2__b19_digit_sum ===
+trust $ digit_sum() \{ local n=\$1 s=0; while (( n > 0 )); do s=\$(( s + n % 10 )); n=\$(( n / 10 )); done; echo "\$s"; } $
+trust $ echo "\$(digit_sum 98765)" $
+trust $ echo "\$(digit_sum 1000)" $
+let num = 4096
+trust $ echo "sum of \${nameof(num)} = \$(digit_sum \${nameof(num)})" $
+exit(status())
+
+// === arith2__b20_number_format ===
+for n in [5, 42, 1234567] {
+    trust $ printf '%08d|%-6d|%+d\\n' "\${nameof(n)}" "\${nameof(n)}" "\${nameof(n)}" $
+}
+let x = 7
+let padded = ""
+trust $ printf -v {nameof(padded)} '%03d' \$(( {nameof(x)} * 3 )) $
+echo(padded)
+trust $ echo "\$(printf '%.2f' 3)" $
+let w = 1000000 / 3
+echo(w)
+
+// === arith2_min__m07c ===
+let a = 4
+echo(a * 3)
+
+// === arith2_min__m07d ===
+let a = 4
+echo(a * 3)
+
+// === arith2_min__m07f ===
+let x = 4
+echo(2 * 3)
+
+// === arith2_min__m08 ===
+let x = 4
+echo(x * 3)
+echo(x * 3)
+
+// === arith2_min__m10 ===
+let x = 4
+echo(x)
+
+// === arith2_min__m11 ===
+trust $ val="3+4" $
+trust $ declare -i n $
+trust $ n=val $
+trust $ echo "n=\$n" $
+exit(status())
+
+// === arith2_min__m12 ===
+trust $ val="3+4" $
+trust $ declare -i n $
+trust $ n=\$val $
+trust $ echo "n=\$n" $
+exit(status())
+
+// === arith2_min__m13 ===
+trust $ declare -i n $
+trust $ n=x $
+trust $ x=5 $
+trust $ echo "n=\$n" $
+exit(status())
+
+// === arith2_min__m14 ===
+trust $ val=2 $
+trust $ declare -i n=val $
+trust $ echo "n=\$n" $
+exit(status())
+
+// === arith2_min__m16 ===
+let x = 4
+echo(x)
+
+// === arith2_min__m17 ===
+let x = 4
+echo(x * 3)
+
+// === arith3__a01_power_ops ===
+trust $ echo \$(( 2 ** 10 )) $
+trust $ echo \$(( 3 ** 0 )) $
+let b = 2
+let e = 5
+trust $ echo \$(( {nameof(b)} ** {nameof(e)} + 1 )) $
+trust $ echo \$(( (-2) ** 3 )) $
+trust $ echo \$(( 2 ** 3 ** 2 )) $
+exit(status())
+
+// === arith3__a02_mod_negative ===
+let a = -7
+let b = 3
+echo(a % b)
+echo(7 % -3)
+echo(-7 % -3)
+echo(a / b)
+echo(-a / b)
+echo(7 / -2)
+
+// === arith3__a03_bitops ===
+let x = 12
+let y = 10
+trust $ echo \$(( {nameof(x)} & {nameof(y)} )) $
+trust $ echo \$(( {nameof(x)} | {nameof(y)} )) $
+trust $ echo \$(( {nameof(x)} ^ {nameof(y)} )) $
+trust $ echo \$(( ~{nameof(x)} )) $
+trust $ echo \$(( {nameof(x)} << 3 )) $
+trust $ echo \$(( 1024 >> 4 )) $
+trust $ echo \$(( -16 >> 2 )) $
+let mask = 0
+trust $ {nameof(mask)}=\$(( (1 << 5) - 1 )) $
+echo("mask={mask}")
+trust $ echo \$(( 0xff & 0x0f )) $
+exit(status())
+
+// === arith3__a04_hex_octal_base ===
+trust $ echo \$(( 0x1F )) $
+trust $ echo \$(( 017 )) $
+trust $ echo \$(( 2#1011 )) $
+trust $ echo \$(( 16#ff )) $
+trust $ echo \$(( 36#zz )) $
+let h = "0x10"
+echo((h as Int) + 1)
+trust $ echo \$(( 8#777 + 0 )) $
+exit(status())
+
+// === arith3__a05_incr_decr ===
+let i = 5
+trust $ echo \$(( {nameof(i)}++ )) $
+echo(i)
+trust $ echo \$(( ++{nameof(i)} )) $
+echo(i)
+trust $ echo \$(( {nameof(i)}-- - --{nameof(i)} )) $
+echo(i)
+
+// === arith3__a06_comma_ternary ===
+let x = 0
+trust $ {nameof(x)}=\$(( a = 3, b = 4, a * b )) $
+trust $ echo "x=\${nameof(x)} a=\$a b=\$b" $
+let m = 0
+trust $ {nameof(m)}=\$(( a > b ? a : b )) $
+echo("max={m}")
+trust $ (( c = a + b, d = c * 2 )) $
+trust $ echo "c=\$c d=\$d" $
+exit(status())
+
+// === arith3__a07_let_builtin ===
+let n = 4 * 5
+echo("n={n}")
+n = n + 2
+let m = n / 3
+echo("n={n} m={m}")
+trust $ let "k = {nameof(n)} % 7" && echo "k=\$k" $
+trust $ let x=0 || echo "x is zero" $
+exit(status())
+
+// === arith3__a08_arith_conditions ===
+let v = 0
+if v != 0 {
+    echo("nonzero")
+} else {
+    echo("zero")
+}
+if v == 0 {
+    echo("v is 0")
+}
+if not (v > 3) {
+    echo("not greater")
+}
+let w = -1
+if w < 0 {
+    echo("neg")
+}
+while w < 2 {
+    w = w + 1
+}
+echo("w={w}")
+
+// === arith3__a09_numeric_test_ops ===
+let a = 10
+let b = 9
+let s = -3
+if a > b {
+    echo("a>b")
+}
+if b >= 9 {
+    echo("b>=9")
+}
+if s < 0 {
+    echo("s<0")
+}
+if not (a != 10) {
+    echo("eq")
+}
+if a <= b {
+    echo("le")
+} else {
+    echo("gt")
+}
+trust $ [ "007" -eq 7 ] && echo "leading zeros equal" $
+exit(status())
+
+// === arith3__a10_text_numbers ===
+let line = "42 apples"
+let count = ""
+trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
+echo((count as Int) * 2)
+let ver = "3.14"
+let major = ""
+trust $ {nameof(major)}=\$\{{nameof(ver)}%%.*} $
+echo((major as Int) + 1)
+let str = "  17"
+echo((str as Int) + 1)
+
+// === arith3__a11_array_elem_incr ===
+let counts = ["0", "0", "0"]
+for i in [0, 1, 2, 1, 1] {
+    trust $ {nameof(counts)}[{nameof(i)}]=\$(( {nameof(counts)}[{nameof(i)}] + 1 )) $
+}
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+trust $ (( {nameof(counts)}[0] += 10 )) $
+trust $ echo "\$\{{nameof(counts)}[0]}" $
+trust $ (( {nameof(counts)}[2]++ )) $
+trust $ echo "\$\{{nameof(counts)}[2]}" $
+exit(status())
+
+// === arith3__a12_assoc_like_arith ===
+let grid = [Text]
+let W = 4
+for r in [0, 1] {
+    for c in [0, 1, 2, 3] {
+        grid[r * W + c] = "{r * 10 + c}"
+    }
+}
+trust $ echo "\$\{{nameof(grid)}[5]} \$\{{nameof(grid)}[7]}" $
+trust $ echo \$(( {nameof(grid)}[1 * {nameof(W)} + 2] + 1 )) $
+exit(status())
+
+// === arith3__a13_expr_command ===
+let x = 7
+trust $ expr "\${nameof(x)}" + 3 $
+trust $ expr \${nameof(x)} \\* 2 + 1 $
+let s = trust $ expr length "hello world" $
+echo("len={s}")
+trust $ expr substr hello 2 3 $
+trust $ expr 10 - 4 - 3 $
+trust $ expr "\${nameof(x)}" = 7 $
+exit(status())
+
+// === arith3__a14_bc_vars ===
+let r = 5
+let area = trust $ echo "scale=3; 3.14159 * \${nameof(r)} * \${nameof(r)}" | bc $
+echo("area={area}")
+let q = trust $ echo "100 / 7" | bc $
+echo("q={q}")
+trust $ echo "2^16 = \$(echo '2^16' | bc)" $
+let p = trust $ bc <<< "17 * 3" $
+echo((p as Int) - 1)
+
+// === arith3__a15_loop_counters ===
+let total = 0
+let evens = 0
+let i = 0
+while i < 20 {
+    total = total + i
+    if i % 2 == 0 {
+        evens = evens + 1
+    }
+    i = i + 3
+}
+echo("total={total} evens={evens}")
+let n = 100
+let steps = 0
+while n > 1 {
+    n = n % 2 != 0 then 3 * n + 1 else n / 2
+    steps = steps + 1
+}
+echo("steps={steps}")
+
+// === arith3__a16_nested_parens_prec ===
+echo(2 + 3 * 4 - 6 / 2)
+echo((2 + 3) * (4 - 6) / 2)
+echo(1 + 2 == 3 and 4 > 5 or 0 != 0 then 1 else 0)
+echo((not (0 != 0) then 1 else 0) + (not (5 != 0) then 1 else 0))
+echo(-(-4))
+echo(5 - -3)
+echo(10 - 2 - 3)
+
+// === arith3__a17_arith_in_string_args ===
+fun show(arg1: Text, arg2: Int) {
+    trust $ printf '%s=%d\\n' "\$1" "\$2" $
+}
+let a = 6
+show("double", a * 2)
+show("neg", -a)
+show("mod", a % 4)
+echo("pct: {a * 100 / 8}%")
+
+// === arith3__a18_shift_overflow_compare ===
+let x = 1
+for i in [1, 2, 3, 4, 5] {
+    trust $ {nameof(x)}=\$(( {nameof(x)} << {nameof(i)} )) $
+}
+echo("x={x}")
+trust $ echo \$(( 1 << 62 )) $
+let big = 9000000000
+echo(big * 3)
+echo(big / 1000)
+
+// === arith3__a19_arith_default_vars ===
+trust $ echo \$(( unset_var + 5 )) $
+trust $ echo \$(( missing * 2 )) $
+trust $ (( undefined_counter++ )) $
+trust $ echo "uc=\$undefined_counter" $
+trust $ echo \$(( \$\{EMPTY_V:-3} + 1 )) $
+exit(status())
+
+// === arith3__a20_ternary_nested_fn ===
+trust $ sign() \{ local n=\$1; echo \$(( n > 0 ? 1 : n < 0 ? -1 : 0 )); } $
+for v in [4, -9, 0] {
+    trust $ echo "\${nameof(v)}:\$(sign \${nameof(v)})" $
+}
+fun pick(arg1: Int, arg2: Int, arg3: Int) {
+    echo(arg1 != 0 then arg2 else arg3)
+}
+pick(1, 100, 200)
+pick(0, 100, 200)
+
+// === arith3__a21_declare_i_array ===
+trust $ declare -i acc $
+trust $ acc=0 $
+trust $ for w in 3 5 7; do acc+=w; done $
+trust $ echo "acc=\$acc" $
+trust $ declare -ia vals=(1 2 3) $
+trust $ vals[1]+=40 $
+trust $ echo "\$\{vals[1]} \$\{vals[@]}" $
+exit(status())
+
+// === arith3__a22_arith_string_ops ===
+let s = "abc"
+trust $ echo \$(( \$\{#{nameof(s)}} * 3 )) $
+let n = 0
+for f in ["a", "b", "c", "d"] {
+    n = n + 1
+}
+echo("n={n}")
+let pad = ""
+trust $ printf -v {nameof(pad)} "%05d" \$(({nameof(n)} * 7)) $
+echo(pad)
+trust $ printf '%x %o\\n' \$(( 255 )) 8 $
+exit(status())
+
+// === arith3__a23_text_field_arith ===
+let rec = "alice:31:140"
+let age = ""
+trust $ {nameof(age)}=\$\{{nameof(rec)}#*:} $
+trust $ {nameof(age)}=\$\{{nameof(age)}%%:*} $
+echo((age as Int) + 1)
+let line = "7 files changed"
+let n = ""
+trust $ {nameof(n)}=\$\{{nameof(line)}%% *} $
+echo((n as Int) * 3)
+
+// === arith3__a24_let_array_elems ===
+let vals = [5, 10, 15]
+trust $ let "{nameof(vals)}[0] *= 2" "{nameof(vals)}[2] -= 1" $
+trust $ echo "\$\{{nameof(vals)}[@]}" $
+let idx = 1
+trust $ let {nameof(vals)}[{nameof(idx)}]++ $
+trust $ echo "\$\{{nameof(vals)}[1]}" $
+exit(status())
+
+// === arith3__a25_loop_sum_declare ===
+trust $ declare -i total=0 $
+trust $ for n in 4 6 9; do total=total+n; done $
+trust $ echo "total=\$total" $
+trust $ declare -i prod=1 $
+trust $ for x in 2 3; do prod=prod*x; done $
+trust $ echo "prod=\$prod" $
+exit(status())
+
+// === arith3_min__m10a ===
+let line = "42 apples"
+let count = ""
+trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
+echo(count)
+
+// === arith3_min__m10b ===
+let line = "42 apples"
+trust $ echo "\$\{{nameof(line)}%% *}" $
+exit(status())
+
+// === arith3_min__m21b ===
+trust $ declare -i acc=0 $
+trust $ w=3 $
+trust $ acc+=w $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__m21c ===
+trust $ declare -i acc=0 $
+trust $ for w in 3 5 7; do acc+=\$w; done $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__m21d ===
+let acc = "0"
+for w in [3, 5, 7] {
+    acc = acc + "w"
+}
+echo("acc={acc}")
+
+// === arith3_min__m21e ===
+trust $ declare -i acc=0 $
+trust $ acc+=3 $
+trust $ acc+=4 $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__n01 ===
+let line = "42 apples"
+let count = line
+echo(count)
+
+// === arith3_min__n02 ===
+let line = "42 apples"
+let count = ""
+trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
+echo("count={count}")
+
+// === arith3_min__n03 ===
+let acc = 0
+for w in [3, 5, 7] {
+    acc = acc + w
+}
+echo("acc={acc}")
+
+// === arith3_min__n04 ===
+let x = 0
+for w in [3, 5, 7] {
+    x = x + w
+}
+echo("x={x}")
+
+// === arith3_min__n05 ===
+trust $ declare -i acc=0 $
+trust $ for w in 3 5 7; do acc=acc+w; done $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__n06 ===
+trust $ declare -i acc=0 $
+trust $ for w in 3 5 7; do (( acc += w )); done $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__n07 ===
+trust $ declare -i acc=0 $
+trust $ for w in 3 5 7; do acc+=w; done $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__n08 ===
+trust $ declare -i acc=0 $
+trust $ w=4 $
+trust $ acc+=w $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith3_min__n09 ===
+let line = "42 apples"
+let count = line
+echo("count={count}")
+
+// === arith4__b01_func_echo_sum ===
+fun double(arg1: Int): Int {
+    return arg1 * 2
+}
+let total = 0
+for n in [3, 5, 7] {
+    let r = double(n)
+    total = total + r
+}
+echo("total={total}")
+
+// === arith4__b02_return_code_arith ===
+fun f(arg1: Int): Null? {
+    fail arg1 + 4
+}
+trust f(1)
+echo("code={status()}")
+trust $ echo "next=\$(( {0} * 10 ))" $
+trust f(10)
+let x = status()
+echo("x={x}")
+
+// === arith4__b03_loop_cond_fn ===
+let ctr = trust $ mktemp $
+trust $ echo 0 > "\${nameof(ctr)}" $
+trust $ next() \{ local v; v=\$(cat "\${nameof(ctr)}"); echo \$(( v + 1 )) > "\${nameof(ctr)}"; echo "\$v"; } $
+while true {
+    trust $ \{ (( \$(next) < 4 )); } $
+    if status() != 0 { break }
+    echo("iter")
+}
+trust $ echo "final \$(cat "\${nameof(ctr)}")" $
+trust rm(ctr, false, true)
+
+// === arith4__b04_here_string_sum ===
+let sum = 0
+trust $ while read -r v; do {nameof(sum)}=\$(({nameof(sum)} + v)); done <<< "10
+20
+30" $
+echo("sum={sum}")
+
+// === arith4__b05_file_numbers_sum ===
+let tmp = trust $ mktemp -d $
+trust $ printf '%s\\n' 4 8 15 16 23 42 > "\${nameof(tmp)}/nums.txt" $
+let total = 0
+let count = 0
+for line in trust lines("{tmp}/nums.txt") {
+    total = total + (line as Int)
+    count = count + 1
+}
+echo("total={total} count={count} avg={total / count}")
+trust rm(tmp, true, true)
+
+// === arith4__b06_type_change ===
+let v = "5"
+echo((v as Int) + 1)
+v = "abc"
+echo("v={v}")
+trust $ {nameof(v)}=\$(( \$\{#{nameof(v)}} * 2 )) $
+echo("v={v}")
+v = v + "7"
+echo("v={v}")
+echo((v as Int) + 1)
+
+// === arith4__b07_array_len_index ===
+trust $ show_last() \{ local arr=("\$@"); local last=\$(( \$\{#arr[@]} - 1 )); echo "last index \$last value \$\{arr[last]}"; echo "mid \$\{arr[\$(( last / 2 ))]}"; } $
+trust $ show_last red green blue yellow pink $
+exit(status())
+
+// === arith4__b08_dparen_chain ===
+let x = 3
+echo(x > 2 then "big" else "small")
+if (x < 2) or (x == 3) {
+    echo("chain ok")
+}
+trust $ \{ (( {nameof(x)}++ )) && echo "post-incr x=\${nameof(x)}"; } $
+trust $ \{ (( {nameof(x)}-- > 100 )) || echo "x=\${nameof(x)}"; } $
+exit(status())
+
+// === arith4__b09_let_multi ===
+let a = 2 + 3
+let b = a * 2
+let c = b - a
+echo("{a} {b} {c}")
+a = a + 1
+b = b - 1
+echo("{a} {b}")
+trust $ let "z = 0" || echo "let returned nonzero" $
+trust $ let "d = 9" && echo "d=\$d" $
+exit(status())
+
+// === arith4__b10_big_numbers ===
+let big = 9223372036854775807
+echo(big / 1000)
+echo(1000000 * 1000000)
+trust $ echo \$(( 2 ** 40 )) $
+echo(123456789 * 987654321)
+
+// === arith4__b11_nested_in_string ===
+let i = 2
+let s = "abcdefgh"
+trust $ echo "pair: \$\{{nameof(s)}:\$(({nameof(i)}+1)):2}" $
+trust $ echo "len: \$((\$\{#{nameof(s)}} * 2)) chars" $
+let msg = "index {i * 3} of {s}"
+echo(msg)
+trust $ echo "\$\{{nameof(s)}:{nameof(i)}:\$(({nameof(i)}*2))}" $
+exit(status())
+
+// === arith4__b12_while_read_accum ===
+let total = 0
+let lines_var = 0
+trust $ while read -r name qty price; do {nameof(total)}=\$(( {nameof(total)} + qty * price )); {nameof(lines_var)}=\$(( {nameof(lines_var)} + 1 )); echo "\$name: \$(( qty * price ))"; done <<<"apple 3 10
+pear 2 7
+melon 1 25" $
+echo("lines={lines_var} total={total}")
+
+// === arith4__b13_leading_zeros ===
+let a = "007"
+let b = "08"
+echo((a as Int) + 1)
+trust $ echo \$(( 10#\${nameof(b)} + 1 )) $
+if (a as Int) == 7 {
+    echo("a equals 7")
+}
+trust $ [[ \${nameof(a)} -eq 7 ]] $
+if status() == 0 {
+    echo("test eq ok")
+}
+let c = " 12 "
+echo((c as Int) + 1)
+
+// === arith4__b14_spaces_compare ===
+let v = "  42  "
+trust $ [ "\${nameof(v)}" -eq 42 ] $
+if status() == 0 {
+    echo("eq42")
+} else {
+    echo("not42")
+}
+let w = "042"
+if w == "42" {
+    echo("str eq")
+} else {
+    echo("str neq")
+}
+if (w as Int) == 42 {
+    echo("arith eq")
+}
+
+// === arith4__b15_fn_return_in_cond ===
+trust $ sq() \{ local n=\$1; echo \$(( n * n )); } $
+for i in [1, 2, 3] {
+    trust $ [ "\$(sq \${nameof(i)})" -gt 3 ] $
+    if status() == 0 {
+        trust $ echo "\${nameof(i)} squared is big: \$(sq \${nameof(i)})" $
+    }
+}
+
+// === arith4__b16_incr_in_fn_array ===
+let counts = ["0", "0", "0"]
+fun bump(arg1: Int, arg2: Int) {
+    trust $ {nameof(counts)}[\$1]=\$(( {nameof(counts)}[\$1] + \$2 )) $
+}
+bump(0, 5)
+bump(2, 3)
+bump(2, 4)
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+trust $ echo "idx sum: \$(( {nameof(counts)}[0] + {nameof(counts)}[2] ))" $
+exit(status())
+
+// === arith4__b17_ternary_fn_result ===
+fun val(arg1: Int): Int {
+    return arg1 % 3
+}
+for n in [4, 5, 6] {
+    let r = val(n)
+    echo("{n} -> {r == 0 then 100 else r * 10}")
+}
+
+// === arith4__b18_and_or_arith_assign ===
+let n = 0
+trust $ \{ (( {nameof(n)} += 5 )) && echo "n now \${nameof(n)}"; } $
+trust $ \{ (( {nameof(n)} > 10 )) && echo "huge" || (( {nameof(n)} -= 1 )) && echo "n=\${nameof(n)}"; } $
+trust $ m=\$(( {nameof(n)} * 2 )) && echo "m=\$m" $
+exit(status())
+
+// === arith4__b19_countdown_fn_sub ===
+fun get_limit(): Int {
+    return 3
+}
+let i = get_limit()
+while i > 0 {
+    echo("tick {i}")
+    i = i - 1
+}
+echo("done at {i}")
+
+// === arith4__b20_declare_int_from_fn ===
+trust $ declare -i acc=0 $
+fun add(arg1: Int) {
+    trust $ acc+=\$1 $
+}
+add(4)
+add(6)
+trust $ echo "acc=\$acc" $
+trust $ acc=acc*2 $
+trust $ echo "acc=\$acc" $
+exit(status())
+
+// === arith4__b21_sum_fields_cut ===
+let data = "x:3:7
+y:4:1
+z:10:2"
+let s = 0
+trust $ for line in \${nameof(data)}; do IFS=: read -r _ a b <<< "\$line"; {nameof(s)}=\$(( {nameof(s)} + a * b )); done $
+echo("s={s}")
+
+// === arith4__b22_string_num_fn ===
+trust $ get_count() \{ printf '%s' "17"; } $
+let n = 0
+trust $ {nameof(n)}=\$(get_count) $
+echo(n + 1)
+if (n >= 10) and (n < 20) {
+    echo("teen-ish")
+}
+trust $ let "{nameof(n)} = {nameof(n)} / 2" && echo "half=\${nameof(n)}" $
+exit(status())
+
+// === arith4__b23_nested_dollar_paren_fn ===
+trust $ inc() \{ echo \$(( \$1 + 1 )); } $
+trust $ echo "\$(inc \$(inc \$(inc 0)))" $
+let x = 0
+trust $ {nameof(x)}=\$(( \$(inc 4) * \$(inc 1) )) $
+echo("x={x}")
+
+// === arith4__b24_cond_fn_code_counter ===
+let count = 0
+trust $ more() \{ (( {nameof(count)}++ < 3 )); } $
+while true {
+    trust $ more $
+    if status() != 0 { break }
+    echo("count={count}")
+}
+echo("end={count}")
+
+// === arith4__b25_arith_file_counter ===
+let f = trust $ mktemp $
+trust $ echo 0 > "\${nameof(f)}" $
+while true {
+    trust $ \{ (( \$(< "\${nameof(f)}") < 3 )); } $
+    if status() != 0 { break }
+    let n = 0
+    trust $ {nameof(n)}=\$(( \$(< "\${nameof(f)}") + 1 )) $
+    trust $ echo "\${nameof(n)}" > "\${nameof(f)}" $
+    echo("wrote {n}")
+}
+trust rm(f, false, true)
+
+// === arith4__b26_local_arr_idx_fn ===
+trust $ pick() \{ local -a items=("\$@"); local idx=\$(( \$\{#items[@]} / 2 )); echo "\$\{items[idx]} \$\{items[\$(( idx - 1 ))]}"; } $
+trust $ pick a b c d e f $
+trust $ pick x y z $
+exit(status())
+
+// === arith4__b27_pipeline_read_sum ===
+let sum = 0
+trust $ printf '%s\\n' 5 10 | while read -r n; do {nameof(sum)}=\$(( {nameof(sum)} + n )); done $
+echo("sum in pipe={sum}")
+let total = 0
+trust $ for n in \$(printf '%s\\n' 5 10); do {nameof(total)}=\$(( {nameof(total)} + n )); done $
+echo("total={total}")
+
+// === arith4__b28_let_status_chain ===
+trust $ let "x = 0" $
+echo("st={status()}")
+trust $ let "x = 5 % 3" $
+trust $ echo "x=\$x st={status()}" $
+trust $ let "x == 2" $
+if status() == 0 {
+    echo("two")
+}
+trust $ let "y = x << 3" "w = y >> 1" $
+trust $ echo "\$y \$w" $
+exit(status())
+
+// === arith4__b29_ternary_return_code ===
+fun check(arg1: Int): Null? {
+    fail arg1 > 5 then 0 else 1
+}
+for v in [3, 9] {
+    trust check(v)
+    if status() == 0 {
+        echo("{v} ok")
+    } else {
+        echo("{v} small")
+    }
+}
+trust $ echo "rc=\$(( {0} + 10 ))" $
+exit(status())
+
+// === arith4__b30_leading_zero_loop ===
+for n in ["08", "09", "10"] {
+    trust $ echo "\${nameof(n)} -> \$(( 10#\${nameof(n)} * 2 ))" $
+}
+let x = "010"
+echo((x as Int) + 0)
+
+// === arith4__m28b_let_zero_status_direct ===
+trust $ let "x = 0" $
+echo("st={status()}")
+trust $ let "x = 1" $
+echo("st={status()}")
+
+// === arith4__m28c_let_zero_if ===
+trust $ let "x = 0" || echo "zero is failure" $
+exit(status())
+
+// === arith5__c01_fib_shared_counter ===
+let calls = 0
+trust $ fib() \{ {nameof(calls)}=\$(({nameof(calls)} + 1)); local n=\$1; if (( n < 2 )); then echo "\$n"; return; fi; local a b; a=\$(fib \$((n - 1))); b=\$(fib \$((n - 2))); echo \$((a + b)); } $
+for i in [0, 1, 5, 8] {
+    trust $ echo "fib(\${nameof(i)})=\$(fib \${nameof(i)})" $
+}
+echo("calls={calls}")
+
+// === arith5__c02_primes_sieve_loop ===
+fun is_prime(arg1: Int): Null? {
+    let n = arg1
+    let d = 2
+    if n < 2 {
+        fail 1
+    }
+    while d * d <= n {
+        if n % d == 0 {
+            fail 1
+        }
+        d = d + 1
+    }
+    return null
+}
+let found = [Text]
+for x in 1..=30 {
+    trust is_prime(x)
+    if status() == 0 {
+        found += ["{x}"]
+    }
+}
+trust $ echo "\$\{{nameof(found)}[*]}" $
+trust $ echo "count=\$\{#{nameof(found)}[@]} last=\$\{{nameof(found)}[-1]}" $
+exit(status())
+
+// === arith5__c03_collatz_steps ===
+fun steps(arg1: Int): Int {
+    let n = arg1
+    let s = 0
+    while n != 1 {
+        if n % 2 != 0 {
+            n = 3 * n + 1
+        } else {
+            n = n / 2
+        }
+        s = s + 1
+    }
+    return s
+}
+let best = 0
+let bestn = 0
+for n in [1, 6, 7, 27, 97] {
+    let s = steps(n)
+    echo("{n}: {s}")
+    if s > best {
+        best = s
+        bestn = n
+    }
+}
+echo("best {bestn} with {best} steps")
+
+// === arith5__c04_digit_reverse ===
+trust $ reverse_num() \{ local n=\$1 r=0; while [ "\$n" -gt 0 ]; do r=\$(( r * 10 + n % 10 )); n=\$(( n / 10 )); done; echo "\$r"; } $
+for v in [12345, 1200, 7, 9081726354] {
+    trust $ echo "\${nameof(v)} -> \$(reverse_num \${nameof(v)})" $
+}
+let s = "4096"
+let rev = ""
+trust $ for (( i=\$\{#{nameof(s)}}-1; i>=0; i-- )); do {nameof(rev)}+=\$\{{nameof(s)}:i:1}; done $
+echo("string reverse: {rev}")
+
+// === arith5__c05_base_convert ===
+trust $ to_base() \{ local n=\$1 b=\$2 out="" digits=0123456789ABCDEF; if (( n == 0 )); then echo 0; return; fi; while (( n > 0 )); do out="\$\{digits:\$(( n % b )):1}\$out"; n=\$(( n / b )); done; echo "\$out"; } $
+trust $ echo "\$(to_base 255 2) \$(to_base 255 16) \$(to_base 255 8)" $
+trust $ echo "\$(to_base 0 2) \$(to_base 1000 7)" $
+trust $ echo "back: \$(( 2#11111111 )) \$(( 16#ff )) \$(( 8#377 ))" $
+exit(status())
+
+// === arith5__c06_binary_search ===
+fun bsearch(arg1: Int): Null? {
+    let arr = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+    let target = arg1
+    let lo = 0
+    let hi = 0
+    trust $ local {nameof(hi)}=\$(( \$\{#{nameof(arr)}[@]} - 1 )) $
+    let mid = ""
+    while lo <= hi {
+        mid = "{(lo + hi) / 2}"
+        trust $ \{ (( {nameof(arr)}[{nameof(mid)}] == {nameof(target)} )); } $
+        if status() == 0 {
+            echo("found at {mid}")
+            return null
+        } else {
+            trust $ \{ (( {nameof(arr)}[{nameof(mid)}] < {nameof(target)} )); } $
+            if status() == 0 {
+                lo = (mid as Int) + 1
+            } else {
+                hi = (mid as Int) - 1
+            }
+        }
+    }
+    echo("not found (lo={lo})")
+    fail 1
+}
+trust bsearch(13)
+echo("rc={status()}")
+trust bsearch(4)
+echo("rc={status()}")
+trust bsearch(23)
+echo("rc={status()}")
+
+// === arith5__c07_bubble_sort_nums ===
+let nums = ["42", "-3", "17", "8", "0", "17", "-10"]
+let n = "{len(nums)}"
+let swaps = 0
+let tmp = ""
+let i = 0
+while i < (n as Int) - 1 {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(nums)}[{nameof(j)}] > {nameof(nums)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(tmp)}=\$\{{nameof(nums)}[{nameof(j)}]} $
+            trust $ {nameof(nums)}[{nameof(j)}]=\$\{{nameof(nums)}[{nameof(j)}+1]} $
+            nums[j + 1] = tmp
+            swaps = swaps + 1
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "sorted: \$\{{nameof(nums)}[*]}" $
+echo("swaps: {swaps}")
+
+// === arith5__c08_running_average ===
+let sum = 0
+let n = 0
+for x in [10, 7, 3, 22, 9, 4] {
+    sum = sum + x
+    n = n + 1
+    let avg = sum / n
+    let rem = sum % n
+    trust $ printf 'after %d: sum=%d avg=%d rem=%d\\n' "\${nameof(n)}" "\${nameof(sum)}" "\${nameof(avg)}" "\${nameof(rem)}" $
+}
+echo("final: {sum / n}.{(sum % n) * 100 / n}")
+
+// === arith5__c09_parse_numbers_pe ===
+let line = "size=1024 width=80x24 depth=-3"
+let size = ""
+trust $ {nameof(size)}=\$\{{nameof(line)}#size=} $
+trust $ {nameof(size)}=\$\{{nameof(size)}%% *} $
+let w = ""
+trust $ {nameof(w)}=\$\{{nameof(line)}#*width=} $
+trust $ {nameof(w)}=\$\{{nameof(w)}%% *} $
+let cols = ""
+trust $ {nameof(cols)}=\$\{{nameof(w)}%x*} $
+let rows = ""
+trust $ {nameof(rows)}=\$\{{nameof(w)}#*x} $
+let depth = ""
+trust $ {nameof(depth)}=\$\{{nameof(line)}##*depth=} $
+echo("size*2={(size as Int) * 2}")
+echo("area={(cols as Int) * (rows as Int)}")
+echo("depth abs={(depth as Int) < 0 then -(depth as Int) else (depth as Int)}")
+let digits = ""
+trust $ {nameof(digits)}=\$\{{nameof(line)}//[^0-9]/} $
+echo("all digits: {digits}")
+trust $ echo "digit sum of 1024: \$(( \$\{{nameof(size)}:0:1} + \$\{{nameof(size)}:1:1} + \$\{{nameof(size)}:2:1} + \$\{{nameof(size)}:3:1} ))" $
+exit(status())
+
+// === arith5__c10_read_arith ===
+let a = ""
+let b = ""
+let c = ""
+trust $ read {nameof(a)} {nameof(b)} {nameof(c)} <<< "6 7 8" $
+echo("product: {(a as Int) * (b as Int) * (c as Int)}")
+let x = ""
+let y = ""
+trust $ read -r {nameof(x)} {nameof(y)} <<< "10 3" $
+trust $ echo "div=\$(( {nameof(x)} / {nameof(y)} )) mod=\$(( {nameof(x)} % {nameof(y)} )) pow=\$(( {nameof(y)} ** 3 ))" $
+let total = 0
+trust $ while read -r n; do {nameof(total)}=\$(( {nameof(total)} + n )); done <<<"5
+15
+-2" $
+echo("total={total}")
+
+// === arith5__c11_dparen_status ===
+let x = 0
+trust $ (( {nameof(x)} )) $
+echo("status of (( 0 )): {status()}")
+trust $ (( {nameof(x)}++ )) $
+echo("status of (( x++ )) with x=0: {status()} x={x}")
+trust $ (( {nameof(x)} += 5 )) $
+echo("status of (( x += 5 )): {status()} x={x}")
+trust $ (( {nameof(x)} > 100 )) $
+echo("status of (( x > 100 )): {status()}")
+if (x == 6) and (x < 10) {
+    echo("range ok")
+}
+
+// === arith5__c12_mixed_test_cmp ===
+let n = 7
+if n * 2 == 14 {
+    echo("A")
+}
+if (n > 3) and (n % 2 == 1) {
+    echo("B")
+}
+if (n > 5) and (n < 10) {
+    echo("C")
+}
+if "{n + 1}" == "8" {
+    echo("D")
+}
+if "{n}" == "7" {
+    echo("E")
+}
+trust $ [[ {nameof(n)} -eq 7 ]] && echo "F" $
+if not (n == 7) {
+    echo("not F")
+}
+
+// === arith5__c13_string_plus_arith ===
+let a = 3
+let b = 4
+let msg = "sum is {a + b} and product is {a * b}"
+echo(msg)
+let label = "item-{a}-of-{b}"
+echo(label)
+let tag = ""
+trust $ {nameof(tag)}=\$(( {nameof(a)} * 10 ))px $
+echo("tag={tag}")
+trust $ echo "pad:\$(printf '%03d' \$(({nameof(a)} * 7)))" $
+let s = "n={a}{b}"
+echo(s)
+
+// === arith5__c14_positional_arith ===
+let v = ""
+fun add_one(arg1: Int) {
+    echo(arg1 + 1)
+}
+trust $ scale() \{ local factor=\$1; shift; local out=(); for {nameof(v)} in "\$@"; do out+=(\$(( {nameof(v)} * factor ))); done; echo "\$\{out[*]}"; } $
+add_one(41)
+trust $ scale 3 1 2 -4 $
+trust $ echo "count args: \$(( \$# + 0 ))" $
+exit(status())
+
+// === arith5__c15_for_dparen_break ===
+let k = 0
+let j = 0
+while true {
+    k = k + 1
+    j = 0
+    while true {
+        if j == 2 {
+            trust $ break 2 $
+        }
+        j = j + 1
+    }
+}
+echo("k={k} j={j}")
+let i = 10
+while i > 0 {
+    trust $ printf '%d ' "\${nameof(i)}" $
+    i = i - 3
+}
+echo("")
+
+// === arith5__c16_gcd_lcm_fn ===
+trust $ gcd() \{ local a=\$1 b=\$2 t; while (( b != 0 )); do t=\$(( a % b )); a=\$b; b=\$t; done; echo "\$a"; } $
+trust $ lcm() \{ local g; g=\$(gcd "\$1" "\$2"); echo \$(( \$1 / g * \$2 )); } $
+trust $ echo "gcd=\$(gcd 84 36) lcm=\$(lcm 4 6)" $
+trust $ echo "gcd neg: \$(gcd -12 18)" $
+trust $ echo "lcm 7 13: \$(lcm 7 13)" $
+exit(status())
+
+// === arith5__c17_factorial_overflow_ish ===
+trust $ fact() \{ local n=\$1 r=1 i; for (( i = 2; i <= n; i++ )); do r=\$(( r * i )); done; printf '%s\\n' "\$r"; } $
+for n in [0, 5, 10, 15, 20, 21] {
+    trust $ printf '%2d! = %s\\n' "\${nameof(n)}" "\$(fact \${nameof(n)})" $
+}
+
+// === arith5__c18_digit_sum_loop ===
+trust $ digit_sum() \{ local s=\$1 total=0 i; for (( i = 0; i < \$\{#s}; i++ )); do total=\$(( total + \$\{s:i:1} )); done; echo \$total; } $
+trust $ echo "\$(digit_sum 98765)" $
+trust $ echo "\$(digit_sum 0009)" $
+let n = 2025
+while not (n < 10) {
+    trust $ {nameof(n)}=\$(digit_sum \${nameof(n)}) $
+}
+echo("root={n}")
+
+// === arith5__c19_increment_array_counts ===
+let counts = [0, 0, 0, 0]
+for v in [1, 3, 3, 0, 2, 3, 1] {
+    trust $ (( {nameof(counts)}[{nameof(v)}]++ )) $
+}
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+let idx = 2
+trust $ (( {nameof(counts)}[{nameof(idx)}] += 10 )) $
+trust $ echo "\$\{{nameof(counts)}[{nameof(idx)}]} \$\{{nameof(counts)}[-1]}" $
+let n = "{len(counts)}"
+n = "{(n as Int) - 1}"
+echo("n={n}")
+
+// === arith5__c20_ternary_assign_max ===
+let v = ""
+trust $ max_of() \{ local m=\$1; shift; for {nameof(v)} in "\$@"; do (( {nameof(v)} > m )) && m=\${nameof(v)}; done; echo \$m; } $
+trust $ max_of 3 9 -2 7 $
+trust $ max_of -5 -9 -2 $
+let a = 12
+let b = 30
+let big = a > b then a else b
+echo("big={big}")
+echo("min={a < b then a else b}")
+
+// === arith5__c21_numeric_string_compare ===
+let v1 = "010"
+let v2 = "10"
+if (v1 as Int) == (v2 as Int) {
+    echo("arith equal")
+}
+if v1 == v2 {
+    echo("string equal")
+} else {
+    echo("string differ")
+}
+trust $ [ "\${nameof(v1)}" -eq "\${nameof(v2)}" ] $
+if status() == 0 {
+    echo("test equal")
+}
+let x = " 5 "
+echo("x+1={(x as Int) + 1}")
+let y = "08"
+trust $ echo "y+1=\$(( 10#\${nameof(y)} + 1 ))" $
+exit(status())
+
+// === arith5__c22_let_multi_status ===
+let a = 5 * 2
+let b = a - 3
+echo("a={a} b={b}")
+trust $ let "c = 0" $
+echo("let status: {status()}")
+trust $ let "{nameof(a)} > 8" $
+if status() == 0 {
+    echo("a big")
+}
+trust $ let "d = {nameof(a)}++ + ++{nameof(a)}" $
+trust $ echo "d=\$d a=\${nameof(a)}" $
+exit(status())
+
+// === arith5__c23_running_total_file ===
+let f = ""
+trust $ {nameof(f)}=\$(mktemp -d)/data.txt $
+trust $ printf 'alpha 4\\nbeta 9\\ngamma -2\\n' > "\${nameof(f)}" $
+let total = 0
+let count = 0
+trust $ while read -r name val; do {nameof(total)}=\$(( {nameof(total)} + val )); {nameof(count)}=\$(( {nameof(count)} + 1 )); echo "\$name: running=\${nameof(total)}"; done < "\${nameof(f)}" $
+echo("count={count} total={total}")
+
+// === arith5__c25_arith_sign_ops ===
+let x = -7
+trust $ echo "\$(( {nameof(x)} / 2 )) \$(( {nameof(x)} % 3 )) \$(( -{nameof(x)} )) \$(( !{nameof(x)} )) \$(( ~{nameof(x)} ))" $
+trust $ echo "\$(( 7 / -2 )) \$(( 7 % -3 )) \$(( -7 >> 1 ))" $
+let y = 0
+trust $ {nameof(y)}=\$(( {nameof(x)} << 3 | 1 )) $
+echo("y={y}")
+echo(1 + 2 * 3 - 4 / 2 % 3)
+trust $ echo "\$(( (1 << 4) ^ 0x0F ))" $
+exit(status())
+
+// === arith5__c26_compound_assign_fn ===
+let total = 100
+trust $ spend() \{ {nameof(total)}=\$(( {nameof(total)} - \$1 )); if (( {nameof(total)} < 0 )); then echo "overdraft by \$(( -{nameof(total)} ))"; return 1; fi; echo "left \${nameof(total)}"; } $
+trust $ spend 30 && spend 50 $
+trust $ spend 40 || echo "failed with \$?" $
+total = total * 2
+echo("doubled={total}")
+
+// === arith5_min__m12a ===
+let n = 7
+trust $ [[ \${nameof(n)} -gt 3 && \$(({nameof(n)} % 2)) -eq 1 ]] && echo B $
+exit(status())
+
+// === arith5_min__m12b ===
+let n = 7
+trust $ [[ {nameof(n)} -eq 7 ]] && echo F $
+exit(status())
+
+// === arith5_min__m12c ===
+let n = 7
+trust $ [[ \$(({nameof(n)} + 1)) == 8 ]] && echo D $
+exit(status())
+
+// === arith5_min__m12d ===
+let n = 7
+if (n > 3) and (n < 9) {
+    echo("B")
+}
+
+// === arith5_min__m12e ===
+let n = 7
+if "{n + 1}" == "8" {
+    echo("D")
+}
+
+// === arith5_min__m12f ===
+let n = 7
+trust $ [[ {nameof(n)} -eq 7 ]] $
+if status() == 0 {
+    echo("F")
+}
+
+// === arith5_min__m12g ===
+let n = 7
+trust $ [[ \${nameof(n)} -eq 7 ]] && echo G $
+if status() == 0 {
+    trust $ : $
+}
+
+// === arith5_min__m12h ===
+let n = 7
+trust $ [[ \${nameof(n)} -eq 7 ]] && echo H $
+exit(status())
+
+// === arith5_min__m15a ===
+let j = 0
+j = 0
+while true {
+    if j == 2 {
+        trust $ break $
+    }
+    j = j + 1
+}
+echo("j={j}")
+
+// === arith5_min__m15b ===
+let j = 0
+j = 0
+while j < 5 {
+    if j == 2 {
+        trust $ break $
+    }
+    j = j + 1
+}
+echo("j={j}")
+
+// === arith5_min__m15c ===
+let j = 0
+for i in 0..3 {
+    j = 0
+    while j < 3 {
+        trust $ : $
+        j = j + 1
+    }
+}
+echo("j={j}")
+
+// === arith5_min__m15d ===
+let j = 0
+while true {
+    j = 0
+    while true {
+        if j == 2 {
+            trust $ break 2 $
+        }
+        j = j + 1
+    }
+}
+echo("j={j}")
+
+// === arith5_min__m15e ===
+let k = 0
+for i in [0, 1] {
+    for j in [0, 1] {
+        trust $ : $
+    }
+    for k_item in [5, 6] {
+        k = k_item
+        trust $ : $
+    }
+}
+echo("k={k}")
+
+// === arith5_min__m15f ===
+let j = 0
+for i in [0, 1] {
+    j = 0
+    while j < 3 {
+        trust $ : $
+        j = j + 1
+    }
+}
+echo("j={j}")
+
+// === arith5_min__m15g ===
+let i = 0
+let j = 0
+i = 0
+while i < 2 {
+    j = 7
+    i = i + 1
+}
+echo("j={j} i={i}")
+
+// === arith6__d01_state_machine ===
+let state = 0
+let transitions = [1, 2, 0, 3, 1, 2, 2, 0]
+fun step(in_param: Int) {
+    if {
+        "{state}" == "0" {
+            if in_param > 1 {
+                state = 1
+            } else {
+                state = 0
+            }
+        }
+        "{state}" == "1" {
+            state = (state + in_param) % 4
+        }
+        "{state}" == "2" {
+            state = in_param * 2
+        }
+        else {
+            state = 0
+        }
+    }
+}
+for t in transitions {
+    step(t)
+    echo("in={t} state={state}")
+}
+echo("final={state}")
+
+// === arith6__d02_counter_across_fns ===
+let ok = 0
+let fail_var = 0
+fun record(arg1: Int) {
+    if arg1 == 0 {
+        ok = ok + 1
+    } else {
+        fail_var = fail_var + arg1
+    }
+}
+fun check(arg1: Int): Null? {
+    fail arg1 % 3
+}
+for n in [3, 4, 5, 6, 7, 9, 10] {
+    trust check(n)
+    record(status())
+}
+echo("ok={ok} fail={fail_var}")
+
+// === arith6__d03_abs_min_max_clamp ===
+fun abs(arg1: Int) {
+    let v = arg1
+    if v < 0 {
+        v = -v
+    }
+    trust $ REPLY=\${nameof(v)} $
+}
+fun min(arg1: Text, arg2: Int) {
+    if (arg1 as Int) < arg2 {
+        trust $ REPLY=\$1 $
+    } else {
+        trust $ REPLY=\$2 $
+    }
+}
+fun max(arg1: Text, arg2: Int) {
+    if (arg1 as Int) > arg2 {
+        trust $ REPLY=\$1 $
+    } else {
+        trust $ REPLY=\$2 $
+    }
+}
+fun clamp(arg1: Int, arg2: Int, arg3: Int) {
+    let v = arg1
+    let lo = arg2
+    let hi = arg3
+    if v < lo {
+        v = lo
+    }
+    if v > hi {
+        v = hi
+    }
+    trust $ REPLY=\${nameof(v)} $
+}
+for v in [-15, -1, 0, 7, 42] {
+    abs(v)
+    let a = ""
+    trust $ {nameof(a)}=\$REPLY $
+    clamp(v, 0, 10)
+    let c = ""
+    trust $ {nameof(c)}=\$REPLY $
+    min(a, 20)
+    let m = ""
+    trust $ {nameof(m)}=\$REPLY $
+    max(c, 3)
+    let x = ""
+    trust $ {nameof(x)}=\$REPLY $
+    echo("v={v} abs={a} clamp={c} min={m} max={x}")
+}
+
+// === arith6__d04_modpow ===
+trust $ modpow() \{ local base=\$1 exp=\$2 mod=\$3 result=1; base=\$(( base % mod )); while (( exp > 0 )); do if (( exp & 1 )); then result=\$(( result * base % mod )); fi; base=\$(( base * base % mod )); exp=\$(( exp >> 1 )); done; echo "\$result"; } $
+trust $ echo "2^10 mod 1000 = \$(modpow 2 10 1000)" $
+trust $ echo "3^200 mod 1009 = \$(modpow 3 200 1009)" $
+trust $ echo "7^0 mod 13 = \$(modpow 7 0 13)" $
+trust $ echo "12345^67 mod 99991 = \$(modpow 12345 67 99991)" $
+exit(status())
+
+// === arith6__d05_isqrt_newton ===
+trust $ isqrt() \{ local n=\$1; if (( n < 2 )); then echo "\$n"; return; fi; local x=\$n y=\$(( (n + 1) / 2 )); while (( y < x )); do x=\$y; y=\$(( (x + n / x) / 2 )); done; echo "\$x"; } $
+for n in [0, 1, 2, 15, 16, 17, 1000000, 99999999] {
+    trust $ printf 'isqrt(%d)=%d\\n' "\${nameof(n)}" "\$(isqrt "\${nameof(n)}")" $
+}
+
+// === arith6__d06_percent_format ===
+let hits = 37
+let total = 120
+let pct100 = hits * 10000 / total
+trust $ printf 'hits: %d of %d\\n' "\${nameof(hits)}" "\${nameof(total)}" $
+trust $ printf 'pct: %d.%02d%%\\n' \$(( {nameof(pct100)} / 100 )) \$(( {nameof(pct100)} % 100 )) $
+trust $ printf 'rounded: %d%%\\n' \$(( ({nameof(hits)} * 100 + {nameof(total)} / 2) / {nameof(total)} )) $
+let bar = hits * 20 / total
+trust $ printf '[%-20s]\\n' "\$(printf '#%.0s' \$(seq 1 \${nameof(bar)}))" $
+exit(status())
+
+// === arith6__d07_fixed_point ===
+let prices = [199, 5, 1050, 0, 7]
+let sum = 0
+for p in prices {
+    sum = sum + p
+    trust $ printf '%6d | %4d.%02d | %-6s|\\n' "\${nameof(p)}" \$(( {nameof(p)} / 100 )) \$(( {nameof(p)} % 100 )) "\${nameof(p)}" $
+}
+trust $ printf 'total: \$%d.%02d\\n' \$(( {nameof(sum)} / 100 )) \$(( {nameof(sum)} % 100 )) $
+trust $ printf '%05d %+d %x %o\\n' 42 42 255 8 $
+exit(status())
+
+// === arith6__d08_wc_numbers ===
+let f = trust $ mktemp $
+trust $ for i in \$(seq 1 12); do echo "line \$i words here"; done > "\${nameof(f)}" $
+let lines_var = trust $ wc -l < "\${nameof(f)}" $
+let words = trust $ wc -w < "\${nameof(f)}" $
+let half = (lines_var as Int) / 2
+echo("lines={lines_var} words={words} half={half}")
+if (words as Int) > (lines_var as Int) * 3 {
+    echo("dense")
+} else {
+    echo("sparse")
+}
+trust rm(f, false, true)
+
+// === arith6__d09_seq_bound_fn ===
+trust $ count_items() \{ echo 4; } $
+trust $ limit() \{ local n; n=\$(count_items); echo \$(( n * 2 - 1 )); } $
+trust $ for i in \$(seq 1 "\$(limit)"); do printf '%s ' "\$i"; done $
+echo("")
+let total = 0
+trust $ for j in \$(seq 10 -3 1); do {nameof(total)}=\$(( {nameof(total)} + j )); done $
+echo("total={total}")
+
+// === arith6__d10_regex_numeric ===
+for v in ["42", "-17", "+3", "3.14", "abc", "007", "", "1 2", "0x1F"] {
+    trust $ [[ \${nameof(v)} =~ ^[+-]?[0-9]+\$ ]] $
+    if status() == 0 {
+        trust $ echo "'\${nameof(v)}' int \$(( {nameof(v)} + 0 ))" 2>/dev/null || echo "'\${nameof(v)}' arith-error" $
+    } else {
+        echo("'{v}' not-int")
+    }
+}
+
+// === arith6__d11_case_numeric ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun classify(arg1: Text) {
+    if {
+        arg1 == "" {
+            echo("empty")
+        }
+        bash_glob_match(arg1, "-[0-9]*") {
+            echo("negative {(arg1 as Int) * -1}")
+        }
+        bash_glob_match(arg1, "*[!0-9]*") {
+            echo("junk")
+        }
+        bash_glob_match(arg1, "0?*") {
+            trust $ echo "leading-zero \$(( 10#\$1 ))" $
+        }
+        else {
+            echo("plain {(arg1 as Int) * 2}")
+        }
+    }
+}
+for v in ["", "-5", "12", "abc", "007", "0", "99"] {
+    classify(v)
+}
+
+// === arith6__d12_assign_in_branch ===
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-fast} $
+let base = 0
+let mult = 0
+if mode == "fast" {
+    base = 10
+    mult = 3
+}
+echo("base+1={base + 1}")
+echo("mult*2={mult * 2}")
+let last = 0
+for k in [1, 2] {
+    if k == 2 {
+        last = k * 100
+    }
+}
+echo("last={last + 1}")
+
+// === arith6__d13_loop_first_assign ===
+let nums = "4 9 16 25"
+let n = ""
+let root = ""
+trust $ for {nameof(n)} in \${nameof(nums)}; do {nameof(root)}=\${nameof(n)}; (( {nameof(root)} = {nameof(root)} * 0 + 1 )); done $
+echo("root={root}")
+let sum = 0
+let sq = 0
+trust $ for {nameof(n)} in \${nameof(nums)}; do {nameof(sq)}=\$(( {nameof(n)} * {nameof(n)} )); {nameof(sum)}=\$(( {nameof(sum)} + {nameof(sq)} )); done $
+echo("sq={sq} sum={sum}")
+
+// === arith6__d14_bound_from_fn_while ===
+trust $ depth() \{ echo \$(( \$1 / 3 )); } $
+let i = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$(depth 30) )); } $
+    if status() != 0 { break }
+    echo("i={i}")
+    i = i + 1
+}
+let n = 0
+trust $ {nameof(n)}=\$(depth 100) $
+while not (n <= 0) {
+    n = n - 10
+}
+echo("n={n} i={i}")
+
+// === arith6__d15_unset_vars_arith ===
+trust $ echo "a=\$(( undefined_var + 3 ))" $
+trust $ echo "b=\$(( undefined_var * 2 ))" $
+trust $ unset maybe $
+trust $ echo "c=\$(( \$\{maybe:-7} + 1 ))" $
+let x = ""
+echo("d={(x as Int) + 0}")
+let y = 5
+echo("y={y}")
+trust $ echo "e=\$(( {nameof(y)}++ + ++{nameof(y)} ))" $
+echo("y={y}")
+
+// === arith6__d16_whitespace_and_plus ===
+let x = " 5 "
+echo("a={(x as Int) + 1}")
+let y = "+8"
+echo("b={(y as Int) * 2}")
+let z = "-0"
+echo("c={(z as Int) - 1}")
+let w = "0x10"
+echo("d={(w as Int) + 1}")
+trust $ [ "\${nameof(x)}" -eq 5 ] $
+if status() == 0 {
+    echo("test ok")
+}
+trust $ [ "\${nameof(y)}" -eq 8 ] $
+if status() == 0 {
+    echo("plus test ok")
+}
+
+// === arith6__d17_compound_ops ===
+let x = 3
+trust $ (( {nameof(x)} <<= 2 )) $
+echo("x={x}")
+trust $ (( {nameof(x)} |= 1 )) $
+echo("x={x}")
+trust $ (( {nameof(x)} ^= 6 )) $
+echo("x={x}")
+x = x % 7
+echo("x={x}")
+x = x - 10
+echo("x={x}")
+x = x * -3
+echo("x={x}")
+trust $ (( {nameof(x)} >>= 1 )) $
+echo("x={x}")
+x = x / 2
+echo("x={x}")
+
+// === arith6__d18_base_literals ===
+trust $ echo "\$((16#ff)) \$((8#17)) \$((2#1011)) \$((36#zz))" $
+trust $ echo "\$((0x1F + 010)) \$((0b101))" $
+let hex = "1A"
+trust $ echo "\$((16#\${nameof(hex)} + 1))" $
+let oct = "017"
+trust $ echo "\$((8#\${nameof(oct)})) \$((10#\${nameof(oct)}))" $
+exit(status())
+
+// === arith6__d19_counts_array_idx ===
+let counts = ["0", "0", "0"]
+let n = 0
+for n_item in [1, 2, 3, 4, 5, 6, 7, 8] {
+    n = n_item
+    trust $ {nameof(counts)}[\$(( {nameof(n)} % 3 ))]=\$(( {nameof(counts)}[{nameof(n)} % 3] + {nameof(n)} )) $
+}
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+let hist = [Int]
+for n_2 in [5, 5, 2, 9, 5] {
+    trust $ (( {nameof(hist)}[{nameof(n_2)}]++ )) $
+}
+trust $ echo "5 seen \$\{{nameof(hist)}[5]} times, 2 seen \$\{{nameof(hist)}[2]}" $
+exit(status())
+
+// === arith6__d20_expr_command ===
+let a = 7
+let b = 3
+trust $ expr \${nameof(a)} + \${nameof(b)} $
+trust $ expr \${nameof(a)} \\* \${nameof(b)} $
+trust $ expr \${nameof(a)} - \${nameof(a)} $
+let r = status()
+echo("status={r}")
+let n = trust $ expr \${nameof(a)} / \${nameof(b)} $
+echo("q={n}")
+trust $ expr 10 % 4 $
+trust $ echo "len=\$(expr length "hello world")" $
+exit(status())
+
+// === arith6__d21_cmdsub_arith ===
+trust $ echo "\$(( \$(echo 3) * \$(echo 4) + 1 ))" $
+let v = 0
+trust $ {nameof(v)}=\$(( \$(printf '%d' 10) / 3 )) $
+echo("v={v}")
+let total = 0
+trust $ {nameof(total)}=\$(( \$(printf '5\\n6\\n' | wc -l) * 10 )) $
+echo("total={total}")
+
+// === arith6__d22_fn_arith_args ===
+trust $ mul() \{ echo \$(( \$1 * \$2 )); } $
+trust $ add() \{ echo \$(( \$1 + \$2 )); } $
+trust $ clamp_neg() \{ echo \$(( \$1 < 0 ? 0 : \$1 )); } $
+trust $ echo "\$(add \$(mul 2 3) 4)" $
+trust $ echo "\$(clamp_neg \$(add -10 3))" $
+trust $ echo "\$(clamp_neg \$(add -1 3))" $
+trust $ echo "\$(mul "\$(add 1 1)" "\$(add 2 2)")" $
+exit(status())
+
+// === arith6__d23_let_status_chain ===
+let count = 0
+trust $ bump() \{ let "{nameof(count)} += \$1"; } $
+trust $ bump 0 && echo "zero bump ok" || echo "zero bump status=\$?" $
+trust $ bump 2 && echo "two bump ok" $
+trust $ let "{nameof(count)} = {nameof(count)} * 5" || echo "nope" $
+echo("count={count}")
+trust $ let {nameof(count)}-- $
+echo("after dec status={status()} count={count}")
+
+// === arith6__d24_fixed_decimal_ops ===
+trust $ to_cents() \{ local whole=\$\{1%%.*} frac=\$\{1#*.}; frac=\$\{frac}00; frac=\$\{frac:0:2}; REPLY=\$(( whole * 100 + 10#\$frac )); } $
+trust $ to_cents "12.5" $
+let a = ""
+trust $ {nameof(a)}=\$REPLY $
+trust $ to_cents "0.07" $
+let b = ""
+trust $ {nameof(b)}=\$REPLY $
+trust $ to_cents "3" $
+let c = ""
+trust $ {nameof(c)}=\$REPLY $
+let total = (a as Int) + (b as Int) + (c as Int)
+trust $ printf 'a=%d b=%d c=%d\\n' "\${nameof(a)}" "\${nameof(b)}" "\${nameof(c)}" $
+trust $ printf 'total=%d.%02d\\n' \$(( {nameof(total)} / 100 )) \$(( {nameof(total)} % 100 )) $
+exit(status())
+
+// === arith6__d25_break_n_bounds ===
+trust $ limit() \{ echo 5; } $
+let i = 0
+trust $ for (( {nameof(i)} = 10; {nameof(i)} > 0; {nameof(i)} -= 3 )); do for (( j = 0; j < \$(limit); j++ )); do if (( j * {nameof(i)} > 12 )); then echo "break outer at i=\${nameof(i)} j=\$j"; break 2; fi; (( j == 2 )) && continue; echo "i=\${nameof(i)} j=\$j"; done; done $
+echo("done i={i}")
+
+// === arith6__d26_ternary_max_fn ===
+trust $ max_of() \{ local -i best=\$1; shift; for v in "\$@"; do best=\$(( v > best ? v : best )); done; echo "\$best"; } $
+trust $ echo "max=\$(max_of 3 9 -2 7)" $
+trust $ echo "max=\$(max_of -5 -9 -2)" $
+trust $ echo "max=\$(max_of 0)" $
+exit(status())
+
+// === arith6_min__m03_empty_var_arith2 ===
+let x = ""
+let y = (x as Int) + 1
+echo(y)
+
+// === arith6_min__m04_or_assign_status ===
+let x = 3
+trust $ (( {nameof(x)} |= 1 )) $
+exit(status())
+
+// === arith7__e01_mean_median_int ===
+let data = [7, 3, 9, 1, 4, 12, 8]
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(data)}[@]}" | sort -n)) $
+let n = "{len(sorted)}"
+let sum = 0
+for x in data {
+    sum = sum + x
+}
+echo("n={n} sum={sum} mean={sum / (n as Int)} rem={sum % (n as Int)}")
+let median = ""
+if (n as Int) % 2 != 0 {
+    trust $ {nameof(median)}=\$\{{nameof(sorted)}[{nameof(n)}/2]} $
+} else {
+    trust $ {nameof(median)}=\$(( ({nameof(sorted)}[{nameof(n)}/2-1] + {nameof(sorted)}[{nameof(n)}/2]) / 2 )) $
+}
+echo("median={median}")
+
+// === arith7__e02_mode_counts ===
+let values = "2 3 3 5 2 3 8 5"
+trust $ declare -A count $
+trust $ for v in \${nameof(values)}; do count[\$v]=\$(( \$\{count[\$v]:-0} + 1 )); done $
+let best = "0"
+let mode = ""
+trust $ for k in "\$\{!count[@]}"; do c=\$\{count[\$k]}; if (( c > {nameof(best)} )); then {nameof(best)}=\$c; {nameof(mode)}=\$k; fi; done $
+echo("mode={mode} times={best}")
+
+// === arith7__e03_thousands_sep ===
+trust $ commas() \{ local n=\$1 out="" neg=""; if (( n < 0 )); then neg="-"; n=\$(( -n )); fi; while (( n >= 1000 )); do out=\$(printf ',%03d' \$(( n % 1000 )))\$out; n=\$(( n / 1000 )); done; echo "\$neg\$n\$out"; } $
+for v in [0, 999, 1000, 12345, -987654, 1234567890] {
+    trust $ echo "\${nameof(v)} -> \$(commas "\${nameof(v)}")" $
+}
+
+// === arith7__e04_pad_columns ===
+let width = 8
+for n in [5, 42, -17, 1024] {
+    let s = n
+    let pad = 0
+    trust $ {nameof(pad)}=\$(( {nameof(width)} - \$\{#{nameof(s)}} )) $
+    let line = ""
+    let i = 0
+    while i < pad {
+        line = line + " "
+        i = i + 1
+    }
+    echo("[{line}{s}]")
+}
+let zeros = trust $ printf '%06d' 37 $
+echo("zeros={zeros}")
+trust $ echo "padded=\$(printf '%-6s|' 37)" $
+exit(status())
+
+// === arith7__e05_lcg_sim ===
+let seed = 12345
+trust $ next_rand() \{ {nameof(seed)}=\$(( ({nameof(seed)} * 1103515245 + 12345) & 0x7fffffff )); echo \$(( {nameof(seed)} % 100 )); } $
+let hits = 0
+trust $ for i in \$(seq 1 20); do r=\$(next_rand); if (( r < 30 )); then {nameof(hits)}=\$(({nameof(hits)} + 1)); fi; printf '%2d:%3d ' "\$i" "\$r"; (( i % 5 == 0 )) && echo; done $
+echo("hits={hits} seed={seed}")
+
+// === arith7__e06_lcg_inline ===
+let state = 42
+let rolls = [Text]
+for i in 0..10 {
+    state = (state * 6364136223 % 2147483647 + 1)
+    trust $ {nameof(rolls)}+=( \$(( {nameof(state)} % 6 + 1 )) ) $
+}
+trust $ echo "\$\{{nameof(rolls)}[*]}" $
+let total = 0
+for r in rolls {
+    total = total + (r as Int)
+}
+echo("total={total} state={state}")
+
+// === arith7__e07_bitcount_helper ===
+trust $ popcount() \{ local x=\$1 c=0; while (( x != 0 )); do (( c += x & 1 )); (( x >>= 1 )); done; echo "\$c"; } $
+for v in [0, 1, 7, 255, 1023, 4096] {
+    trust $ echo "popcount(\${nameof(v)})=\$(popcount "\${nameof(v)}")" $
+}
+
+// === arith7__e08_bit_flags ===
+let READ = 4
+let WRITE = 2
+let EXEC = 1
+let perm = 0
+trust $ {nameof(perm)}=\$(( {nameof(perm)} | {nameof(READ)} | {nameof(EXEC)} )) $
+echo("perm={perm}")
+trust $ \{ (( {nameof(perm)} & {nameof(WRITE)} )); } $
+if status() == 0 {
+    echo("writable")
+} else {
+    echo("read-only")
+}
+trust $ {nameof(perm)}=\$(( {nameof(perm)} ^ {nameof(EXEC)} )) $
+echo("toggled={perm}")
+trust $ {nameof(perm)}=\$(( {nameof(perm)} & ~{nameof(READ)} )) $
+echo("cleared={perm}")
+trust $ printf 'bin=%s\\n' "\$(echo "obase=2; \${nameof(perm)}" | bc 2>/dev/null || echo n/a)" $
+for bit in [0, 1, 2, 3] {
+    trust $ echo -n \$(( (13 >> {nameof(bit)}) & 1 )) $
+}
+echo("")
+
+// === arith7__e09_parse_size_units ===
+trust $ to_bytes() \{ local v=\$1; case \$v in *kb) echo \$(( \$\{v%kb} * 1024 )) ;; *mb) echo \$(( \$\{v%mb} * 1024 * 1024 )) ;; *[0-9]) echo "\$v" ;; *) echo "bad:\$v" ;; esac; } $
+for s in ["12kb", "3mb", "512", "7gb"] {
+    trust $ echo "\${nameof(s)} => \$(to_bytes "\${nameof(s)}")" $
+}
+
+// === arith7__e10_parse_decimal ===
+fun parse(s: Text) {
+    trust $ [[ \${nameof(s)} =~ ^([0-9]+)\\.([0-9]+)\$ ]] $
+    if status() == 0 {
+        let whole = ""
+        trust $ {nameof(whole)}=\$\{BASH_REMATCH[1]} $
+        let frac = ""
+        trust $ {nameof(frac)}=\$\{BASH_REMATCH[2]} $
+        trust $ echo "int=\${nameof(whole)} frac=\${nameof(frac)} scaled=\$(( {nameof(whole)} * 10 + 10#\$\{{nameof(frac)}:0:1} ))" $
+    } else {
+        trust $ [[ \${nameof(s)} =~ ^[0-9]+\$ ]] $
+        if status() == 0 {
+            echo("int={s}")
+        } else {
+            echo("invalid '{s}'")
+        }
+    }
+}
+parse("3.5")
+parse("42")
+parse("7.25")
+parse("abc")
+
+// === arith7__e11_counter_nested_fn ===
+let count = 0
+trust $ bump() \{ {nameof(count)}=\$(( {nameof(count)} + \$1 )); } $
+fun walk(depth: Int) {
+    if depth == 0 {
+        trust $ bump 1 $
+        return null
+    }
+    walk(depth - 1)
+    trust $ bump 10 $
+    walk(depth - 1)
+}
+walk(3)
+echo("count={count}")
+for i in [1, 2, 3] {
+    trust $ bump "\${nameof(i)}" $
+}
+echo("after loop count={count}")
+
+// === arith7__e13_text_then_num ===
+let v = "abc"
+echo("v={v}")
+v = "{5 * 3}"
+echo("v={v}")
+v = "{v}.5"
+echo("v={v}")
+let w = "10"
+w = w + "5"
+echo("w={w}")
+w = "{(w as Int) + 2}"
+echo("w={w}")
+w = "{w}0"
+echo("w={w}")
+echo("sum={(w as Int) + 1}")
+
+// === arith7__e14_text_num_compare ===
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] $
+if status() == 0 {
+    echo("str: 10 > 9")
+} else {
+    echo("str: 10 <= 9")
+}
+if (a as Int) > (b as Int) {
+    echo("num: 10 > 9")
+} else {
+    echo("num: 10 <= 9")
+}
+let x = "0x1F"
+trust $ echo "hex=\$(( {nameof(x)} ))" 2>/dev/null || echo "no hex" $
+let y = "010"
+trust $ echo "oct=\$(( 10#\${nameof(y)} ))" $
+echo("plain={(y as Int) + 1}")
+let z = " 7 "
+trust $ echo "z=\$(( \$\{{nameof(z)}// /} * 2 ))" $
+exit(status())
+
+// === arith7__e15_avg_rounding ===
+trust $ avg_round() \{ local total=\$1 count=\$2; echo \$(( (total * 2 + count) / (2 * count) )); } $
+trust $ avg_floor() \{ echo \$(( \$1 / \$2 )); } $
+let scores = [91, 78, 85, 60, 99, 73]
+let t = 0
+for s in scores {
+    t = t + s
+}
+trust $ echo "floor=\$(avg_floor \${nameof(t)} \$\{#{nameof(scores)}[@]}) round=\$(avg_round \${nameof(t)} \$\{#{nameof(scores)}[@]})" $
+let neg = -7
+trust $ echo "neg/2=\$(( {nameof(neg)} / 2 )) neg%2=\$(( {nameof(neg)} % 2 )) rounding=\$(avg_round -7 2)" $
+exit(status())
+
+// === arith7__e16_stats_stddev_int ===
+let nums = [2, 4, 4, 4, 5, 5, 7, 9]
+let n = "{len(nums)}"
+let sum = 0
+let x = 0
+for x_item in nums {
+    x = x_item
+    sum = sum + x
+}
+let mean = sum / (n as Int)
+let sq = 0
+for x_2 in nums {
+    let d = x_2 - mean
+    sq = sq + d * d
+}
+let var = sq / (n as Int)
+let sd = 0
+while (sd + 1) * (sd + 1) <= var {
+    sd = sd + 1
+}
+echo("mean={mean} var={var} sd~={sd}")
+
+// === arith7__e17_fixed_seed_shuffle ===
+let rand_state = 7
+let RET = 0
+trust $ rnd() \{ {nameof(rand_state)}=\$(( ({nameof(rand_state)} * 75 + 74) % 65537 )); {nameof(RET)}=\${nameof(rand_state)}; } $
+let deck = ["A", "B", "C", "D", "E", "F", "G", "H"]
+trust $ for (( i = \$\{#{nameof(deck)}[@]} - 1; i > 0; i-- )); do rnd; j=\$(( {nameof(RET)} % (i + 1) )); tmp=\$\{{nameof(deck)}[i]}; {nameof(deck)}[i]=\$\{{nameof(deck)}[j]}; {nameof(deck)}[j]=\$tmp; done $
+trust $ echo "\$\{{nameof(deck)}[*]}" $
+exit(status())
+
+// === arith7__e18_base_convert_fn ===
+trust $ to_base() \{ local n=\$1 b=\$2 digits=0123456789ABCDEF out=""; if (( n == 0 )); then echo 0; return; fi; while (( n > 0 )); do out=\$\{digits:n % b:1}\$out; n=\$(( n / b )); done; echo "\$out"; } $
+trust $ echo "\$(to_base 255 16) \$(to_base 255 2) \$(to_base 8 8) \$(to_base 0 7) \$(to_base 1000 36)" $
+exit(status())
+
+// === arith7__e19_overflow_wrap ===
+let x = 9223372036854775807
+echo("max={x}")
+let y = x + 1
+echo("wrap={y}")
+let z = 0
+trust $ {nameof(z)}=\$(( 1 << 62 )) $
+echo("shl={z}")
+echo("mul={3037000500 * 3037000500}")
+echo("neg={-9223372036854775807 - 1}")
+
+// === arith7__e20_nested_arith_subst ===
+trust $ get() \{ echo \$(( \$1 * 2 )); } $
+let v = 0
+trust $ {nameof(v)}=\$(( \$(get 3) + \$(get \$(get 2)) )) $
+echo("v={v}")
+let arr = [10, 20, 30]
+let idx = 1
+trust $ echo "elem=\$(( {nameof(arr)}[{nameof(idx)}] + {nameof(arr)}[{nameof(idx)}+1] ))" $
+trust $ echo "cnt=\$(( \$\{#{nameof(arr)}[@]} * 100 + \$\{#{nameof(arr)}[0]} ))" $
+exit(status())
+
+// === arith7__e21_ternary_chain_float_free ===
+trust $ classify() \{ local n=\$1; echo \$(( n < 0 ? -1 : n == 0 ? 0 : 1 )); } $
+let v = 0
+for v_item in [-5, 0, 12] {
+    v = v_item
+    trust $ echo "\${nameof(v)}:\$(classify \${nameof(v)})" $
+}
+trust $ clamp() \{ local {nameof(v)}=\$1 lo=\$2 hi=\$3; (( {nameof(v)} < lo )) && {nameof(v)}=\$lo; (( {nameof(v)} > hi )) && {nameof(v)}=\$hi; echo "\${nameof(v)}"; } $
+trust $ echo "\$(clamp 15 0 10) \$(clamp -3 0 10) \$(clamp 4 0 10)" $
+exit(status())
+
+// === arith7__e22_read_numbers_stats ===
+let min = ""
+let max = ""
+let total = 0
+let count = 0
+trust $ while read -r v unit; do [[ -z \$v ]] && continue; if [[ -z \${nameof(min)} ]] || (( v < {nameof(min)} )); then {nameof(min)}=\$v; fi; if [[ -z \${nameof(max)} ]] || (( v > {nameof(max)} )); then {nameof(max)}=\$v; fi; {nameof(total)}=\$(( {nameof(total)} + v )); {nameof(count)}=\$(( {nameof(count)} + 1 )); done <<<'15 kb
+-3 kb
+
+40 mb
+8 kb' $
+echo("count={count} min={min} max={max} total={total} avg={total / count}")
+
+// === arith7__e23_gcd_fraction ===
+fun gcd(arg1: Int, arg2: Int): Text {
+    let a = "{arg1}"
+    let b = "{arg2}"
+    let t = ""
+    while (b as Int) != 0 {
+        t = "{(a as Int) % (b as Int)}"
+        a = b
+        b = t
+    }
+    return a
+}
+fun simplify(arg1: Int, arg2: Int) {
+    let n = arg1
+    let d = arg2
+    let g = ""
+    g = gcd(n, d)
+    n = n / (g as Int)
+    d = d / (g as Int)
+    if d < 0 {
+        n = -n
+        d = -d
+    }
+    echo("{n}/{d}")
+}
+simplify(84, -36)
+simplify(0, 5)
+simplify(13, 1)
+simplify(-10, 4)
+
+// === arith7__m12t_min_no_fn_mod ===
+let i = 0
+fun f() {
+    echo(i)
+}
+i = 1
+f()
+echo("i={i}")
+
+// === arith7__m12u_min_fn_reads ===
+let i = 0
+fun f() {
+    echo("in f: {i}")
+}
+i = 1
+f()
+
+// === arith8__f01_expr_legacy_counter ===
+let i = "0"
+let total = "0"
+while true {
+    trust $ [ "\${nameof(i)}" -lt 6 ] $
+    if status() != 0 { break }
+    i = trust $ expr \${nameof(i)} + 1 $
+    trust $ [ \$(expr \${nameof(i)} % 2) -eq 0 ] $
+    if status() == 0 {
+        total = trust $ expr \${nameof(total)} + \${nameof(i)} \\* 3 $
+    }
+}
+echo("i={i} total={total}")
+
+// === arith8__f02_let_heavy ===
+let i = 0
+let sum = 0
+for w in [4, 7, 9] {
+    sum = sum + w
+    i = i + 1
+}
+let prod = sum * i
+echo("{i} {sum} {prod}")
+sum = sum - 2
+sum = sum * 2
+echo(sum)
+
+// === arith8__f03_dparen_mixed_test ===
+let n = 10
+let k = 0
+while k < n {
+    if (k > 3) and (k < 9) {
+        echo("mid {k}")
+    } else {
+        if k >= 9 {
+            echo("late {k}")
+        } else {
+            echo("early {k}")
+        }
+    }
+    k = k + 3
+}
+
+// === arith8__f04_dollar_bracket_chain ===
+let a = 5
+let b = a * 2 + 1
+let c = b - a
+echo("{a} {b} {c} {(a + b) * c}")
+let arr = [1, 2, 3]
+trust $ echo "\$(( {nameof(arr)}[1] + {nameof(arr)}[2] ))" $
+exit(status())
+
+// === arith8__f05_declare_i_string_eval ===
+trust $ declare -i n $
+trust $ n="3+4" $
+trust $ echo "\$n" $
+trust $ n+=5 $
+trust $ echo "\$n" $
+trust $ declare -i m=n*2 $
+trust $ echo "\$m" $
+trust $ m=m/3 $
+trust $ echo "\$m" $
+exit(status())
+
+// === arith8__f06_declare_ia_array ===
+trust $ declare -ia nums=(1+1 2*3 10/4) $
+trust $ nums[3]="7-2" $
+trust $ nums+=(4*4) $
+trust $ for x in "\$\{nums[@]}"; do echo -n "\$x "; done $
+echo("")
+trust $ echo "\$\{#nums[@]} \$\{nums[-1]}" $
+exit(status())
+
+// === arith8__f07_post_incr_status ===
+let x = 0
+trust $ (( {nameof(x)}++ )) $
+echo("status1={status()} x={x}")
+trust $ \{ (( {nameof(x)}++ )) || echo "zero-status-branch"; } $
+echo("x={x}")
+let y = 0
+trust $ {nameof(y)}=\$(( {nameof(x)}++ )) $
+echo("y={y} x={x}")
+let z = 0
+trust $ {nameof(z)}=\$(( ++{nameof(x)} )) $
+echo("z={z} x={x}")
+
+// === arith8__f08_chained_assign_expr ===
+trust $ (( a = b = 5 )) $
+trust $ echo "\$a \$b" $
+trust $ (( c = d += 2 )) $
+trust $ echo "\$c \$d" $
+trust $ \{ (( (e = a * 3) > 10 )); } $
+if status() == 0 {
+    trust $ echo "e=\$e big" $
+}
+trust $ echo "e now \$e" $
+exit(status())
+
+// === arith8__f09_pipeline_subshell_sum ===
+let sum = 0
+trust $ printf '%s\\n' 4 5 6 | while read -r n; do {nameof(sum)}=\$(({nameof(sum)} + n)); done $
+echo("pipe sum={sum}")
+let count = 0
+for n in [4, 5, 6] {
+    count = count + n
+}
+echo("loop count={count}")
+
+// === arith8__f10_positional_numbers ===
+let v = ""
+trust $ calc() \{ local acc=0; for {nameof(v)} in "\$@"; do acc=\$(( acc + {nameof(v)} )); done; echo \$acc; } $
+trust $ set -- 3 4 5 $
+trust $ echo "sum=\$(calc "\$@")" $
+trust $ shift $
+trust $ echo "after shift: \$(( \$1 * \$2 ))" $
+trust $ echo "rest: \$(calc "\$@")" $
+trust $ echo "count=\$(( \$# + 1 ))" $
+exit(status())
+
+// === arith8__f11_while_postdec_guard ===
+let n = 4
+while true {
+    trust $ \{ (( {nameof(n)}-- > 0 )); } $
+    if status() != 0 { break }
+    trust $ printf 'tick %d\\n' "\${nameof(n)}" $
+}
+echo("final n={n}")
+while not (n >= 3) {
+    n = n + 1
+}
+echo("n={n}")
+
+// === arith8__f12_func_return_arith ===
+fun square(arg1: Int): Null? {
+    fail arg1 * arg1
+}
+trust square(7)
+let r = status()
+echo("r={r}")
+trust square(20)
+echo("r={status()} ")
+fun half(arg1: Int): Int {
+    return arg1 / 2
+}
+let v = half(9)
+trust $ (( {nameof(v)} == 4 )) && echo "half ok \${nameof(v)}" $
+exit(status())
+
+// === arith8__f13_cmdsub_counter_lost ===
+let count = 0
+let out = trust $ for i in 1 2 3; do {nameof(count)}=\$(({nameof(count)}+1)); echo x; done $
+echo("count={count}")
+trust $ echo "\${nameof(out)}" | wc -l $
+count = count + 10
+echo("count={count}")
+
+// === arith8__f14_expr_cmp_status ===
+let a = 3
+let b = 10
+trust $ expr \${nameof(a)} \\< \${nameof(b)} $
+echo("lt={status()}")
+trust $ expr \${nameof(a)} = \${nameof(b)} $
+echo("eq={status()}")
+trust $ expr \${nameof(a)} \\* \${nameof(b)} $
+trust $ expr \${nameof(b)} / \${nameof(a)} $
+trust $ expr \${nameof(b)} % \${nameof(a)} $
+trust $ expr length "hello world" $
+exit(status())
+
+// === arith8__f15_string_length_math ===
+let s = "abcdefg"
+let n = 0
+trust $ {nameof(n)}=\$(( \$\{#{nameof(s)}} * 2 )) $
+echo(n)
+let m = trust $ expr \$\{#{nameof(s)}} - 3 $
+echo(m)
+trust $ [ \$\{#{nameof(s)}} -gt 5 ] && (( \$\{#{nameof(s)}} % 2 == 1 )) $
+if status() == 0 {
+    echo("odd long")
+}
+
+// === arith8__f16_array_index_loop_arith ===
+let arr = [Text]
+for i in 0..4 {
+    arr[i * 2] = "{i * i}"
+}
+trust $ echo "\$\{!{nameof(arr)}[@]}" $
+trust $ echo "\$\{{nameof(arr)}[@]}" $
+echo(len(arr))
+trust $ let "last = \$\{#{nameof(arr)}[@]} - 1" $
+trust $ echo "\$\{{nameof(arr)}[last]}" $
+exit(status())
+
+// === arith8__f17_read_numbers_index ===
+let nums = [Text]
+trust $ read -r -a {nameof(nums)} <<< "12 7 30 2" $
+let best = "0"
+trust $ for idx in "\$\{!{nameof(nums)}[@]}"; do if (( {nameof(nums)}[idx] > {nameof(nums)}[{nameof(best)}] )); then {nameof(best)}=\$idx; fi; done $
+trust $ echo "best index=\${nameof(best)} value=\$(( {nameof(nums)}[{nameof(best)}] ))" $
+trust $ [ "\$\{{nameof(nums)}[1]}" -lt "\$\{{nameof(nums)}[0]}" ] && echo "7 < 12" $
+exit(status())
+
+// === arith8__f18_mixed_string_numeric_cmp ===
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] $
+if status() == 0 {
+    echo("str gt")
+}
+trust $ [ "\${nameof(a)}" -gt "\${nameof(b)}" ] $
+if status() == 0 {
+    echo("num gt")
+}
+if (a as Int) > (b as Int) {
+    echo("arith gt")
+}
+let x = "abc"
+if (x as Int) == 0 {
+    echo("abc is zero")
+}
+echo("done")
+
+// === arith8__f19_base_literals_printf ===
+trust $ echo \$((010)) \$((0x1F)) \$((2#101)) \$((8#17)) \$((036)) $
+trust $ printf '%d %d\\n' 0x10 010 $
+trust $ printf '%d\\n' "'A" $
+let v = 0
+trust $ {nameof(v)}=\$((16#ff)) $
+trust $ printf 'v=%d hex=%x oct=%o\\n' "\${nameof(v)}" "\${nameof(v)}" "\${nameof(v)}" $
+exit(status())
+
+// === arith8__f20_ternary_fn_nested ===
+fun pick(arg1: Int, arg2: Int): Int {
+    return arg1 > arg2 then arg1 else arg2
+}
+let m = pick(4, 9)
+let n = pick(m, 6)
+echo("m={m} n={n}")
+echo(n > 5 then (n - 5) * 2 else -1)
+
+// === arith8__f21_heredoc_arith_multiline ===
+let w = 3
+let h = 4
+trust $ cat <<<"area: \$(( {nameof(w)} *
+  {nameof(h)} ))
+perim: \$((2 * ({nameof(w)} + {nameof(h)})))" $
+exit(status())
+
+// === arith8__f22_let_status_loop ===
+let n = 5
+trust $ let "{nameof(n)} = {nameof(n)} - 1" && echo "a \${nameof(n)}" $
+trust $ let "{nameof(n)} = {nameof(n)} - 4" || echo "b \${nameof(n)}" $
+trust $ let "0" $
+echo("let0={status()}")
+trust $ let "{nameof(n)}" $
+echo("letn={status()}")
+trust $ let "z = 2 * 0" $
+trust $ echo "z=\$z st={status()}" $
+exit(status())
+
+// === arith8__f23_local_int_accum ===
+trust $ tally() \{ local -i total=0 k; for k in "\$@"; do total+=k; total+=\$(( k * 10 )); done; echo "\$total"; } $
+trust $ t=\$(tally 1 2 3) $
+trust $ echo "t=\$t" $
+trust $ echo "k=\$\{k-unset}" $
+exit(status())
+
+// === arith8__f24_counter_in_case ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let hits = 0
+let misses = 0
+for w in ["apple", "42", "pear", "7", "kiwi"] {
+    if {
+        bash_glob_match(w, "[0-9]*") {
+            hits = hits + 1
+        }
+        else {
+            misses = misses + 1
+        }
+    }
+}
+echo("hits={hits} misses={misses}")
+let score = hits * 100 + misses
+echo("score={score}")
+
+// === arith9__g01_unary_prec ===
+let x = -3
+echo("{-x * 2} {--x} {x} {not (x != 0) then 1 else 0} {not (0 != 0) then 1 else 0}")
+trust $ echo \$(( ~{nameof(x)} )) \$(( -~{nameof(x)} )) \$(( ~-{nameof(x)} )) $
+exit(status())
+
+// === arith9__g02_pow_assoc ===
+trust $ echo \$(( 2 ** 3 ** 2 )) $
+trust $ echo \$(( -2 ** 2 )) $
+trust $ echo \$(( (-2) ** 3 )) $
+let b = 3
+let e = 4
+trust $ echo \$(( {nameof(b)} ** {nameof(e)} - 1 )) $
+exit(status())
+
+// === arith9__g03_bitwise_prec ===
+trust $ echo \$(( 5 & 3 | 8 ^ 1 )) $
+trust $ echo \$(( 1 | 2 & 3 )) $
+trust $ echo \$(( 1 << 2 + 1 )) $
+trust $ echo \$(( 16 >> 1 << 2 )) $
+trust $ echo \$(( 6 ^ 3 & 5 )) $
+exit(status())
+
+// === arith9__g04_chain_compare ===
+echo((1 < 2 then 1 else 0) < 3 then 1 else 0)
+echo((3 > 2 then 1 else 0) > 1 then 1 else 0)
+echo((1 == 1 then 1 else 0) == 1 then 1 else 0)
+echo(2 + 3 == 5 and 4 != 4 or 7 >= 7 then 1 else 0)
+
+// === arith9__g05_comma_op ===
+trust $ (( a = 1, b = 2 )) $
+trust $ echo "a=\$a b=\$b" $
+let v = 0
+trust $ {nameof(v)}=\$(( a = 5, a * 2 )) $
+trust $ echo "v=\${nameof(v)} a=\$a" $
+let i = 0
+let j = 10
+while i < j {
+    echo("i={i} j={j}")
+    i = i + 3
+    j = j - 3
+}
+
+// === arith9__g06_ternary_assign ===
+let c = 1
+let x = c != 0 then 10 else 20
+echo("x={x}")
+c = 0
+let y = c != 0 then 10 else 20
+echo("y={y}")
+let z = c != 0 then 1 else c + 5
+echo("z={z}")
+
+// === arith9__g07_default_arith ===
+trust $ unset n $
+trust $ echo "\$\{n:-\$(( 3 * 4 ))}" $
+let m = "0"
+trust $ echo "\$\{{nameof(m)}:-\$((7 + 1))}" $
+trust $ echo "\$\{n:=\$((2 + 2))} \$n" $
+exit(status())
+
+// === arith9__g08_test_arith_expansion ===
+let a = 3
+if a * 2 == 6 {
+    echo("six")
+}
+if "{a + 1}" == "4" {
+    echo("four")
+}
+if a % 2 == 1 {
+    echo("odd")
+}
+trust $ [[ \$(( {nameof(a)} << 2 )) -gt 10 ]] && echo "big" $
+exit(status())
+
+// === arith9__g09_div_guard ===
+for pair in ["10 2", "7 0", "9 -4"] {
+    trust $ set -- \${nameof(pair)} $
+    let n = ""
+    trust $ {nameof(n)}=\$1 $
+    let d = ""
+    trust $ {nameof(d)}=\$2 $
+    if (d as Int) != 0 {
+        echo("{n}/{d}={(n as Int) / (d as Int)} r={(n as Int) % (d as Int)}")
+    } else {
+        echo("skip {n}/0")
+    }
+}
+
+// === arith9__g10_cmdsub_in_arith ===
+trust $ echo "lines: \$(( \$(printf 'a\\nb\\nc\\n' | wc -l) + 1 ))" $
+let n = 0
+trust $ {nameof(n)}=\$(( \$(echo 4) * \$(echo 5) )) $
+echo("n={n}")
+trust $ \{ (( \$(printf 7) > 6 )); } $
+if status() == 0 {
+    echo("gt6")
+}
+
+// === arith9__g11_shift_args ===
+trust $ set -- a b c d e f $
+let k = 2
+trust $ shift \$(( {nameof(k)} )) $
+trust $ echo "\$1 \$#" $
+trust $ shift \$(( \$# - 2 )) $
+trust $ echo "\$* \$#" $
+exit(status())
+
+// === arith9__g12_seq_head_args ===
+let n = 4
+trust $ seq 1 \$(( {nameof(n)} * 2 )) | head -n \$(( {nameof(n)} - 1 )) $
+trust $ for i in \$(seq 0 \$(({nameof(n)} - 2))); do echo -n "\$i,"; done $
+echo("")
+
+// === arith9__g13_arith_index_default ===
+let arr = ["alpha", "beta", "gamma", "delta"]
+let i = 1
+trust $ echo "\$\{{nameof(arr)}[\$(({nameof(i)} + 1))]} \$\{{nameof(arr)}[{nameof(i)}-1]} \$\{{nameof(arr)}[ {nameof(i)}*3 - 3 ]}" $
+trust $ echo "\$\{{nameof(arr)}[\$(( \$\{#{nameof(arr)}[@]} - 1 ))]}" $
+exit(status())
+
+// === arith9__g14_dec_base_leading0 ===
+for n in ["08", "09", "010", "0011"] {
+    trust $ echo "\$(( 10#\${nameof(n)} )) \$(( 10#\${nameof(n)} + 1 ))" $
+}
+trust $ printf '%03d|%+d|% d\\n' 7 5 3 $
+exit(status())
+
+// === arith9__g15_while_strlen_index ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let s = "a1b22c"
+let i = 0
+let digits = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(s)}} )); } $
+    if status() != 0 { break }
+    let c = ""
+    trust $ {nameof(c)}=\$\{{nameof(s)}:{nameof(i)}:1} $
+    if {
+        bash_glob_match(c, "[0-9]") {
+            digits = digits + 1
+        }
+    }
+    i = i + 1
+}
+echo("digits={digits} len={len(s)} last={i}")
+
+// === arith9__g16_arith_status_pipeline ===
+let x = 0
+if not (x != 0) {
+    echo("x false")
+}
+if x + 1 != 0 {
+    echo("x+1 true")
+}
+trust $ (( 0 )) $
+echo("st={status()}")
+trust $ (( 2 > 1 )) $
+echo("st={status()}")
+trust $ ! (( {nameof(x)} == 0 )) && echo "negated" $
+exit(status())
+
+// === arith9__g17_infinite_for_break ===
+let n = 0
+while true {
+    n = n + 3
+    if n > 10 {
+        trust $ break $
+    }
+}
+echo("n={n}")
+
+// === arith9__g18_local_arith_counter ===
+trust $ next_id() \{ local id=\$\{1:-0}; id=\$(( id + 1 )); echo "\$id"; } $
+let a = trust $ next_id $
+let b = trust $ next_id "\${nameof(a)}" $
+let c = trust $ next_id "\${nameof(b)}" $
+echo("{a} {b} {c}")
+
+// === arith9__g19_expr_colon_match ===
+let v = "file123.txt"
+let n = trust $ expr "\${nameof(v)}" : '[a-z]*\\([0-9]*\\)' $
+echo("num={n}")
+trust $ expr "\${nameof(v)}" : '.*\\.txt' $
+echo("st={status()}")
+trust $ expr 12 : '[0-9]*' $
+exit(status())
+
+// === arith9__g20_printf_arith_fmt ===
+let total = 1234 * 5
+trust $ printf '%d items at %5.1f\\n' "\${nameof(total)}" 3 $
+trust $ printf '%-8d|%08.3f|\\n' \$(( {nameof(total)} / 7 )) 2 $
+trust $ printf '%x %o %X\\n' \$(( {nameof(total)} )) \$(( {nameof(total)} )) \$(( {nameof(total)} )) $
+exit(status())
+
+// === arith9__g21_neg_shift_div ===
+trust $ echo \$(( -7 >> 1 )) \$(( -8 >> 2 )) \$(( -7 / 2 )) \$(( -7 % 3 )) \$(( 7 % -3 )) $
+let x = -1
+trust $ echo \$(( {nameof(x)} << 3 )) \$(( {nameof(x)} & 0xff )) $
+exit(status())
+
+// === arith9__g22_inc_array_status ===
+let hits = [Int]
+hits[0] = 0
+hits[2] = 5
+let idx = 2
+trust $ (( {nameof(hits)}[{nameof(idx)}]++ )) $
+trust $ (( {nameof(hits)}[1] += {nameof(hits)}[2] * 2 )) $
+trust $ echo "\$\{{nameof(hits)}[*]}" $
+echo("st={0}")
+trust $ (( {nameof(hits)}[7] = 3 )) $
+trust $ echo "\$\{#{nameof(hits)}[@]} \$\{{nameof(hits)}[7]}" $
+exit(status())
+
+// === arith9__g23_let_assign_forms ===
+trust $ let x=0x10 y=010 z=2#11 $
+trust $ echo "\$x \$y \$z" $
+trust $ let "w = x + y" "v = w / 4" $
+trust $ echo "\$w \$v" $
+trust $ let x++ y-- $
+trust $ echo "\$x \$y" $
+exit(status())
+
+// === arith9__g24_arith_eq_empty ===
+let e = ""
+if (e as Int) == 0 {
+    echo("empty is 0")
+}
+echo((e as Int) + 5)
+if (e == "") or ((e as Int) > 3) {
+    echo("guard ok")
+}
+
+// === arith9__h01_assign_unary ===
+let x = -3
+let y = -x
+let z = 0
+trust $ {nameof(z)}=\$(( ~{nameof(x)} )) $
+let w = not (x != 0) then 1 else 0
+echo("{y} {z} {w}")
+
+// === arith9__h02_assign_shift_neg ===
+let a = -9
+let b = 0
+trust $ {nameof(b)}=\$(( {nameof(a)} >> 2 )) $
+let c = 0
+trust $ {nameof(c)}=\$(( {nameof(a)} << 1 )) $
+let d = a / 4
+let e = a % 4
+echo("{b} {c} {d} {e}")
+
+// === arith9__h03_assign_bitops ===
+let m = 12
+let n = 10
+let and_var = 0
+trust $ {nameof(and_var)}=\$(( {nameof(m)} & {nameof(n)} )) $
+let or_var = 0
+trust $ {nameof(or_var)}=\$(( {nameof(m)} | {nameof(n)} )) $
+let xor = 0
+trust $ {nameof(xor)}=\$(( {nameof(m)} ^ {nameof(n)} )) $
+echo("{and_var} {or_var} {xor}")
+
+// === arith9__h04_assign_compare_val ===
+let a = 4
+let r = a > 3 then 1 else 0
+let s = a == 5 then 1 else 0
+let t = a != 5 and a < 10 then 1 else 0
+echo("{r} {s} {t}")
+
+// === arith9__h05_assign_ternary_nested ===
+let v = 7
+let k = v > 10 then 3 else v > 5 then 2 else 1
+echo("k={k}")
+
+// === arith9__h06_assign_pow ===
+let base = 2
+let p = 0
+trust $ {nameof(p)}=\$(( {nameof(base)} ** 10 )) $
+let q = 0
+trust $ {nameof(q)}=\$(( {nameof(base)} ** -0 )) $
+echo("{p} {q}")
+
+// === arith9__h07_incr_prefix_val ===
+let i = 5
+let j = 0
+trust $ {nameof(j)}=\$(( ++{nameof(i)} )) $
+let k = 0
+trust $ {nameof(k)}=\$(( {nameof(i)}-- )) $
+let l = 0
+trust $ {nameof(l)}=\$(( --{nameof(i)} )) $
+echo("{i} {j} {k} {l}")
+
+// === arith9__h08_assign_comma ===
+let p = 0
+trust $ {nameof(p)}=\$(( q = 4, q * q )) $
+trust $ echo "\${nameof(p)} \$q" $
+exit(status())
+
+// === arith9__h09_assign_leading_zero_var ===
+let n = "007"
+let m = (n as Int) + 1
+echo(m)
+
+// === arith9__h10_assign_plus_space ===
+let a = "+5"
+let b = (a as Int) + 2
+let c = (a as Int) - -2
+echo("{b} {c}")
+
+// === arith9__h11_assign_hex_var ===
+let h = "0xff"
+let o = (h as Int) + 1
+echo(o)
+
+// === arith9__h12_assign_string_num ===
+let s = "  42  "
+let t = (s as Int) + 1
+echo(t)
+
+// === arith9__h13_cond_dparen_bitwise ===
+let flags = 6
+trust $ \{ (( {nameof(flags)} & 2 )); } $
+if status() == 0 {
+    echo("b1")
+}
+trust $ \{ (( {nameof(flags)} & 1 )); } $
+if status() == 0 {
+    echo("b0")
+} else {
+    echo("no b0")
+}
+
+// === arith9__h14_cond_neg_mod ===
+let n = -4
+if n % 2 == 0 {
+    echo("even")
+}
+if n < 0 and -n > 3 {
+    echo("neg big")
+}
+
+// === arith9__h15_let_assign_neg ===
+let v = 5
+let u = -v
+trust $ let "t = {nameof(v)} << 2" $
+trust $ echo "\${nameof(u)} \$t" $
+exit(status())
+
+// === arith9__h16_incr_array_elem_prefix ===
+let c = [0, 0, 0]
+let i = 1
+let r = 0
+trust $ {nameof(r)}=\$(( ++{nameof(c)}[{nameof(i)}] )) $
+trust $ echo "\${nameof(r)} \$\{{nameof(c)}[*]}" $
+exit(status())
+
+// === arith9__h17_assign_cmd_arith_mixed ===
+trust $ f() \{ echo 3; } $
+let x = 0
+trust $ {nameof(x)}=\$(( \$(f) * 2 + 1 )) $
+echo(x)
+
+// === arith9__h18_loop_neg_step ===
+let i = 0
+i = 10
+while i > 0 {
+    trust $ echo -n "\${nameof(i)} " $
+    i = i - 4
+}
+echo("")
+for i_2 in -2..=2 {
+    trust $ echo -n "\${nameof(i_2)} " $
+}
+echo("")
+
+// === arith9__h19_while_decr_compound ===
+let n = 20
+let steps = 0
+while n > 1 {
+    if n % 2 == 0 {
+        n = n / 2
+    } else {
+        n = n * 3 + 1
+    }
+    steps = steps + 1
+}
+echo("steps={steps} n={n}")
+
+// === arith9__h20_assign_bitshift_var ===
+let bits = 3
+let mask = 0
+trust $ {nameof(mask)}=\$(( (1 << {nameof(bits)}) - 1 )) $
+let val = 0
+trust $ {nameof(val)}=\$(( 45 & {nameof(mask)} )) $
+echo("mask={mask} val={val}")
+
+// === arith9__h21_mod_assign_compound ===
+let x = 17
+x = x % 5
+let y = x
+trust $ (( {nameof(y)} <<= 3 )) $
+trust $ (( {nameof(y)} |= 1 )) $
+trust $ (( {nameof(y)} &= 0xf )) $
+echo("x={x} y={y}")
+
+// === arith9__h22_neg_zero_compare ===
+let z = "-0"
+if (z as Int) == 0 {
+    echo("zero")
+}
+let w = 0
+echo("w={w}")
+
+// === arith9__h23_assign_div_trunc ===
+let a = -7
+let b = a / 2
+let c = 7 / -2
+let d = a % -2
+echo("{b} {c} {d}")
+
+// === arith9__h24_multi_assign_arith_line ===
+let x = 1
+let y = x + 1
+let z = y * y
+echo("{x} {y} {z}")
+
+// === arith9__m01_and_assign_min ===
+let y = 17
+trust $ (( {nameof(y)} &= 0xf )) $
+echo("y={y}")
+
+// === arith9__m02_neg_zero_min ===
+let w = 0
+echo("w={w}")
+
+// === arith9__m03_xor_assign ===
+let y = 17
+trust $ (( {nameof(y)} ^= 3 )) $
+echo("y={y}")
+
+// === arith9__m04_shr_assign ===
+let y = 17
+trust $ (( {nameof(y)} >>= 2 )) $
+echo("y={y}")
+
+// === arith9__m05_or_assign_min ===
+let y = 16
+trust $ (( {nameof(y)} |= 1 )) $
+echo("y={y}")
+
+// === arith9__m06_and_assign_plain_var ===
+let y = 17
+let m = 15
+trust $ (( {nameof(y)} &= {nameof(m)} )) $
+echo("y={y}")
+
+// === arith9__m07_and_assign_let ===
+let y = 17
+trust $ let "{nameof(y)} &= 0xf" $
+echo("y={y}")
+
+// === arith9__m08_neg_zero_expr_var ===
+let n = 5
+let w = 0 * -n
+echo("w={w}")
+
+// === arith9__m10_neg_zero_sub ===
+let w = 3 - 3
+let x = -3 + 3
+echo("w={w} x={x}")
+
+// === arith9__m11_and_assign_in_loop ===
+let v = 255
+for m in [15, 3] {
+    trust $ (( {nameof(v)} &= {nameof(m)} )) $
+}
+echo("v={v}")
+
+// === arith9__m12_and_assign_fn ===
+fun mask(arg1: Int) {
+    let v = arg1
+    trust $ (( {nameof(v)} &= 0x7 )) $
+    echo(v)
+}
+mask(29)
+
+// === arith9__n01_neg_zero_bare ===
+let w = 0
+echo("[{w}]")
+
+// === arith9__n02_neg_zero_double ===
+let w = 0
+trust $ {nameof(w)}=\$(( -00 )) $
+echo("[{w}]")
+
+// === arith9__n03_neg_zero_paren ===
+let w = -(0)
+echo("[{w}]")
+
+// === arith9__n04_neg_one_plus ===
+let w = -1 + 1
+echo("[{w}]")
+
+// === arith9__n05_zero_minus ===
+let w = 0 - 0
+echo("[{w}]")
+
+// === arith9__n06_neg_zero_nospace ===
+let w = 0
+echo("[{w}]")
+
+// === arith__a01_basic_arith ===
+let a = 7
+let b = 3
+echo(a + b)
+echo(a - b)
+echo(a * b)
+echo(a / b)
+echo(a % b)
+trust $ echo \$(( {nameof(a)} ** 2 )) $
+exit(status())
+
+// === arith__a02_precedence ===
+let x = 2
+let y = 3
+let z = 4
+echo(x + y * z)
+echo((x + y) * z)
+echo(x * y + z * 2 - 1)
+echo(10 - 4 - 3)
+echo(2 * 3 % 4)
+
+// === arith__a03_negatives ===
+let n = -7
+echo(n)
+echo(n)
+echo(-n)
+echo(n * -2)
+echo(0 - n)
+echo(n / 2)
+echo(n % 3)
+
+// === arith__a04_div_mod_neg ===
+let a = -17
+let b = 5
+echo("{a / b} {a % b}")
+echo("{17 / -5} {17 % -5}")
+echo("{-17 / -5} {-17 % -5}")
+
+// === arith__a05_dparen_stmt ===
+let i = 5
+i = i * 2
+echo(i)
+i = i + 3
+echo(i)
+i = i - 1
+i = i * 2
+echo(i)
+i = i / 3
+echo(i)
+i = i % 4
+echo(i)
+
+// === arith__a06_incr_decr ===
+let c = 0
+c = c + 1
+c = c + 1
+c = c + 1
+echo("c={c}")
+c = c - 1
+c = c - 1
+echo("c={c}")
+trust $ echo \$(({nameof(c)}++)) $
+echo("after={c}")
+trust $ echo \$((++{nameof(c)})) $
+exit(status())
+
+// === arith__a07_cond_dparen ===
+let a = 3
+let b = 10
+if a < b {
+    echo("a less")
+}
+if a >= b {
+    echo("wrong")
+} else {
+    echo("a not >= b")
+}
+if a == 3 and b != 4 {
+    echo("both")
+}
+if a > 5 or b > 5 {
+    echo("either")
+}
+if not (a > 5) {
+    echo("notbig")
+}
+if a <= 3 {
+    echo("le ok")
+}
+if not (b > 100) {
+    echo("not gt 100")
+}
+
+// === arith__a08_test_numeric ===
+let x = 5
+let y = 10
+if x < y {
+    echo("lt")
+}
+if x == 5 {
+    echo("eq5")
+}
+if x != y {
+    echo("ne")
+}
+if x <= 5 {
+    echo("le")
+}
+if y > 20 {
+    echo("wrong")
+} else {
+    echo("gt-no")
+}
+if y >= 10 {
+    echo("ge")
+}
+if x < 3 {
+    echo("wrong")
+} else {
+    if x == 5 {
+        echo("elif-ok")
+    }
+}
+
+// === arith__a09_let ===
+let a = 4 + 5
+echo(a)
+trust $ let b={nameof(a)}*2 $
+trust $ echo \$b $
+trust $ let {nameof(a)}+=1 b-=10 $
+trust $ echo "\${nameof(a)} \$b" $
+trust $ let "c = {nameof(a)} > b ? {nameof(a)} : b" $
+trust $ echo \$c $
+let x = 0
+echo("x={x}")
+
+// === arith__a10_ternary ===
+let a = 4
+let b = 9
+echo(a > b then a else b)
+echo(a < b then a * 10 else b * 10)
+let m = a == 4 then 100 else 200
+echo(m)
+
+// === arith__a11_logic_ops ===
+let t = 1
+let f = 0
+echo(t != 0 and f != 0 then 1 else 0)
+echo(t != 0 or f != 0 then 1 else 0)
+echo(not (t != 0) then 1 else 0)
+echo(not (f != 0) then 1 else 0)
+echo(not (3 > 2) then 1 else 0)
+echo(5 > 3 and 2 > 1 then 1 else 0)
+echo(0 != 0 or 0 != 0 then 1 else 0)
+trust $ echo \$(( 2 & 6 )) $
+trust $ echo \$(( 2 | 4 )) $
+trust $ echo \$(( 6 ^ 3 )) $
+trust $ echo \$(( ~5 )) $
+trust $ echo \$(( 1 << 4 )) $
+trust $ echo \$(( 64 >> 3 )) $
+exit(status())
+
+// === arith__a12_text_numbers ===
+let count = trust $ printf '%s\\n' a b c d | wc -l $
+echo("count={count}")
+let total = (count as Int) * 2 + 1
+echo("total={total}")
+let n = trust $ echo "  42  " | tr -d ' ' $
+echo((n as Int) + 8)
+if (n as Int) > 40 {
+    echo("big")
+}
+
+// === arith__a13_mixed_text ===
+let name = "bob"
+let num = 12
+echo(num + 1)
+let str = "abc"
+echo(str)
+let v = num * 3
+echo(v)
+let x = "0010"
+echo((x as Int) + 1)
+let y = " 7"
+echo((y as Int) * 2)
+
+// === arith__a14_cfor_basic ===
+for i in 0..5 {
+    echo("i={i}")
+}
+let j = 10
+while j > 0 {
+    trust $ printf '%d ' "\${nameof(j)}" $
+    j = j - 3
+}
+echo("")
+
+// === arith__a15_cfor_multi ===
+let i = 0
+let j = 10
+while i < j {
+    echo("{i} {j}")
+    i = i + 1
+    j = j - 1
+}
+let sum = 0
+let k = 1
+while k <= 100 {
+    sum = sum + k
+    k = k + 7
+}
+echo("sum={sum}")
+
+// === arith__a16_cfor_empty ===
+let i = 5
+while i < 3 {
+    echo("never {i}")
+    i = i + 1
+}
+echo("after empty")
+while true {
+    trust $ break $
+}
+let n = 0
+while n < 3 {
+    n = n + 1
+}
+echo("n={n}")
+
+// === arith__a17_countdown ===
+for i in 3..=1 {
+    echo("T-{i}")
+}
+echo("liftoff")
+for x in -2..=2 {
+    trust $ echo -n "\${nameof(x)} " $
+}
+echo("")
+
+// === arith__a18_accumulate ===
+let total = 0
+let prod = 1
+let evens = 0
+for n in [1, 2, 3, 4, 5, 6] {
+    total = total + n
+    prod = prod * n
+    if n % 2 == 0 {
+        evens = evens + 1
+    }
+}
+echo("total={total} prod={prod} evens={evens}")
+let i = 0
+while i < 4 {
+    i = i + 1
+}
+echo("i={i}")
+while not (i == 0) {
+    i = i - 1
+}
+echo("i={i}")
+
+// === arith__a19_fact_fib ===
+trust $ fact() \{ local n=\$1; if (( n <= 1 )); then echo 1; return; fi; local sub; sub=\$(fact \$((n - 1))); echo \$((n * sub)); } $
+trust $ echo "5! = \$(fact 5)" $
+let a = 0
+let b = 1
+for i in 0..10 {
+    let t = a + b
+    a = b
+    b = t
+}
+echo("fib={a}")
+
+// === arith__a20_mixed_cmp_arith ===
+let x = -3
+let y = 0
+if x < y {
+    echo("neg")
+}
+if x < y {
+    echo("neg2")
+}
+if x * x == 9 {
+    echo("sq9")
+}
+let r = x > 0 then 1 else (x < 0 then -1 else 0)
+echo("sign={r}")
+echo((x + 10) % 4)
+trust $ echo \$(( -{nameof(x)} ** 2 )) $
+trust $ echo \$(( 2 ** 3 ** 2 )) $
+exit(status())
+
+// === arith__a21_arith_array_index ===
+let arr = ["10", "20", "30", "40"]
+let i = 1
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}+1]}" $
+trust $ echo "\$\{{nameof(arr)}[\$(({nameof(i)}*2))]}" $
+trust $ {nameof(arr)}[{nameof(i)}]=\$(({nameof(arr)}[{nameof(i)}] + 5)) $
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+let idx = 0
+while true {
+    trust $ \{ (( {nameof(idx)} < \$\{#{nameof(arr)}[@]} )); } $
+    if status() != 0 { break }
+    trust $ echo "\${nameof(idx)}:\$\{{nameof(arr)}[{nameof(idx)}]}" $
+    idx = idx + 1
+}
+
+// === arith_min__m1_arr_assign_literal ===
+let arr = [10, 20, 30]
+arr[1] = 25
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+exit(status())
+
+// === arith_min__m2_arr_assign_var_idx ===
+let arr = [10, 20, 30]
+let i = 1
+arr[i] = 25
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+exit(status())
+
+// === arith_min__m3_arr_assign_arith_read ===
+let arr = ["10", "20", "30"]
+trust $ {nameof(arr)}[1]=\$(({nameof(arr)}[1] + 5)) $
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+exit(status())
+
+// === arith_min__m4_arr_assign_plain_val ===
+let arr = ["10", "20", "30"]
+let x = 7
+arr[1] = "{x}"
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+exit(status())
+
+// === arith_min__m5_arr_arith_read_only ===
+let arr = [10, 20, 30]
+trust $ echo \$(({nameof(arr)}[1] + 5)) $
+exit(status())
+

@@ -1,0 +1,4509 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/control_flow.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === control10__c10_01_read_or_nonl ===
+let n = 0
+trust $ while IFS= read -r line || [[ -n \$line ]]; do {nameof(n)}=\$(({nameof(n)}+1)); echo "\${nameof(n)}:\$line"; done < <(printf 'alpha\\nbeta\\ngamma') $
+echo("total={n}")
+
+// === control10__c10_02_read_u_fd3 ===
+let f = trust $ mktemp $
+trust $ printf '1\\n2\\n3\\n' > "\${nameof(f)}" $
+trust $ exec 3< "\${nameof(f)}" $
+let sum = 0
+while true {
+    trust $ read -u 3 v $
+    if status() != 0 { break }
+    trust $ {nameof(sum)}=\$(({nameof(sum)} + v)) $
+    trust $ [ "\$v" = 2 ] && continue $
+    trust $ echo "v=\$v" $
+}
+trust $ exec 3<&- $
+trust rm(f, false, true)
+echo("sum={sum}")
+
+// === control10__c10_03_cat_eats_stdin ===
+import { trim } from "std/text"
+
+let f = trust $ mktemp $
+trust $ printf 'a\\nb\\nc\\n' > "\${nameof(f)}" $
+for raw_line in trust lines(f) {
+    let line = trim(raw_line)
+    echo("line={line}")
+    let extra = ""
+    trust $ read -r {nameof(extra)} < "\${nameof(f)}" $
+    echo("extra={extra}")
+}
+trust rm(f, false, true)
+
+// === control10__c10_04_fib_recursion_cmdsub ===
+trust $ fib() \{ local n=\$1; if (( n < 2 )); then echo "\$n"; return; fi; local a b; a=\$(fib \$((n-1))); b=\$(fib \$((n-2))); echo \$((a + b)); } $
+for i in [0, 1, 5, 8] {
+    trust $ echo "fib(\${nameof(i)})=\$(fib "\${nameof(i)}")" $
+}
+
+// === control10__c10_05_argparse_equals_shift2 ===
+let name = ""
+let count = "1"
+let flags = [Text]
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ case \$1 in --name=*) {nameof(name)}=\$\{1#*=} ;; --count) {nameof(count)}=\$2; shift ;; -f|--force) {nameof(flags)}+=("force") ;; --) shift; break ;; -*) echo "bad option: \$1" >&2; exit 2 ;; *) break ;; esac $
+    trust $ shift $
+}
+trust $ echo "name=\${nameof(name)} count=\${nameof(count)} flags=\$\{{nameof(flags)}[*]:-none} rest=\$*" $
+exit(status())
+
+// === control10__c10_06_main_exit_status ===
+trust $ check() \{ [ "\$1" -gt 0 ] || \{ echo "bad: \$1" >&2; return 3; }; echo "good: \$1"; } $
+trust $ main() \{ local v; for v in 4 0 9; do check "\$v" || return \$?; done; echo "all done"; } $
+trust $ main "\$@" $
+exit(status())
+
+// === control10__c10_07_glob_nomatch_idiom ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch b.log a.log $
+trust $ for f in *.log *.tmp; do [ -e "\$f" ] || \{ echo "no match for \$f"; continue; }; echo "found \$f"; done $
+trust $ for g in *.none; do [ -e "\$g" ] || continue; echo "unexpected \$g"; done $
+echo("end")
+trust $ cd / && rm -rf "\${nameof(d)}" $
+exit(status())
+
+// === control10__c10_08_cstyle_desc_step ===
+let i = 0
+i = 10
+while i > 0 {
+    trust $ printf '%02d ' "\${nameof(i)}" $
+    if i == 4 {
+        echo("stop")
+        trust $ break $
+    }
+    i = i - 3
+}
+echo("")
+echo("i={i}")
+let k = 0
+while k <= 12 {
+    echo("k={k}")
+    k = k + 4
+}
+
+// === control10__c10_09_or_exit_guard ===
+trust $ need() \{ command -v "\$1" >/dev/null 2>&1 || \{ echo "missing \$1"; return 1; }; } $
+trust $ need bash && echo "have bash" $
+trust $ need no_such_tool_xyz || echo "fallback used" $
+trust $ [ -d /nonexistent_dir_q ] || echo "no dir" $
+trust $ f() \{ [ "\$1" = ok ] || exit 7; echo "f ok"; } $
+trust $ f ok $
+trust $ f bad || echo "not reached?" $
+echo("unreachable")
+
+// === control10__c10_10_status_case_dollar_q ===
+for n in [0, 1, 2] {
+    trust $ ( exit "\${nameof(n)}" ) 2>/dev/null $
+    if {
+        "{status()}" == "0" {
+            echo("zero")
+        }
+        "{status()}" == "1" {
+            echo("one")
+        }
+        else {
+            echo("other:{status()}")
+        }
+    }
+}
+trust $ false $
+let r = status()
+if {
+    "{r}" == "1" {
+        echo("r is one")
+    }
+}
+
+// === control10__c10_11_dash_v_test ===
+trust $ unset maybe $
+trust $ set_val="" $
+trust $ [[ -v maybe ]] $
+if status() == 0 {
+    echo("maybe set")
+} else {
+    echo("maybe unset")
+}
+trust $ [[ -v set_val ]] $
+if status() == 0 {
+    echo("set_val declared")
+}
+trust $ for name in maybe set_val; do if [[ -z \$\{!name+x} ]]; then echo "\$name: no"; else echo "\$name: yes"; fi; done $
+trust $ [[ -z \$\{maybe:-} ]] && echo "empty-or-unset" $
+exit(status())
+
+// === control10__c10_12_while_c_arith_argshift ===
+trust $ set -- 3 1 4 1 5 $
+let total = 0
+while true {
+    trust $ \{ (( \$# > 0 )); } $
+    if status() != 0 { break }
+    trust $ {nameof(total)}=\$(({nameof(total)} + \$1)) $
+    trust $ shift $
+    if total > 8 {
+        trust $ break $
+    }
+}
+trust $ echo "total=\${nameof(total)} left=\$#" $
+trust $ set -- a b c $
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ printf '[%s]' "\$1" $
+    trust $ shift $
+}
+echo("")
+
+// === control10__c10_13_array_mutate_in_for ===
+let queue = ["one", "two", "three"]
+for item in queue {
+    echo("proc {item}")
+    if item == "two" {
+        queue += ["four"]
+    }
+}
+echo("count={len(queue)}")
+let i = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(queue)}[@]} )); } $
+    if status() != 0 { break }
+    trust $ [[ \$\{{nameof(queue)}[{nameof(i)}]} == three ]] && \{ {nameof(queue)}=("\$\{{nameof(queue)}[@]:0:{nameof(i)}}" "\$\{{nameof(queue)}[@]:{nameof(i)}+1}"); continue; } $
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(queue)}[*]}" $
+exit(status())
+
+// === control10__c10_14_group_redirect_loop ===
+let d = trust $ mktemp -d $
+trust $ \{ for i in 1 2 3; do echo "row \$i"; [ \$i = 2 ] && continue; echo "row \$i end"; done; } > "\${nameof(d)}/out.txt" $
+for l in trust lines("{d}/out.txt") {
+    echo("got: {l}")
+}
+trust rm(d, true, true)
+
+// === control10__c10_15_case_ranges_posix_class ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+for c in ["7", "x", "_", "A", "42"] {
+    if {
+        bash_glob_match(c, "[[:digit:]]") {
+            echo("{c} digit")
+        }
+        bash_glob_match(c, "[[:upper:]]") {
+            echo("{c} upper")
+        }
+        bash_glob_match(c, "[0-9][0-9]") {
+            echo("{c} two-digit")
+        }
+        bash_glob_match(c, "[[:alpha:]]") or c == "_" {
+            echo("{c} alpha-or-underscore")
+        }
+    }
+}
+
+// === control10__c10_16_until_break_elif ===
+let n = 0
+let state = "start"
+while not (state == "end") {
+    n = n + 1
+    if state == "start" {
+        state = "mid"
+    } else {
+        if n > 4 {
+            state = "end"
+        } else {
+            if state == "mid" {
+                state = "late"
+            } else {
+                trust $ break $
+            }
+        }
+    }
+    echo("n={n} state={state}")
+}
+echo("final={state} n={n}")
+
+// === control10__c10_17_or_block_return_value ===
+trust $ get() \{ case \$1 in a) echo 1 ;; b) return 2 ;; esac; } $
+let val = ""
+trust $ {nameof(val)}=\$(get a) || {nameof(val)}=default $
+echo("val={val}")
+trust $ {nameof(val)}=\$(get b) || {nameof(val)}=default $
+echo("val={val}")
+val = trust $ get z $
+echo("z=[{val}] rc={status()}")
+let x = trust $ get b; echo "rc=\$?" $
+echo("x={x}")
+
+// === control10__c10_18_while_subshell_pipe_exit ===
+let found = "none"
+trust $ printf 'x\\ny\\nz\\n' | while read -r v; do [ "\$v" = y ] && \{ echo "found \$v"; exit 5; }; done $
+echo("pipe rc={status()}")
+trust $ printf 'x\\ny\\n' | \{ while read -r v; do [ "\$v" = y ] && {nameof(found)}=\$v; done; echo "in group \${nameof(found)}"; } $
+echo("outer found={found}")
+
+// === control10__c10_19_nested_func_loop_return_code ===
+trust $ search() \{ local target=\$1 row col; for row in 1 2 3; do for col in a b c; do if [[ \$row\$col == "\$target" ]]; then echo "at \$row,\$col"; return 0; fi; done; done; return 9; } $
+trust $ search 2b $
+echo("rc={status()}")
+trust $ search 9z $
+echo("rc={status()}")
+trust $ search 3c >/dev/null $
+if status() == 0 {
+    echo("3c found")
+}
+
+// === control10__c10_20_trap_return_loop ===
+trust $ cleanup() \{ echo "cleanup ran with \$?"; } $
+trust $ trap cleanup EXIT $
+fun work(): Null? {
+    let i = ""
+    for i_2 in [1, 2, 3] {
+        if i_2 == 2 {
+            fail 4
+        }
+        echo("step {i_2}")
+    }
+}
+trust work()
+echo("work returned {status()}")
+exit(3)
+
+// === control10__c10_21_while_true_case_read_here ===
+let state = "idle"
+while true {
+    let cmd = ""
+    trust $ read -r {nameof(cmd)} <<< "\${nameof(state)}" $
+    if {
+        state == "idle" {
+            state = "run"
+        }
+        state == "run" {
+            state = "pause"
+        }
+        state == "pause" {
+            state = "stop"
+        }
+        state == "stop" {
+            echo("halt")
+            trust $ break $
+        }
+    }
+    echo("now {state} (cmd={cmd})")
+}
+echo("exit state={state}")
+
+// === control10__c10_22_cond_chain_arith_neg ===
+let a = 3
+let b = 7
+if ((a > b) or (b - a == 4)) and ("{a}" == "3") {
+    echo("yes1")
+}
+if (not (a == b)) and (not ("{a}" == "{b}")) {
+    echo("yes2")
+}
+if not (a > 10) {
+    echo("a small")
+}
+if b % 2 != 0 {
+    echo("b odd")
+}
+trust $ (( {nameof(a)} == 3 )) && (( {nameof(b)} == 7 )) && echo "both" $
+exit(status())
+
+// === control10__c10_23_for_in_cmdsub_lines_break ===
+let pkg = ""
+trust $ for {nameof(pkg)} in \$(printf 'core\\nnet\\nui\\n'); do case \${nameof(pkg)} in net) echo "skip \${nameof(pkg)}"; continue ;; ui) echo "stop at \${nameof(pkg)}"; break ;; esac; echo "build \${nameof(pkg)}"; done $
+echo("last={pkg}")
+
+// === control10__c10_24_select_reply_style_loop ===
+let opts = ["start", "stop", "quit"]
+let choice = ""
+for reply in [2, 9, 3] {
+    trust $ [[ \${nameof(reply)} =~ ^[0-9]+\$ ]] && (( {nameof(reply)} >= 1 && {nameof(reply)} <= \$\{#{nameof(opts)}[@]} )) $
+    if status() == 0 {
+        trust $ {nameof(choice)}=\$\{{nameof(opts)}[{nameof(reply)}-1]} $
+    } else {
+        echo("invalid: {reply}")
+        trust $ continue $
+    }
+    echo("chose {choice}")
+    trust $ [[ \${nameof(choice)} == quit ]] && break $
+}
+echo("bye")
+
+// === control10__c10_25_multiline_cond_backslash ===
+let a = "x"
+let b = ""
+if ((a != "") and (b == "")) or (false) {
+    echo("cond ok")
+}
+let n = 0
+while (n < 2) and (a == "x") {
+    n = n + 1
+    echo("n={n}")
+}
+
+// === control10__c10_26_case_paren_patterns ===
+for opt in ["-a", "--all", "-x", "help"] {
+    if {
+        opt == "-a" or opt == "--all" {
+            echo("all")
+        }
+        opt == "-x" {
+            echo("x")
+        }
+        opt == "help" or opt == "-h" {
+            echo("usage")
+        }
+        else {
+            echo("?")
+        }
+    }
+}
+
+// === control10__c10_27_case_double_amp_multi_match ===
+for w in ["apple", "banana", "cherry"] {
+    trust $ case \${nameof(w)} in a*) echo "A-word \${nameof(w)}" ;;& *an*) echo "has an: \${nameof(w)}" ;;& c*) echo "C-word \${nameof(w)}" ;; *) echo "fallback \${nameof(w)}" ;; esac $
+}
+
+// === control10__c10_28_brace_range_step_loop ===
+let i = ""
+trust $ for {nameof(i)} in \{1..10..3}; do echo -n "\${nameof(i)} "; done $
+echo("")
+trust $ for c in \{a..e}; do [[ \$c == c ]] && continue; echo -n "\$c"; done $
+echo("")
+trust $ for {nameof(i)} in \{5..1}; do (( {nameof(i)} % 2 == 0 )) || continue; echo "odd-skip \${nameof(i)}"; done $
+exit(status())
+
+// === control10__c10_29_indices_loop_continue ===
+let names = ["zero", "one", "", "three"]
+let i = ""
+trust $ for {nameof(i)} in "\$\{!{nameof(names)}[@]}"; do if [[ -z \$\{{nameof(names)}[{nameof(i)}]} ]]; then echo "hole at \${nameof(i)}"; continue; fi; echo "\${nameof(i)} -> \$\{{nameof(names)}[\${nameof(i)}]}"; done $
+trust $ unset '{nameof(names)}[1]' $
+trust $ for {nameof(i)} in "\$\{!{nameof(names)}[@]}"; do echo "left \${nameof(i)}"; done $
+exit(status())
+
+// === control10__c10_30_return_in_cmdsub_in_loop ===
+trust $ pick() \{ local x; for x in red green blue; do [[ \$x == "\$1" ]] && \{ echo "idx-\$x"; return 0; }; done; echo "none"; return 1; } $
+for c in ["green", "pink"] {
+    let r = trust $ pick "\${nameof(c)}" $
+    let rc = status()
+    echo("c={c} r={r} rc={rc}")
+}
+
+// === control10__c10_31_elif_arith_side_effect ===
+let n = 0
+trust $ \{ (( {nameof(n)}++ == 1 )); } $
+if status() == 0 {
+    echo("one")
+} else {
+    trust $ \{ (( {nameof(n)}++ == 1 )); } $
+    if status() == 0 {
+        echo("two")
+    } else {
+        trust $ \{ (( {nameof(n)}++ == 2 )); } $
+        if status() == 0 {
+            echo("three")
+        } else {
+            echo("other")
+        }
+    }
+}
+echo("n={n}")
+
+// === control10__c10_32_until_bang_read_heredoc ===
+let tries = 0
+while not (not (tries < 3)) {
+    tries = tries + 1
+    let reply = ""
+    trust $ read -r {nameof(reply)} <<<"attempt \${nameof(tries)}" $
+    echo(reply)
+}
+trust $ grep -q needle <<< "hay needle" $
+if status() != 0 {
+    echo("no")
+} else {
+    echo("found needle")
+}
+
+// === control2__k01_case_in_func_return ===
+import { ends_with } from "std/text"
+
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun classify(arg1: Text): Text {
+    if {
+        bash_glob_match(arg1, "[0-9]*") {
+            return "number"
+        }
+        ends_with(arg1, ".txt") {
+            return "text"
+        }
+        arg1 == "" {
+            return "empty"
+        }
+        else {
+            return "other"
+        }
+    }
+}
+for x in ["42", "notes.txt", "", "foo"] {
+    let r = classify(x)
+    echo("[{x}] -> {r}")
+}
+
+// === control2__k02_case_sets_global ===
+let result = "none"
+let count = 0
+for cmd in ["start", "stop", "status", "bogus"] {
+    if {
+        cmd == "start" {
+            result = "running"
+            count = count + 1
+        }
+        cmd == "stop" {
+            result = "stopped"
+            count = count + 1
+        }
+        cmd == "status" {
+            result = "state={result}"
+        }
+        else {
+            result = "unknown"
+        }
+    }
+    echo("cmd={cmd} result={result} count={count}")
+}
+echo("final: {result} {count}")
+
+// === control2__k03_nested_break_n ===
+let k = ""
+for i in [1, 2, 3] {
+    for j in ["a", "b", "c"] {
+        for k_2 in ["x", "y", "z"] {
+            if "{i}{j}{k_2}" == "2bz" {
+                echo("breaking 2 at {i}{j}{k_2}")
+                trust $ break 2 $
+            }
+            trust $ echo -n "\${nameof(i)}\${nameof(j)}\${nameof(k_2)} " $
+        }
+    }
+}
+echo("")
+echo("done")
+
+// === control2__k04_nested_continue_n ===
+let outer = 0
+for i in [1, 2, 3, 4] {
+    for j in [1, 2, 3] {
+        if j == i {
+            trust $ continue 2 $
+        }
+        echo("i={i} j={j}")
+    }
+    outer = outer + 1
+    echo("finished row {i}")
+}
+echo("outer={outer}")
+
+// === control2__k05_while_true_break ===
+let n = 0
+let total = 0
+while true {
+    n = n + 1
+    if n % 2 == 0 {
+        trust $ continue $
+    }
+    total = total + n
+    if total > 20 {
+        trust $ break $
+    }
+    echo("n={n} total={total}")
+}
+echo("stopped n={n} total={total}")
+
+// === control2__k06_until_complex ===
+let a = 0
+let b = 10
+while not ((a >= 5) or ((b <= 3) and ("{a}" != ""))) {
+    a = a + 1
+    b = b - 1
+    echo("a={a} b={b}")
+}
+echo("end a={a} b={b}")
+
+// === control2__k07_set_e_if_cond ===
+trust $ check() \{ false; echo "inside check after false"; } $
+trust $ check $
+if status() == 0 {
+    echo("check passed")
+} else {
+    echo("check failed")
+}
+if not (false) {
+    echo("or branch")
+}
+if false {
+    echo("never")
+}
+echo("still running")
+trust $ \{ ( false; echo "subshell continued" ) || echo "subshell failed"; } $
+echo("end")
+
+// === control2__k08_set_e_func_exit ===
+fun step(arg1: Int) {
+    echo("step {arg1}")
+    $ [ "\$1" -lt 3 ] $ failed(code) { exit(code) }
+    echo("step {arg1} ok")
+}
+step(1)
+step(2)
+step(3)
+echo("not reached")
+
+// === control2__k09_trap_exit ===
+trust $ cleanup() \{ echo "cleanup called with status \$?"; } $
+trust $ trap cleanup EXIT $
+let tmp = trust $ mktemp -d $
+echo("work in progress")
+trust $ [ -d "\${nameof(tmp)}" ] $
+if status() == 0 {
+    trust $ rmdir "\${nameof(tmp)}" $
+    echo("removed")
+}
+exit(3)
+
+// === control2__k11_getopts_set_args ===
+trust $ set -- -a -b val -c file1 file2 $
+let verbose = 0
+let all = 0
+let target = ""
+while true {
+    trust $ getopts "ab:cv" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in a) {nameof(all)}=1 ;; b) {nameof(target)}=\$OPTARG ;; c) echo "flag c" ;; v) {nameof(verbose)}=1 ;; *) echo "bad option" ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+echo("all={all} target={target} verbose={verbose}")
+trust $ echo "remaining: \$# -> \$*" $
+trust $ for f in "\$@"; do echo "arg: \$f"; done $
+exit(status())
+
+// === control2__k12_menu_case_loop ===
+let input = "add apple
+add pear
+list
+remove apple
+list
+quit
+add ignored"
+let items = [Text]
+trust $ while read -r cmd arg; do case "\$cmd" in add) {nameof(items)}+=("\$arg"); echo "added \$arg" ;; remove) new=(); for it in "\$\{{nameof(items)}[@]}"; do [[ "\$it" != "\$arg" ]] && new+=("\$it"); done; {nameof(items)}=("\$\{new[@]}"); echo "removed \$arg" ;; list) echo "items: \$\{{nameof(items)}[*]}" ;; quit) break ;; *) echo "unknown \$cmd" ;; esac; done <<< "\${nameof(input)}" $
+echo("count={len(items)}")
+
+// === control2__k13_mixed_condition_chain ===
+trust $ ok() \{ return 1; } $
+let x = "hello"
+let y = 5
+trust $ ok && [[ -n \${nameof(x)} ]] || (( {nameof(y)} > 2 )) $
+if status() == 0 {
+    echo("branch A")
+} else {
+    echo("branch B")
+}
+trust $ ok || [[ -z \${nameof(x)} ]] || (( {nameof(y)} > 10 )) $
+if status() == 0 {
+    echo("branch C")
+} else {
+    echo("branch D")
+}
+trust $ \{ (( {nameof(y)} > 3 )) && [[ \${nameof(x)} == h* ]] && ! ok; } $
+if status() == 0 {
+    echo("branch E")
+}
+
+// === control2__k14_if_grep_redirect ===
+let tmp = trust $ mktemp -d $
+trust cd(tmp)
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > words.txt $
+trust $ grep -q beta words.txt 2>/dev/null $
+if status() == 0 {
+    echo("found beta")
+}
+trust $ grep -q delta words.txt 2>/dev/null $
+if status() == 0 {
+    echo("found delta")
+} else {
+    echo("no delta")
+}
+trust $ grep -q alpha missing.txt 2>/dev/null $
+if status() == 0 {
+    echo("impossible")
+} else {
+    echo("missing file handled")
+}
+trust $ grep -c gamma words.txt >/dev/null $
+if status() != 0 {
+    echo("bad")
+} else {
+    echo("count ok")
+}
+
+// === control2__k15_nested_first_assign ===
+let flag = "yes"
+let inner = ""
+let later = ""
+let deep = ""
+if flag == "yes" {
+    for i in [1, 2] {
+        if i == 2 {
+            inner = "from-loop-{i}"
+        }
+    }
+    while true {
+        trust $ [ -z "\$\{{nameof(later)}:-}" ] $
+        if status() != 0 { break }
+        later = "set"
+        deep = "1"
+    }
+}
+trust $ echo "inner=\$\{{nameof(inner)}:-unset}" $
+trust $ echo "later=\$\{{nameof(later)}:-unset} deep=\$\{{nameof(deep)}:-unset}" $
+exit(status())
+
+// === control2__k16_exit_nested_func ===
+let item = ""
+trust $ validate() \{ for {nameof(item)} in "\$@"; do if [[ \${nameof(item)} == bad* ]]; then echo "invalid item: \${nameof(item)}"; exit 4; fi; echo "ok: \${nameof(item)}"; done; } $
+trust $ validate good1 good2 $
+echo("validated first set")
+trust $ validate good3 bad1 good4 $
+echo("never printed")
+
+// === control2__k17_return_in_loop_func ===
+let v = ""
+trust $ find_first() \{ local want=\$1; shift; local i=0; for {nameof(v)} in "\$@"; do i=\$((i + 1)); case \${nameof(v)} in \$want) echo "\$i"; return 0 ;; esac; done; return 1; } $
+trust $ pos=\$(find_first c a b c d) && echo "pos=\$pos" $
+trust $ find_first z a b $
+if status() == 0 {
+    echo("found")
+} else {
+    echo("rc={status()} not found")
+}
+let found = ""
+trust $ {nameof(found)}=\$(find_first b x y b) || true $
+echo("found={found}")
+
+// === control2__k18_while_arith_cond ===
+let i = 10
+while i > 0 {
+    i = i - 3
+    if i < 4 and i != 0 {
+        echo("small i={i}")
+    } else {
+        echo("i={i}")
+    }
+}
+echo("exit loop at {i}")
+
+// === control2__k19_pipe_in_if_negated ===
+trust $ echo "abc123" | grep -q '[0-9]' $
+if status() == 0 {
+    echo("has digit")
+}
+trust $ ! printf 'x\\n' | grep -q y $
+if status() == 0 {
+    echo("no y")
+}
+trust $ printf '%s\\n' a b c | grep -c . >/dev/null && [[ \$? -eq 0 ]] $
+if status() == 0 {
+    echo("count pipeline ok")
+}
+trust $ ! [[ "abc" == a* ]] || (( 3 > 2 )) $
+if status() == 0 {
+    echo("mixed negation true")
+}
+
+// === control2__k20_break_in_case_in_loop ===
+import { starts_with } from "std/text"
+
+for w in ["one", "two", "stop", "three", "four"] {
+    if {
+        w == "stop" {
+            echo("stopping at {w}")
+            trust $ break $
+        }
+        starts_with(w, "t") {
+            echo("t-word {w}")
+            trust $ continue $
+        }
+    }
+    echo("after case: {w}")
+}
+echo("done loop")
+
+// === control2__k21_trap_exit_status ===
+trust $ trap 'echo "bye rc=\$?"' EXIT $
+fun f(): Null? {
+    echo("in f")
+    fail 7
+}
+trust f()
+if status() != 0 {
+    echo("f returned {status()}")
+}
+trust $ false $
+echo("after false")
+
+// === control2__k22_until_read_counter ===
+let count = 0
+let stop = ""
+while not ((count >= 3) or (stop == "yes")) {
+    count = count + 1
+    stop = count == 2 then "yes" else "no"
+    echo("count={count} stop={stop}")
+}
+echo("final count={count} stop={stop}")
+
+// === control2_min__m01_case_func_capture ===
+fun f(arg1: Text): Text {
+    return "x"
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m02_if_func_capture ===
+fun f(arg1: Text): Text {
+    if arg1 == "a" {
+        return "x"
+    }
+    return ""
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m03_case_func_plain ===
+fun f(arg1: Text) {
+    if {
+        arg1 == "a" {
+            echo("x")
+        }
+    }
+}
+f("a")
+
+// === control2_min__m04_trap_exit_only ===
+trust $ trap 'echo bye' EXIT $
+echo("hi")
+
+// === control2_min__m06_trap_exit_exit_code ===
+trust $ trap 'echo bye' EXIT $
+exit(3)
+
+// === control2_min__m07_trap_exit_func ===
+trust $ cleanup() \{ echo bye; } $
+trust $ trap cleanup EXIT $
+echo("hi")
+
+// === control2_min__m08_case_func_nested_capture ===
+fun f(arg1: Text): Text {
+    if {
+        arg1 == "a" {
+            return "x"
+        }
+    }
+    return ""
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m09_case_oneliner_word ===
+fun f(arg1: Text): Text {
+    if {
+        arg1 == "a" {
+            return "x"
+        }
+    }
+    return ""
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m10_case_multiline_star ===
+fun f(arg1: Text): Text {
+    return "x"
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m11_case_oneliner_quoted ===
+fun f(arg1: Text): Text {
+    if {
+        arg1 == "a" {
+            return "x"
+        }
+    }
+    return ""
+}
+let r = f("a")
+echo("[{r}]")
+
+// === control2_min__m12_func_in_capture_bare_echo ===
+trust $ f() \{ echo x; } $
+let r = trust $ f a $
+echo("[{r}]")
+
+// === control2_min__m13_case_star_second ===
+fun f(arg1: Text): Text {
+    if {
+        arg1 == "a" {
+            return "x"
+        }
+        else {
+            return "y"
+        }
+    }
+}
+let r = f("b")
+echo("[{r}]")
+
+// === control3__a01_if_mixed_tests ===
+let x = 5
+let s = "abc"
+trust $ [ "\${nameof(x)}" -gt 3 ] && [[ \${nameof(s)} == a* ]] $
+if status() == 0 {
+    echo("one")
+} else {
+    if s == "" {
+        echo("two")
+    } else {
+        if ("{x}" == "5") or (s == "zzz") {
+            echo("three")
+        } else {
+            echo("four")
+        }
+    }
+}
+if x == 1 {
+    echo("no")
+} else {
+    trust $ ls /nonexistent_dir_xyz 2>/dev/null $
+    if status() == 0 {
+        echo("no2")
+    } else {
+        echo("else-cmd")
+    }
+}
+
+// === control3__a02_andor_status ===
+if not (false) {
+    echo("a")
+}
+echo(true then "b" else "c")
+echo(false then "d" else "e")
+trust $ true || echo "f" && echo "g" $
+trust $ false || false && echo "h" $
+echo("status={status()}")
+if not (not (true)) {
+    echo("i")
+}
+
+// === control3__a03_case_fallthrough_mixed ===
+for v in ["apple", "banana", "cherry", "7", "zz"] {
+    trust $ case \${nameof(v)} in apple) echo "A" ;& banana) echo "B" ;; cherry|[0-9]) echo "C-or-digit" ;& z*) echo "Z-fall" ;; *) echo "default \${nameof(v)}" ;; esac $
+}
+
+// === control3__a04_case_testall ===
+let v = "hello"
+trust $ case \${nameof(v)} in h*) echo "h-match" ;;& *l*) echo "has-l" ;;& hello) echo "exact" ;;& x*) echo "never" ;; *) echo "star" ;; esac $
+if {
+    "a b" == "a b" {
+        echo("quoted ok")
+    }
+}
+
+// === control3__a05_break_continue_n ===
+let i = 0
+for i_item in [1, 2, 3] {
+    i = i_item
+    for j in ["a", "b", "c"] {
+        if j == "b" {
+            trust $ continue 2 $
+        }
+        echo("{i}{j}")
+    }
+    echo("not-reached {i}")
+}
+for i_2 in [1, 2, 3] {
+    while true {
+        echo("w{i_2}")
+        trust $ break 2 $
+    }
+    echo("after-while {i_2}")
+}
+echo("end")
+
+// === control3__a06_until_complex ===
+let n = 0
+let m = 10
+while not ((n >= 3) or (m < 0)) {
+    n = n + 1
+    m = m - 4
+    echo("n={n} m={m}")
+}
+while not (not (n < 5)) {
+    n = n + 1
+}
+echo("final {n}")
+
+// === control3__a07_while_complex_cond ===
+let i = 0
+let limit = 4
+let flag = "yes"
+while true {
+    trust $ [ \${nameof(i)} -lt \${nameof(limit)} ] && \{ [ "\${nameof(flag)}" = yes ] || false; } $
+    if status() != 0 { break }
+    i = i + 1
+    if i == 3 {
+        flag = "no"
+    }
+    echo("iter {i} flag={flag}")
+}
+echo("done {i}")
+
+// === control3__a08_set_e_and_or ===
+if not (false) {
+    echo("recovered")
+}
+if false {
+    echo("skipped")
+}
+echo("still alive")
+if false {
+    echo("x")
+}
+echo("after if")
+$ false $ failed(code) { exit(code) }
+echo("never")
+
+// === control3__a09_set_e_subshell_pipe ===
+trust $ \{ ( false; echo "in subshell not reached" ) || echo "subshell failed caught"; } $
+trust $ x=\$(false) || echo "cmdsub caught" $
+echo("ok after")
+fun f(): Null? {
+    fail 3
+}
+trust f()
+if status() != 0 {
+    echo("f returned {status()}")
+}
+echo("done")
+
+// === control3__a10_pipefail ===
+trust $ set -o pipefail $
+trust $ false | true $
+echo("rc1={status()}")
+trust $ echo hi | cat | grep -q hi $
+echo("rc2={status()}")
+trust $ set +o pipefail $
+trust $ false | true $
+echo("rc3={status()}")
+
+// === control3__a11_set_u_defaults ===
+trust $ set -u $
+trust $ : "\$\{UNSET_A:=fallback}" $
+trust $ echo "\$UNSET_A" $
+let v = ""
+trust $ {nameof(v)}=\$\{MAYBE-none} $
+echo(v)
+trust $ echo "\$\{#UNSET_A}" $
+trust $ set +u $
+trust $ echo "[\$UNSET_B]" $
+exit(status())
+
+// === control3__a12_negation_pipeline ===
+trust $ ! grep -q zzz <<< "abc" $
+echo("neg1={status()}")
+trust $ ! [ 1 -eq 2 ] $
+echo("neg2={status()}")
+trust $ [[ "abc" =~ ^a ]] $
+if status() != 0 {
+    echo("bad")
+} else {
+    echo("good")
+}
+trust $ ! echo x | grep -q y && echo "neg-pipe-ok" $
+trust $ ! false $
+echo("neg3={status()}")
+
+// === control3__a13_subshell_vars ===
+let x = 1
+trust $ ( {nameof(x)}=2; y=9; echo "in \${nameof(x)} \$y" ) $
+trust $ echo "out \${nameof(x)} \$\{y:-unset}" $
+trust $ ( cd /; cnt=0; for i in 1 2 3; do cnt=\$((cnt+i)); done; echo "sub cnt=\$cnt" ) $
+trust $ echo "cnt=\$\{cnt:-none}" $
+exit(status())
+
+// === control3__a14_group_redirect ===
+trust $ \{ echo one; echo two; } > out.txt $
+trust $ \{ echo three; echo four; } >> out.txt $
+trust $ \{ read a; read b; echo "got \$a \$b"; } < out.txt $
+trust $ cat out.txt $
+trust $ \{ echo err1 >&2; echo out1; } 2>/dev/null $
+trust $ \{ echo "x"; echo "y" >&2; } 2>&1 | sort $
+exit(status())
+
+// === control3__a15_exit_in_loop ===
+for i in [1, 2, 3, 4] {
+    if i == 3 {
+        echo("exiting at {i}")
+        exit(7)
+    }
+    echo("i={i}")
+}
+echo("unreachable")
+
+// === control3__a16_exit_in_func ===
+fun check(v: Text) {
+    if v == "bad" {
+        trust $ echo "bad value" >&2 $
+        exit(4)
+    }
+    echo("ok {v}")
+}
+check("good")
+check("bad")
+echo("not reached")
+
+// === control3__a17_exit_status_compound ===
+trust $ \{ true; false; } $
+echo("grp={status()}")
+trust $ ( true; false ) $
+echo("sub={status()}")
+trust $ \{ false; } $
+if status() == 0 {
+    echo("y")
+} else {
+    echo("ifgrp={status()}")
+}
+while false {
+    trust $ : $
+}
+echo("while={0}")
+trust $ for i in ; do :; done $
+echo("for-empty={0}")
+if {
+    "x" == "y" {
+    }
+}
+echo("case-nomatch={0}")
+trust $ [[ -n "" ]] $
+echo("dbl={status()}")
+
+// === control3__a18_func_loop_return ===
+let item = ""
+trust $ find_first() \{ local target=\$1; shift; for {nameof(item)} in "\$@"; do if [[ \${nameof(item)} == "\$target"* ]]; then echo "\${nameof(item)}"; return 0; fi; done; return 1; } $
+trust $ find_first ban apple banana cherry $
+echo("rc={status()}")
+trust $ find_first zz apple banana $
+echo("rc={status()}")
+
+// === control3__a19_nested_until_break ===
+let i = 0
+while not (i >= 5) {
+    i = i + 1
+    let j = 0
+    while true {
+        j = j + 1
+        if j > i {
+            trust $ break $
+        }
+        if j % 2 == 0 {
+            trust $ continue $
+        }
+        trust $ printf '%d.%d ' \${nameof(i)} \${nameof(j)} $
+    }
+    if i == 4 {
+        trust $ break $
+    }
+}
+echo("")
+echo("i={i}")
+
+// === control3__a20_and_or_assign_cmdsub ===
+trust $ count=\$(echo abc | wc -c) && echo "count=\$count" $
+let val = ""
+trust $ {nameof(val)}=\$(false) || {nameof(val)}=default $
+echo("val={val}")
+let HOME_NOPE = ""
+if not (HOME_NOPE != "") {
+    HOME_NOPE = "filled"
+}
+echo(HOME_NOPE)
+trust $ test -d /nonexistent_zz && echo yes || echo no $
+exit(status())
+
+// === control3__a21_case_in_while_read ===
+trust $ cat > cmds.txt <<<'start
+stop
+status extra
+bogus' $
+trust $ while read -r cmd arg; do case "\$cmd" in start|stop) echo "action \$cmd" ;; status) echo "status with \$\{arg:-none}"; continue ;; *) echo "unknown \$cmd"; break ;; esac; echo "post \$cmd"; done < cmds.txt $
+echo("lines done")
+
+// === control3__a22_if_set_e_pipeline_neg ===
+trust $ grep -q nothing <<< "abc" $
+if status() != 0 {
+    echo("no match")
+}
+$ ! false $ failed(code) { exit(code) }
+echo("after negated")
+let x = 0
+trust $ \{ (( {nameof(x)}++ )) || echo "arith zero"; } $
+echo("x={x}")
+if not ((true) and (false)) {
+    echo("chain ok")
+}
+echo("end")
+
+// === control3__a23_exit_trap_status ===
+fun f(): Null? {
+    trust $ ( exit 5 ) $
+    fail status()
+}
+trust f()
+echo("f={status()}")
+fun g(): Null? {
+    if not (false) {
+        fail 2
+    }
+}
+trust g()
+echo("g={status()}")
+trust $ h() \{ [ 1 -eq 2 ] && return 0; } $
+trust $ h $
+echo("h={status()}")
+exit(3 + 4)
+
+// === control3__a24_func_set_e_exit_in_if ===
+fun risky(arg1: Text): Null? {
+    if arg1 == "yes" {
+        fail 1
+    }
+    echo("fine")
+}
+risky("no") failed(code) { exit(code) }
+trust risky("yes")
+if status() != 0 {
+    echo("caught yes")
+}
+risky("yes") failed(code) { exit(code) }
+echo("not reached")
+
+// === control3_min__m02_andor_status ===
+trust $ false || false && echo h $
+echo("status={status()}")
+
+// === control3_min__m03_andor_status_b ===
+trust $ false && echo h $
+echo("status={status()}")
+
+// === control3_min__m04_case_fallthrough_var ===
+let v = "apple"
+trust $ case \${nameof(v)} in apple) echo "A" ;& banana) echo "B" ;; esac $
+exit(status())
+
+// === control3_min__m05_case_fallthrough_lit ===
+trust $ case apple in apple) echo "A" ;& banana) echo "B" ;; esac $
+exit(status())
+
+// === control3_min__m06_case_fallthrough_var_loop ===
+for v in ["apple"] {
+    trust $ case \${nameof(v)} in apple) echo "A" ;& banana) echo "B" ;; esac $
+}
+
+// === control3_min__m07_case_var_nomatch_star ===
+let v = "apple"
+if {
+    v == "banana" {
+        echo("B")
+    }
+    else {
+        echo("default {v}")
+    }
+}
+
+// === control3_min__m10_if_false_status_only ===
+if false {
+    echo("h")
+}
+echo("s={0}")
+
+// === control3_min__m11_if_true_status ===
+if true {
+    echo("h")
+}
+echo("s={0}")
+
+// === control4__d01_status_after_case ===
+let v = "x"
+trust $ case \${nameof(v)} in x) false ;; *) true ;; esac $
+echo("case1={status()}")
+if {
+    v == "y" {
+        echo("no")
+    }
+}
+echo("case2={0}")
+trust $ case \${nameof(v)} in x) (exit 9) ;; esac $
+echo("case3={status()}")
+
+// === control4__d02_status_after_for ===
+let i = ""
+trust $ for {nameof(i)} in 1 2; do [ "\${nameof(i)}" -eq 2 ] && false; done $
+echo("for1={status()}")
+trust $ for {nameof(i)} in 1 2; do :; test "\${nameof(i)}" = 3; done $
+echo("for2={status()}")
+trust $ for {nameof(i)} in a b; do false; done $
+echo("for3={status()}")
+
+// === control4__d03_status_after_func_tail ===
+trust $ f1() \{ echo hi; [ 1 -eq 2 ]; } $
+trust $ f1 >/dev/null $
+echo("f1={status()}")
+fun f2(): Null? {
+    if "x" != "" {
+        fail 5
+    }
+    echo("never")
+}
+trust f2()
+echo("f2={status()}")
+fun f3(): Null? {
+    for i in [1, 2] {
+        if i == 2 {
+            fail 6
+        }
+    }
+    return null
+}
+trust f3()
+echo("f3={status()}")
+trust $ f4() \{ :; } $
+trust $ f4 $
+echo("f4={status()}")
+
+// === control4__d04_status_after_group_neg ===
+trust $ ! \{ true; } $
+echo("n1={status()}")
+trust $ ! \{ false; } $
+echo("n2={status()}")
+trust $ \{ false; true; } || echo "grp-or" $
+trust $ ! ( exit 3 ) $
+echo("n3={status()}")
+trust $ \{ ! false; } $
+echo("n4={status()}")
+
+// === control4__d05_local_cmdsub_status ===
+fun f() {
+    let x = trust $ false $
+    echo("rc={0} x=[{x}]")
+    let y = ""
+    y = trust $ printf 'abc\\n'; exit 4 $
+    echo("rc2={status()} y=[{y}]")
+}
+f()
+
+// === control4__d06_assign_cmdsub_status ===
+let x = trust $ echo hi; exit 2 $
+echo("a={status()} [{x}]")
+let y = ""
+trust $ {nameof(y)}=`ls /nonexistent_qq 2>/dev/null` $
+echo("b={status()} [{y}]")
+let z = trust $ true $
+let w = trust $ false $
+echo("c={status()} [{z}][{w}]")
+let q = trust $ exit 3 $
+echo("d={0}")
+
+// === control4__d07_set_e_func_in_if_chain ===
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 1 $
+if status() == 0 {
+    echo("yes1")
+} else {
+    echo("no1")
+}
+trust $ check 3 $
+if status() == 0 {
+    echo("yes3")
+}
+trust $ check 5 && echo "and-ok" $
+trust $ check 0 || echo "or-caught" $
+echo("tail")
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4__d08_set_e_subshell_or ===
+let r = $ \{ echo a; false; echo b; } ; echo c $ failed(code) { exit(code) }
+echo("r=[{r}]")
+$ set -e; \{ ( set -e; false; echo "inner-unreached" ) || echo "sub-or"; }; set +e $ failed(code) { exit(code) }
+trust $ \{ ( false; echo "not reached in subshell" ) || echo "group-or \$?"; } $
+echo("end")
+
+// === control4__d09_exit_nested_subshell_func ===
+trust $ inner() \{ exit 12; } $
+trust $ middle() \{ ( inner ); echo "middle after subshell rc=\$?"; return 3; } $
+trust $ outer() \{ middle; echo "outer rc=\$?"; } $
+trust $ outer $
+echo("main rc={status()}")
+let out = trust $ inner; echo "still here" $
+echo("out=[{out}]")
+exit(1)
+
+// === control4__d10_while_read_break_after ===
+trust $ printf '%s\\n' alpha beta STOP gamma delta > words.txt $
+let count = 0
+trust $ while IFS= read -r w; do {nameof(count)}=\$(({nameof(count)}+1)); if [ "\$w" = STOP ]; then break; fi; echo "word:\$w"; done < words.txt $
+trust $ echo "count=\${nameof(count)} last=\$w" $
+trust $ while read -r w; do [ "\$w" = beta ] && break; done < words.txt $
+trust $ echo "after second: \$w" $
+exit(status())
+
+// === control4__d11_dbl_bracket_paren_neg ===
+let a = 3
+let b = ""
+let s = "foo.txt"
+trust $ [[ ( \${nameof(a)} -gt 2 && -z \${nameof(b)} ) || ! ( \${nameof(s)} == *.md ) ]] $
+if status() == 0 {
+    echo("one")
+}
+trust $ [[ ! -n \${nameof(b)} && ( \${nameof(s)} == *.txt || \${nameof(a)} -eq 9 ) ]] $
+if status() == 0 {
+    echo("two")
+}
+if (not (b == "")) and (a < 10) {
+    echo("three")
+}
+trust $ [[ \${nameof(s)} == f* && ( \${nameof(a)} -eq 1 || \${nameof(a)} -eq 3 ) ]] $
+echo("four={status()}")
+trust $ [[ -n \${nameof(b)} || ! ( -e \${nameof(s)} ) ]] $
+echo("five={status()}")
+
+// === control4__d12_case_in_loop_in_func_output ===
+trust $ classify() \{ local item; for item in "\$@"; do case "\$item" in [0-9]*) printf 'num:%s\\n' "\$item" ;; *.txt|*.md) printf 'doc:%s\\n' "\$item"; continue ;; -*) printf 'opt:%s\\n' "\$\{item#-}" ;; *) printf 'other:%s\\n' "\$item"; break ;; esac; printf 'seen\\n'; done; printf 'end\\n'; } $
+let res = trust $ classify 1x a.txt -v zed 9 b $
+echo(res)
+let lines_var = trust $ classify -q $
+echo("[{lines_var}]")
+
+// === control4__d13_loop_var_defined_in_body ===
+let found = ""
+let last = ""
+for f in ["one", "two", "three"] {
+    if f == "two" {
+        found = f
+    }
+    last = f
+}
+trust $ echo "found=\$\{{nameof(found)}:-none} last=\${nameof(last)}" $
+let n = 0
+let tag = ""
+while n < 3 {
+    n = n + 1
+    tag = "t{n}"
+}
+echo("tag={tag} n={n}")
+for x in ["a"] {
+    trust $ unset_me=1 $
+}
+trust $ unset unset_me $
+trust $ echo "u=\$\{unset_me-gone}" $
+exit(status())
+
+// === control4__d14_deep_nest_break_continue ===
+let c = 0
+for a in [1, 2, 3] {
+    for b in ["x", "y", "z"] {
+        if {
+            b == "y" {
+                for c_2 in [1, 2, 3] {
+                    if "{c_2}" == "2" {
+                        trust $ continue $
+                    }
+                    if "{a}{c_2}" == "33" {
+                        trust $ break 3 $
+                    }
+                    if "{a}" == "2" {
+                        trust $ continue 3 $
+                    }
+                    echo("{a}{b}{c_2}")
+                }
+            }
+            b == "z" {
+                if "{a}" == "1" {
+                    trust $ break $
+                }
+                echo("z{a}")
+            }
+            else {
+                echo("x{a}")
+                trust $ continue $
+            }
+        }
+        echo("post-case {a}{b}")
+    }
+    echo("post-b {a}")
+}
+echo("done")
+
+// === control4__d15_until_status_loop ===
+let i = 0
+trust $ until false; do {nameof(i)}=\$(({nameof(i)}+1)); [ \${nameof(i)} -lt 3 ] && continue; break; done $
+echo("until={status()} i={i}")
+while not (i == 0) {
+    i = i - 1
+}
+echo("u2={0}")
+trust $ while [ \${nameof(i)} -lt 2 ]; do {nameof(i)}=\$(({nameof(i)}+1)); false; done $
+echo("w={status()}")
+
+// === control4__d16_func_return_through_cmdsub_if ===
+trust $ get() \{ case "\$1" in ok) echo "value"; return 0 ;; warn) echo "partial"; return 2 ;; *) return 1 ;; esac; } $
+let v = ""
+trust $ {nameof(v)}=\$(get ok) $
+if status() == 0 {
+    echo("ok:{v}")
+}
+trust $ {nameof(v)}=\$(get warn) $
+if status() == 0 {
+    echo("bad")
+} else {
+    echo("warn-branch rc={status()} v={v}")
+}
+trust $ {nameof(v)}=\$(get none) || echo "none-branch" $
+trust $ get warn $
+echo("direct={status()}")
+
+// === control4__d17_status_after_redirect_fail ===
+trust $ echo hi > /nonexistent_dir_zz/out.txt 2>/dev/null $
+echo("r1={status()}")
+trust $ \{ echo a; } > /nonexistent_dir_zz/x 2>/dev/null || echo "r2 caught" $
+trust $ cat < /nonexistent_dir_zz/in 2>/dev/null $
+echo("r3={status()}")
+
+// === control4__d18_set_e_func_and_chain ===
+trust $ step() \{ echo "step \$1"; [ "\$1" != fail ]; } $
+trust $ step one && step two $
+echo("a")
+trust $ step fail && echo "not printed" $
+echo("b")
+
+// === control4__d19_exit_in_cmdsub_in_loop ===
+for i in [1, 2, 3] {
+    let v = trust $ if [ \${nameof(i)} -eq 2 ]; then exit 5; fi; echo "v\${nameof(i)}" $
+    echo("i={i} st={status()} v={v}")
+}
+echo("end")
+
+// === control4__d20_case_return_inside_while_read ===
+let name = ""
+trust $ parse() \{ while IFS=: read -r key val; do case \$key in name) {nameof(name)}=\$val ;; stop) return 7 ;; skip) continue ;; *) echo "unk:\$key" ;; esac; echo "got \$key"; done; return 0; } $
+trust $ printf '%s\\n' name:bob skip:x foo:1 stop:now name:never > conf.txt $
+trust $ parse < conf.txt $
+echo("rc={status()} name={name}")
+
+// === control4__d21_bracket_chain_assign ===
+let n = 5
+let res = ""
+if n > 3 {
+    res = "big"
+} else {
+    res = "small"
+}
+echo("res={res}")
+let res2 = ""
+if n > 9 {
+    res2 = "big"
+} else {
+    res2 = "small"
+}
+echo("res2={res2}")
+let flag = ""
+trust $ [ -d /nonexistent_qq ] || [ \${nameof(n)} -eq 5 ] && {nameof(flag)}=1 $
+trust $ echo "flag=\$\{{nameof(flag)}:-0}" $
+exit(status())
+
+// === control4__d22_while_cond_side_effect ===
+let q = ["a", "b", "c"]
+while len(q) > 0 {
+    let item = ""
+    trust $ {nameof(item)}=\$\{{nameof(q)}[0]} $
+    trust $ {nameof(q)}=("\$\{{nameof(q)}[@]:1}") $
+    echo("item={item} left={len(q)}")
+    if item == "b" {
+        q += ["d"]
+    }
+}
+echo("final={len(q)}")
+
+// === control4__d23_func_status_in_for_and_or ===
+trust $ pass() \{ return 0; } $
+trust $ fail() \{ return 1; } $
+for t in ["pass", "fail", "pass"] {
+    trust $ \${nameof(t)} && echo "\${nameof(t)} yes" || echo "\${nameof(t)} no" $
+}
+trust $ fail $
+let r = status()
+trust $ pass && fail || echo "rc=\$? r=\${nameof(r)}" $
+exit(status())
+
+// === control4__d24_nested_if_case_status ===
+let x = 3
+if x > 1 {
+    if {
+        "{x}" == "3" {
+            if false {
+                echo("a")
+            }
+        }
+        else {
+            echo("b")
+        }
+    }
+    echo("inner={0}")
+} else {
+    echo("else")
+}
+echo("outer={0}")
+
+// === control4_min2__v01_and_paren_end ===
+let a = 3
+trust $ [[ \${nameof(a)} -gt 2 && ( \${nameof(a)} -eq 3 ) ]] $
+echo("x={status()}")
+
+// === control4_min2__v02_paren_first ===
+let a = 3
+trust $ [[ ( \${nameof(a)} -eq 3 ) && \${nameof(a)} -gt 2 ]] $
+echo("x={status()}")
+
+// === control4_min2__v03_and_paren_str ===
+let s = "a"
+trust $ [[ \${nameof(s)} == a && ( \${nameof(s)} == b || \${nameof(s)} == a ) ]] $
+echo("x={status()}")
+
+// === control4_min2__v04_or_paren_str ===
+let s = "a"
+trust $ [[ \${nameof(s)} == b || ( \${nameof(s)} == a ) ]] $
+echo("x={status()}")
+
+// === control4_min2__v05_and_paren_neg ===
+let s = "a"
+trust $ [[ \${nameof(s)} == a && ! ( \${nameof(s)} == b ) ]] $
+echo("x={status()}")
+
+// === control4_min2__v06_read_loopvar ===
+import { trim } from "std/text"
+
+trust $ printf 'a\\nb\\nc\\n' > words.txt $
+for raw_w in trust lines("words.txt") {
+    let w = trim(raw_w)
+    trust $ : $
+}
+trust $ echo "last=\$w" $
+exit(status())
+
+// === control4_min2__v07_read_loopvar_break ===
+trust $ printf 'a\\nb\\nc\\n' > words.txt $
+trust $ while read -r w; do [ "\$w" = b ] && break; done < words.txt $
+trust $ echo "last=\$w" $
+exit(status())
+
+// === control4_min2__v08_while_read_pipe_var ===
+trust $ printf 'a\\nb\\nc\\n' | while read -r w; do :; done $
+trust $ echo "last=\$\{w:-none}" $
+exit(status())
+
+// === control4_min2__v09_set_e_f_if_then ===
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 1 $
+if status() == 0 {
+    echo("yes1")
+}
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4_min2__v10_set_e_f_or ===
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 0 || echo "or" $
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4_min2__v11_set_e_f_and_then ===
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 5 && echo "and-ok" $
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4_min2__v12_set_e_f_prior_call ===
+fun check(arg1: Int) {
+    $ [ "\$1" -gt 2 ] $ failed(code) { exit(code) }
+    echo("check {arg1} passed")
+}
+check(5)
+check(0)
+echo("unreached")
+
+// === control4_min3__w01_if_dbl_paren_or ===
+let s = "a"
+if (s == "b") or (s == "a") {
+    echo("y")
+}
+
+// === control4_min3__w02_dbl_neg_and_paren_conv ===
+let s = "a"
+trust $ [[ ! -n \${nameof(s)} && ( \${nameof(s)} == x ) ]] $
+echo("x={status()}")
+
+// === control4_min3__w03_export_cmdsub ===
+trust $ export X=\$(false) $
+echo("rc={0}")
+
+// === control4_min3__w04_readonly_cmdsub ===
+trust $ readonly R=\$(false) $
+echo("rc={0}")
+
+// === control4_min3__w05_neg_group_true ===
+trust $ ! \{ true; } $
+echo("rc={status()}")
+
+// === control4_min3__w06_set_e_fn_prior_if ===
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 1 $
+if status() == 0 {
+    echo("yes")
+}
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4_min3__w07_set_e_fn_prior_or_noecho ===
+trust $ check() \{ [ "\$1" -gt 2 ]; } $
+trust $ check 0 || echo "or" $
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")
+
+// === control4_min3__w08_read_break_var ===
+trust $ printf 'a\\nb\\nc\\n' > words.txt $
+trust $ while read -r w; do if [ "\$w" = b ]; then break; fi; done < words.txt $
+trust $ echo "last=\$w" $
+exit(status())
+
+// === control4_min3__w09_local_cmdsub_ok ===
+fun f() {
+    let x = ""
+    x = trust $ false $
+    echo("rc={status()}")
+}
+f()
+
+// === control4_min__m02_local_cmdsub ===
+fun f() {
+    let x = trust $ false $
+    echo("rc={0}")
+}
+f()
+
+// === control4_min__m04_set_e_func_nonlast ===
+fun f() {
+    $ [ 0 -gt 2 ] $ failed(code) { exit(code) }
+    echo("inside")
+}
+f()
+echo("unreached")
+
+// === control4_min__m06_neg_dbl_paren ===
+let s = "a"
+let a = 3
+let b = ""
+if (not (b != "")) and ((s == "x") or (a == 9)) {
+    echo("two")
+}
+
+// === control4_min__m07_dbl_paren_or ===
+let a = 3
+trust $ [[ ( \${nameof(a)} -gt 2 ) || \${nameof(a)} -eq 9 ]] $
+echo("x={status()}")
+
+// === control4_min__m09_dbl_neg_paren ===
+let a = 3
+trust $ [[ ! ( \${nameof(a)} -eq 3 ) ]] $
+echo("x={status()}")
+
+// === control4_min__m10_dbl_bang_var ===
+let b = ""
+trust $ [[ ! -n \${nameof(b)} ]] $
+echo("x={status()}")
+
+// === control5__c5_01_if_first_assign ===
+let mode = ""
+trust $ {nameof(mode)}=\$1 $
+let speed = ""
+let label = ""
+if mode == "fast" {
+    speed = "10"
+    label = "quick"
+} else {
+    if mode == "slow" {
+        speed = "2"
+    }
+}
+trust $ echo "speed=\$\{{nameof(speed)}:-unset} label=\$\{{nameof(label)}:-none}" $
+exit(status())
+
+// === control5__c5_02_case_first_assign ===
+for kind in ["red", "green", "blue"] {
+    if {
+        kind == "red" {
+            trust $ hex=ff0000 $
+        }
+        kind == "green" {
+            trust $ hex=00ff00 $
+        }
+    }
+    trust $ echo "\${nameof(kind)} -> \$\{hex-missing}" $
+}
+
+// === control5__c5_03_loop_assign_after ===
+let last = ""
+let count = ""
+trust $ for it in "\$@"; do {nameof(last)}=\$it; {nameof(count)}=\$(( \$\{{nameof(count)}:-0} + 1 )); done $
+trust $ echo "count=\$\{{nameof(count)}:-0} last=\$\{{nameof(last)}:-none}" $
+exit(status())
+
+// === control5__c5_04_nested3_break_continue ===
+let out = ""
+let k = 0
+for i in [1, 2, 3] {
+    for j in [1, 2, 3] {
+        for k_2 in [1, 2, 3] {
+            if k_2 == 2 {
+                trust $ continue 2 $
+            }
+            if j == 3 {
+                trust $ break 2 $
+            }
+            out = "{out}{i}{j}{k_2} "
+        }
+        out = "{out}| "
+    }
+    out = "{out}# "
+}
+echo(out)
+
+// === control5__c5_05_case_many_patterns_fallthrough ===
+fun classify(arg1: Text) {
+    trust $ case "\$1" in a|e|i|o|u) echo vowel ;& y) echo maybe ;; b|c|d|f|g) echo cons-early ;;& [h-z]*) echo late-letter ;; *) echo other ;; esac $
+}
+classify("a")
+classify("y")
+classify("g")
+classify("hello")
+classify("9")
+
+// === control5__c5_06_until_compound ===
+let i = 0
+let stop = ""
+while not (((i >= 10) or (stop != "")) and (i > 0)) {
+    i = i + 1
+    if i == 4 {
+        stop = "yes"
+    }
+    echo("i={i}")
+}
+echo("final i={i} stop={stop}")
+
+// === control5__c5_07_while_cond_mutate ===
+let n = 5
+while true {
+    trust $ [ "\${nameof(n)}" -gt 0 ] && {nameof(n)}=\$(({nameof(n)} - 2)) $
+    if status() != 0 { break }
+    echo("n now {n}")
+}
+echo("end n={n}")
+let q = 3
+while true {
+    trust $ \{ (( {nameof(q)}-- > 0 )); } $
+    if status() != 0 { break }
+    echo("q={q}")
+}
+echo("after q={q}")
+
+// === control5__c5_08_deep_exit_code ===
+let x = ""
+trust $ check() \{ local v=\$1; if [ "\$v" -gt 0 ]; then while true; do for {nameof(x)} in a b; do if [ "\${nameof(x)}" = b ] && [ "\$v" -gt 1 ]; then echo "bailing at \${nameof(x)}/\$v"; return 7; fi; done; break; done; fi; return 0; } $
+trust $ check 1 $
+echo("rc1={status()}")
+trust $ check 2 $
+echo("rc2={status()}")
+trust $ ( check 3 ) $
+echo("rc3={status()}")
+trust $ check 2 || exit 42 $
+echo("not reached")
+
+// === control5__c5_09_andor_side_effects ===
+let cnt = 0
+let tmp = trust $ mktemp -d $
+trust touch("{tmp}/present")
+trust $ [ -f "\${nameof(tmp)}/present" ] && {nameof(cnt)}=\$(({nameof(cnt)}+1)) || {nameof(cnt)}=\$(({nameof(cnt)}-1)) $
+trust $ [ -f "\${nameof(tmp)}/absent" ] && {nameof(cnt)}=\$(({nameof(cnt)}+10)) || {nameof(cnt)}=\$(({nameof(cnt)}+100)) $
+trust $ [ -d "\${nameof(tmp)}" ] && [ -f "\${nameof(tmp)}/present" ] && {nameof(cnt)}=\$(({nameof(cnt)}*2)) $
+echo("cnt={cnt}")
+trust rm(tmp, true, true)
+
+// === control5__c5_10_if_grep_q_heredoc ===
+let log = trust $ cat <<<'INFO start
+WARN disk low
+ERROR failed' $
+trust $ echo "\${nameof(log)}" | grep -q ERROR $
+if status() == 0 {
+    echo("has error")
+}
+trust $ grep -q PANIC <<< "\${nameof(log)}" $
+if status() != 0 {
+    echo("no panic")
+}
+trust $ grep -qi warn <<<"\${nameof(log)}" && grep -q start <<<"\${nameof(log)}" $
+if status() == 0 {
+    echo("warn and start")
+}
+
+// === control5__c5_11_if_cmdsub_eq ===
+trust $ [ "\$(echo hello | tr a-z A-Z)" = "HELLO" ] $
+if status() == 0 {
+    echo("upper-ok")
+}
+trust $ [ "\$(printf '')" = "" ] $
+if status() == 0 {
+    echo("empty-ok")
+}
+trust $ [ "\$(echo 3)" -gt 2 ] $
+if status() == 0 {
+    echo("num-ok")
+}
+let x = ""
+trust $ {nameof(x)}=`echo  spaced  ` $
+if x == "spaced" {
+    echo("bt-ok")
+} else {
+    echo("bt-no [{x}]")
+}
+trust $ [ \$(echo a b) = "a b" ] $
+if status() == 0 {
+    echo("unquoted-ok")
+} else {
+    echo("unquoted-no")
+}
+
+// === control5__c5_12_if_assign_cmdsub ===
+trust $ out=\$(printf 'line1\\nline2\\n' | wc -l) $
+if status() == 0 {
+    trust $ echo "lines:\$out" $
+}
+trust $ val=\$(false) $
+if status() == 0 {
+    echo("bad")
+} else {
+    trust $ echo "failed val=[\$val]" $
+}
+trust $ name=\$(echo bob) && [ "\$name" = bob ] $
+if status() == 0 {
+    trust $ echo "name=\$name" $
+}
+trust $ res=\$(ls /nonexistent_zz 2>/dev/null) $
+if status() != 0 {
+    trust $ echo "res=[\$res]" $
+}
+
+// === control5__c5_13_while_assign_cond ===
+let lines_var = ""
+trust $ {nameof(lines_var)}=\$'alpha\\nbeta\\n\\ngamma' $
+let i = 0
+let line = ""
+while true {
+    trust $ {nameof(line)}=\$(echo "\${nameof(lines_var)}" | sed -n "\$(({nameof(i)}+1))p") && [ -n "\${nameof(line)}" ] $
+    if status() != 0 { break }
+    i = i + 1
+    echo("{i}:{line}")
+}
+echo("stopped at i={i} line=[{line}]")
+
+// === control5__c5_14_case_func_return_loop ===
+let f = ""
+trust $ probe() \{ for {nameof(f)} in "\$@"; do case \${nameof(f)} in *.log|*.txt) return 3 ;; -h|--help|-?) echo "help-for \${nameof(f)}" ;; *) echo "skip \${nameof(f)}" ;; esac; done; return 0; } $
+trust $ probe -h x $
+echo("r={status()}")
+trust $ probe a -? b $
+echo("r={status()}")
+trust $ probe a b.log c $
+echo("r={status()}")
+trust $ probe a b || echo "or-path \$?" $
+exit(status())
+
+// === control5__c5_15_nested_if_case_continue ===
+let n = 0
+for n_item in [1, 2, 3, 4, 5, 6] {
+    n = n_item
+    if n % 2 == 0 {
+        if {
+            "{n}" == "2" or "{n}" == "4" {
+                echo("even small {n}")
+                trust $ continue $
+            }
+        }
+        echo("even big {n}")
+    } else {
+        if {
+            "{n}" == "1" {
+                echo("odd one")
+            }
+            else {
+                if n > 4 {
+                    trust $ break $
+                }
+                echo("odd other {n}")
+            }
+        }
+    }
+    echo("bottom {n}")
+}
+echo("done n={n}")
+
+// === control5__c5_16_break_in_while_in_case_in_for ===
+let k = 0
+for tag in ["alpha", "beta"] {
+    if {
+        tag == "alpha" {
+            k = 0
+            while true {
+                k = k + 1
+                if k >= 3 {
+                    trust $ break $
+                }
+            }
+            echo("alpha k={k}")
+        }
+        tag == "beta" {
+            trust $ while read -r w; do [ "\$w" = stop ] && break; echo "beta:\$w"; done <<<'one
+stop
+two' $
+            echo("beta done")
+        }
+    }
+}
+
+// === control5__c5_17_pipe_while_var_after ===
+let total = 0
+trust $ printf '3\\n4\\n5\\n' | while read -r v; do {nameof(total)}=\$(({nameof(total)} + v)); done $
+echo("piped total={total}")
+let found = "none"
+trust $ while read -r v; do if [ "\$v" -eq 4 ]; then {nameof(found)}=\$v; fi; done <<<'3
+4
+5' $
+echo("found={found}")
+
+// === control5__c5_18_negated_pipeline_if ===
+trust $ ! echo abc | grep -q z $
+if status() == 0 {
+    echo("no z")
+}
+trust $ echo abc | grep -q b && ! echo abc | grep -q c $
+if status() == 0 {
+    echo("b-not-c")
+} else {
+    echo("b-and-c")
+}
+if not (not (true)) {
+    echo("double-neg")
+}
+
+// === control5__c5_19_while_colon_counter ===
+let ticks = 0
+let flag = ""
+while true {
+    ticks = ticks + 1
+    if ticks == 2 {
+        flag = "done"
+    }
+    trust $ [ "\$\{{nameof(flag)}:-}" = done ] $
+    if status() == 0 {
+        trust $ break $
+    }
+}
+echo("ticks={ticks} flag={flag}")
+
+// === control5__c5_20_until_heredoc_break ===
+let count = 0
+trust $ until [ "\${nameof(count)}" -ge 100 ]; do read -r cmd || break; {nameof(count)}=\$(({nameof(count)}+1)); case "\$cmd" in skip) continue ;; quit) echo "quit at \${nameof(count)}"; break ;; esac; echo "cmd \${nameof(count)}: \$cmd"; done <<<'go
+skip
+go
+quit
+never' $
+echo("count={count}")
+
+// === control5__c5_21_case_empty_and_empty_pattern ===
+for v in ["", "x", "  "] {
+    if {
+        v == "" {
+            echo("empty")
+        }
+        v == "x" or v == "" {
+            echo("x-or-empty")
+        }
+        else {
+            echo("other [{v}]")
+        }
+    }
+}
+trust $ unset u $
+trust $ case \$\{u:-} in ""|nil) echo "unset->empty" ;; esac $
+exit(status())
+
+// === control5__c5_22_elif_side_effect ===
+let calls = 0
+trust $ probe() \{ {nameof(calls)}=\$(({nameof(calls)}+1)); [ "\$1" -eq "\$2" ]; } $
+let v = 3
+trust $ probe \${nameof(v)} 1 $
+if status() == 0 {
+    echo("one")
+} else {
+    trust $ probe \${nameof(v)} 2 $
+    if status() == 0 {
+        echo("two")
+    } else {
+        trust $ probe \${nameof(v)} 3 $
+        if status() == 0 {
+            echo("three")
+        } else {
+            echo("none")
+        }
+    }
+}
+echo("calls={calls}")
+
+// === control5__c5_23_set_args_in_loop ===
+trust $ set -- a b c d $
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case \$1 in b) shift; echo "skipped-after-b \$1" ;; d) break ;; esac $
+    trust $ echo "arg \$1 rest=\$#" $
+    trust $ shift $
+}
+trust $ echo "left: \$*" $
+exit(status())
+
+// === control5__c5_24_test_ao_compound ===
+let x = 5
+let e = ""
+trust $ [ "\${nameof(x)}" -gt 3 -a -z "\${nameof(e)}" ] || [ "\${nameof(x)}" -eq 0 ] $
+if status() == 0 {
+    echo("a1")
+}
+trust $ [ ! -z "\${nameof(e)}" -o "\${nameof(x)}" = 5 ] $
+if status() == 0 {
+    echo("a2")
+}
+trust $ test ! -n "\${nameof(e)}" -a "\${nameof(x)}" -lt 10 $
+if status() == 0 {
+    echo("a3")
+}
+trust $ [ "\${nameof(x)}" -gt 3 -a "\${nameof(x)}" -lt 4 ] $
+echo("a4={status()}")
+
+// === control5__c5_25_for_break_status_chain ===
+let item = ""
+trust $ find_first() \{ local want=\$1; shift; local i=0; for {nameof(item)} in "\$@"; do i=\$((i+1)); [ "\${nameof(item)}" = "\$want" ] && \{ echo "\$i"; return 0; }; done; return 1; } $
+trust $ pos=\$(find_first c a b c d) && echo "pos=\$pos" $
+trust $ find_first z a b || echo "missing rc=\$?" $
+trust $ idx=\$(find_first b a b) $
+if status() == 0 {
+    trust $ echo "idx=\$idx" $
+}
+
+// === control5_min__m5_01_if_only_unset ===
+trust $ [ "\$1" = fast ] $
+if status() == 0 {
+    trust $ x=1 $
+}
+trust $ echo "x=\$\{x-unset}" $
+exit(status())
+
+// === control5_min__m5_02_loop_if_stale ===
+for k in ["a", "b"] {
+    if k == "a" {
+        trust $ h=1 $
+    }
+    trust $ echo "k=\${nameof(k)} h=\$\{h-missing}" $
+}
+
+// === control5_min__m5_03_loop_case_stale ===
+for k in ["a", "b"] {
+    if {
+        k == "a" {
+            trust $ h=1 $
+        }
+    }
+    trust $ echo "h=\$\{h-missing}" $
+}
+
+// === control5_min__m5_04_if_else_unset_test ===
+trust $ [ "\$1" = fast ] $
+if status() == 0 {
+    trust $ x=1 $
+} else {
+    let y = 2
+}
+trust $ [ -z "\$\{x+set}" ] $
+if status() == 0 {
+    echo("x not set")
+}
+
+// === control5_min__m5_05_if_only_default_test ===
+let name = ""
+trust $ [ -n "\$1" ] $
+if status() == 0 {
+    trust $ {nameof(name)}=\$1 $
+}
+trust $ echo "name=[\$\{{nameof(name)}:-anon}]" $
+exit(status())
+
+// === control6__r6_01_retry_counter ===
+let attempts = 0
+let max = 4
+trust $ flaky() \{ {nameof(attempts)}=\$(({nameof(attempts)} + 1)); [ "\${nameof(attempts)}" -ge 3 ]; } $
+while true {
+    trust $ flaky $
+    if status() == 0 { break }
+    echo("attempt {attempts} failed")
+    if attempts >= max {
+        echo("giving up")
+        trust $ break $
+    }
+}
+echo("done after {attempts}")
+
+// === control6__r6_02_retry_status_check ===
+let tries = 0
+let status_var = 1
+while (status_var != 0) and (tries < 5) {
+    tries = tries + 1
+    if {
+        "{tries}" == "2" {
+            status_var = 0
+        }
+        else {
+            status_var = 1
+        }
+    }
+    echo("try={tries} status={status_var}")
+}
+echo("final status={status_var} tries={tries}")
+
+// === control6__r6_03_menu_heredoc_dispatch ===
+let total = 0
+trust $ while read -r cmd arg; do case "\$cmd" in add) {nameof(total)}=\$(({nameof(total)} + arg)); echo "added \$arg" ;; sub) {nameof(total)}=\$(({nameof(total)} - arg)) ;; show) echo "total=\${nameof(total)}" ;; quit) echo "bye"; break ;; "") continue ;; *) echo "unknown: \$cmd" ;; esac; done <<<"add 5
+add 10
+
+sub 3
+show
+bogus
+quit
+add 100" $
+echo("after loop total={total}")
+
+// === control6__r6_04_guard_clauses ===
+trust $ check_arg() \{ [ -z "\$1" ] && \{ echo "empty"; return 1; }; [ "\$\{#1}" -gt 5 ] && return 2; echo "ok: \$1"; } $
+for v in ["", "abc", "toolongvalue"] {
+    trust $ check_arg "\${nameof(v)}" $
+    let rc = status()
+    echo("rc={rc}")
+}
+
+// === control6__r6_05_guard_and_return_nested ===
+fun find_pair(arg1: Int): Null? {
+    let target = arg1
+    let n = ""
+    for n_2 in [1, 2, 3, 4, 5] {
+        for m in [1, 2, 3, 4, 5] {
+            if not (n_2 * m == target) {
+                trust $ continue $
+            }
+            echo("{n_2} x {m}")
+            return null
+        }
+    }
+    echo("none")
+    fail 3
+}
+trust find_pair(12)
+trust find_pair(7)
+echo("last={status()}")
+
+// === control6__r6_06_while_read_cmdout ===
+let count = 0
+let names = ""
+trust $ while IFS= read -r line; do {nameof(count)}=\$(({nameof(count)} + 1)); case \$line in *"  "*) echo "spaced: [\$line]" ;; \\#*) continue ;; *) {nameof(names)}="\${nameof(names)}|\$line" ;; esac; done < <(printf '%s\\n' 'alpha' '# comment' '  indented' 'beta gamma' '') $
+echo("count={count}")
+echo("names={names}")
+
+// === control6__r6_07_loop_build_state ===
+let list = [Text]
+let acc = ""
+for f in ["one", "two", "three", "four"] {
+    if len(f) > 3 {
+        list += [f]
+        acc = "{acc},{f}"
+    } else {
+        if f == "two" {
+            acc = "{acc}[two]"
+        }
+    }
+}
+trust $ echo "n=\$\{#{nameof(list)}[@]} first=\$\{{nameof(list)}[0]} last=\$\{{nameof(list)}[-1]}" $
+echo("acc={acc}")
+
+// === control6__r6_08_case_while_break_continue ===
+let i = 0
+while true {
+    i = i + 1
+    if {
+        "{i}" == "1" or "{i}" == "3" {
+            trust $ continue $
+        }
+        "{i}" == "2" {
+            echo("two")
+        }
+        "{i}" == "5" {
+            echo("five then stop")
+            trust $ break $
+        }
+        else {
+            echo("other {i}")
+        }
+    }
+    echo("end-iter {i}")
+}
+echo("i={i}")
+
+// === control6__r6_09_arith_string_elif ===
+trust $ classify() \{ local v=\$1; if [ -z "\$v" ]; then echo empty; else if [ "\$v" = "0" ]; then echo zero; else if (( v < 0 )); then echo negative; else if [[ \$v == *[!0-9]* ]]; then echo notnum; else if (( v % 2 == 0 )) && [ "\$v" != "8" ]; then echo even; else echo odd-or-eight; fi; fi; fi; fi; fi; } $
+for x in ["", "0", "-3", "abc", "4", "7", "8"] {
+    trust $ printf '%s -> %s\\n' "[\${nameof(x)}]" "\$(classify "\${nameof(x)}")" $
+}
+
+// === control6__r6_11_status_after_while_false ===
+let n = 0
+while n < 3 {
+    n = n + 1
+    echo("n={n}")
+}
+trust $ [ "\${nameof(n)}" -eq 99 ] $
+exit(status())
+
+// === control6__r6_12_set_u_defaults ===
+trust $ set -u $
+let mode = ""
+trust $ {nameof(mode)}=\$\{MODE:-fast} $
+let level = ""
+trust $ {nameof(level)}=\$\{LEVEL:-} $
+echo("mode={mode} level=[{level}]")
+trust $ [ -z "\$\{EXTRA:-}" ] $
+if status() == 0 {
+    echo("no extra")
+}
+let count = ""
+trust $ {nameof(count)}=\$\{COUNT:-0} $
+let i = 0
+while i < (count as Int) + 2 {
+    echo("i={i}")
+    i = i + 1
+}
+trust $ echo "\$\{USERNAME-unset-ok}" $
+exit(status())
+
+// === control6__r6_13_set_u_loop_default ===
+trust $ set -u $
+let items = ["a", "b", "c"]
+let idx = 0
+while idx < len(items) {
+    trust $ echo "item \$\{{nameof(items)}[\${nameof(idx)}]}" $
+    idx = idx + 1
+}
+trust $ printf '%s\\n' "\$\{{nameof(items)}[@]:-none}" $
+let x = ""
+trust $ {nameof(x)}=\$\{undefined_var:-fallback} $
+echo("x={x}")
+
+// === control6__r6_14_retry_backoff_delays ===
+let delay = 1
+let attempt = 0
+let ok_on = 4
+while true {
+    attempt = attempt + 1
+    if attempt == ok_on {
+        echo("success at {attempt} delay={delay}")
+        trust $ break $
+    }
+    echo("fail {attempt}, next delay {delay}")
+    delay = delay * 2
+    if delay > 6 {
+        echo("delay cap")
+        delay = 6
+    }
+}
+echo("attempts={attempt}")
+
+// === control6__r6_15_func_return_in_while_read_loop ===
+trust $ first_long() \{ while IFS= read -r line; do if [ "\$\{#line}" -ge 4 ]; then printf '%s\\n' "\$line"; return 0; fi; done; return 1; } $
+trust $ first_long <<<'ab
+abc
+abcdef
+xyz' $
+echo("rc1={status()}")
+trust $ first_long <<<'a
+bb' $
+echo("rc2={status()}")
+
+// === control6__r6_16_menu_select_loop_status ===
+let choices = ["start", "stop", "status", "exit"]
+let pick = 0
+fun run(arg1: Text): Null? {
+    if {
+        arg1 == "start" {
+            echo("starting")
+            return null
+        }
+        arg1 == "stop" {
+            echo("stopping")
+            fail 4
+        }
+        arg1 == "status" {
+            echo("running=no")
+            return null
+        }
+        arg1 == "exit" {
+            fail 9
+        }
+        else {
+            echo("bad choice")
+            fail 2
+        }
+    }
+}
+for c in choices {
+    trust run(c)
+    if status() != 0 {
+        echo("run {c} -> {status()}")
+    }
+    pick = pick + 1
+}
+trust run("exit")
+echo("exit status {status()}, picks {pick}")
+
+// === control6__r6_17_nested_loops_flag_break ===
+let found = 0
+let row = 0
+let col = ""
+for row_item in [1, 2, 3] {
+    row = row_item
+    for col_item in ["a", "b", "c"] {
+        col = col_item
+        if "{row}{col}" == "2b" {
+            found = 1
+            trust $ break $
+        }
+        trust $ echo -n "\${nameof(row)}\${nameof(col)} " $
+    }
+    if found == 1 {
+        trust $ break $
+    }
+}
+echo("")
+echo("found={found} row={row} col={col}")
+
+// === control6__r6_18_while_cmdsub_lines_counter ===
+let total = 0
+let lines_var = trust $ printf '3\\n5\\nx\\n7\\n' $
+trust $ while IFS= read -r v; do if [[ \$v =~ ^[0-9]+\$ ]]; then {nameof(total)}=\$(({nameof(total)} + v)); else if [ "\$v" = "x" ]; then echo "skip x"; continue; fi; fi; done <<< "\${nameof(lines_var)}" $
+echo("total={total}")
+
+// === control6__r6_19_elif_chain_mixed_return ===
+fun grade(arg1: Text): Null? {
+    let score = arg1
+    let letter = ""
+    if (score as Int) >= 90 {
+        letter = "A"
+    } else {
+        if (score as Int) >= 80 {
+            letter = "B"
+        } else {
+            if score == "" {
+                fail 5
+            } else {
+                letter = (score as Int) >= 70 then "C" else "F"
+            }
+        }
+    }
+    echo(letter)
+}
+for s in [95, 81, 70, 12] {
+    trust grade("{s}")
+}
+trust grade("")
+echo("rc={status()}")
+
+// === control6__r6_20_until_status_var_after ===
+let state = "start"
+while not (state == "done") {
+    if {
+        state == "start" {
+            state = "middle"
+        }
+        state == "middle" {
+            state = "done"
+        }
+    }
+    echo("state={state}")
+}
+echo("final={state}")
+
+// === control6__r6_21_cmdout_loop_break_status ===
+let seen = ""
+trust $ while read -r word; do {nameof(seen)}+="\$word "; [ "\$word" = stop ] && break; done < <(printf 'go\\nrun\\nstop\\nnever\\n') $
+echo("seen: {seen}")
+echo("rc={0}")
+
+// === control6__r6_22_guard_set_e_loop ===
+fun process(f: Text) {
+    if not (f != "") {
+        return null
+    }
+    echo("processing {f}")
+}
+for item in ["a", "", "b"] {
+    process(item)
+}
+let count = 0
+trust $ \{ (( {nameof(count)}++ )) || true; } $
+echo("count={count}")
+
+// === control6_min__n1_top_true_and_false ===
+trust $ true && false $
+exit(status())
+
+// === control6_min__n2_top_or_false ===
+trust $ false || false $
+exit(status())
+
+// === control6_min__n3_top_and_after_assign ===
+let x = 1
+trust $ [ "\${nameof(x)}" -eq 2 ] && echo no $
+exit(status())
+
+// === control6_min__n5_if_false_no_branch ===
+if false {
+    echo("a")
+}
+
+// === control6_min__n6_group_false ===
+trust $ false $
+exit(status())
+
+// === control6_min__n7_subshell_false ===
+trust $ ( false ) $
+exit(status())
+
+// === control7__c7_01_state_machine_case_loop ===
+let state = "start"
+let out = ""
+let inputs = "a b c x d e"
+trust $ for tok in \${nameof(inputs)}; do case \${nameof(state)} in start) if [ "\$tok" = a ]; then {nameof(state)}=mid; else {nameof(state)}=start; fi ;; mid) case \$tok in b) {nameof(state)}=mid2 ;; x) {nameof(state)}=err ;; *) {nameof(state)}=start ;; esac ;; mid2) if [ "\$tok" = c ]; then {nameof(state)}=done; else {nameof(state)}=start; fi ;; err) {nameof(out)}="\${nameof(out)} E"; break ;; esac; {nameof(out)}="\${nameof(out)} \${nameof(state)}"; done $
+echo("final={state} out=[{out}]")
+exit(0)
+
+// === control7__c7_02_validate_pipeline_continue ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let fails = 0
+let ok = 0
+for rec in ["alice:30", "bob:", ":5", "carol:x", "dan:41", "eve:-1"] {
+    let name = ""
+    trust $ {nameof(name)}=\$\{{nameof(rec)}%%:*} $
+    let age = ""
+    trust $ {nameof(age)}=\$\{{nameof(rec)}#*:} $
+    if name == "" {
+        echo("skip: no name")
+        fails = fails + 1
+        trust $ continue $
+    }
+    if age == "" {
+        echo("skip {name}: no age")
+        fails = fails + 1
+        trust $ continue $
+    }
+    if {
+        bash_glob_match(age, "*[!0-9]*") {
+            echo("bad age for {name}: {age}")
+            fails = fails + 1
+            trust $ continue $
+        }
+    }
+    trust $ [ "\${nameof(age)}" -gt 40 ] $
+    if status() == 0 {
+        echo("{name} senior")
+    } else {
+        echo("{name} ok")
+    }
+    ok = ok + 1
+}
+echo("ok={ok} fails={fails}")
+exit(fails)
+
+// === control7__c7_03_nested_if_in_case_in_for ===
+let n = 0
+for n_item in [1, 2, 3, 4, 5, 6, 7, 8] {
+    n = n_item
+    if {
+        "{n % 4}" == "0" {
+            if n > 6 {
+                echo("big zero {n}")
+                trust $ break $
+            } else {
+                echo("zero {n}")
+            }
+        }
+        "{n % 4}" == "1" or "{n % 4}" == "3" {
+            if n % 2 == 1 {
+                echo("odd {n}")
+            }
+        }
+        else {
+            echo("two-ish {n}")
+        }
+    }
+}
+echo("stopped at {n}")
+
+// === control7__c7_04_seq_break_computed ===
+let sum = 0
+let i = ""
+trust $ for {nameof(i)} in \$(seq 1 20); do sq=\$(({nameof(i)} * {nameof(i)})); if (( sq > 50 )); then echo "break at i=\${nameof(i)} sq=\$sq"; break; fi; {nameof(sum)}=\$(({nameof(sum)} + sq)); done $
+echo("sum={sum} i={i}")
+
+// === control7__c7_05_brace_range_break_status ===
+let found = ""
+let k = ""
+trust $ for {nameof(k)} in \{10..1}; do if [ \$((100 % {nameof(k)})) -eq 0 ] && [ "\${nameof(k)}" -lt 8 ]; then {nameof(found)}=\${nameof(k)}; break; fi; done $
+echo("found={found} k={k}")
+trust $ [ -n "\${nameof(found)}" ] $
+echo("status={status()}")
+
+// === control7__c7_06_while_multi_cond_and_or ===
+let i = 0
+let j = 10
+let stop = ""
+let force = 1
+while (((i < 5) and (stop == "")) or ("{force}" == "1")) and (j > 7) {
+    i = i + 1
+    j = j - 1
+    if i == 3 {
+        stop = "yes"
+    }
+    echo("i={i} j={j} stop={stop}")
+    if i > 6 {
+        trust $ break $
+    }
+}
+echo("end i={i} j={j}")
+
+// === control7__c7_07_conditional_var_later_cond ===
+for mode in ["fast", "slow", "none"] {
+    if {
+        mode == "fast" {
+            trust $ limit=3 $
+        }
+        mode == "slow" {
+            trust $ limit=1 $
+        }
+    }
+    trust $ [ -n "\$\{limit+set}" ] && [ "\$limit" -gt 2 ] $
+    if status() == 0 {
+        trust $ echo "\${nameof(mode)}: limit set and large (\$limit)" $
+    } else {
+        trust $ [ -n "\$\{limit+set}" ] $
+        if status() == 0 {
+            trust $ echo "\${nameof(mode)}: limit set small (\$limit)" $
+        } else {
+            echo("{mode}: no limit")
+        }
+    }
+    trust $ unset limit $
+}
+
+// === control7__c7_08_exit_after_case_nomatch ===
+let v = "zzz"
+if {
+    v == "a" {
+        echo("a")
+    }
+    v == "b" {
+        echo("b")
+    }
+}
+if 0 == 0 {
+    echo("case no match gives zero")
+}
+let x = trust $ printf 'abc' | grep -c q $
+echo("count={x}")
+exit(0)
+
+// === control7__c7_09_until_or_computed_break ===
+let n = 1
+let steps = 0
+while not ((n >= 100) or (steps == 5)) {
+    n = n * 3
+    steps = steps + 1
+    if {
+        "{n % 2}" == "0" {
+            echo("even {n}")
+        }
+        else {
+            echo("odd {n}")
+            if n > 50 {
+                trust $ break $
+            }
+        }
+    }
+}
+echo("n={n} steps={steps}")
+
+// === control7__c7_10_for_glob_case_continue_nested ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch a.txt b.log c.txt d.md e.log $
+let count = 0
+trust $ for f in *; do case "\$f" in *.log) echo "log: \$f"; continue ;; *.txt) if [ "\$f" = "c.txt" ]; then echo "skipping \$f"; continue; fi ;; esac; {nameof(count)}=\$(({nameof(count)} + 1)); echo "kept \$f"; done $
+echo("count={count}")
+trust $ cd / && rm -rf "\${nameof(d)}" $
+exit(status())
+
+// === control7__c7_11_state_while_read_here ===
+let mode = "idle"
+let depth = 0
+trust $ while IFS= read -r line; do case "\${nameof(mode)}:\$line" in idle:BEGIN*) {nameof(mode)}=body; {nameof(depth)}=0 ;; body:OPEN) {nameof(depth)}=\$(({nameof(depth)} + 1)) ;; body:CLOSE) if [ "\${nameof(depth)}" -eq 0 ]; then {nameof(mode)}=idle; else {nameof(depth)}=\$(({nameof(depth)} - 1)); fi ;; body:END) {nameof(mode)}=done; break ;; *) echo "ignored [\${nameof(mode)}] \$line" ;; esac; echo "after [\$line] mode=\${nameof(mode)} depth=\${nameof(depth)}"; done <<<'junk
+BEGIN one
+OPEN
+CLOSE
+CLOSE
+BEGIN two
+OPEN
+END
+tail' $
+echo("mode={mode} depth={depth}")
+
+// === control7__c7_12_func_break_in_case_status ===
+trust $ find_first() \{ local want=\$1 item; for item in apple banana cherry date; do case \$item in b*) if [ "\$item" = "\$want" ]; then echo "\$item"; return 0; fi ;; c*|d*) if [ "\$item" = "\$want" ]; then echo "\$item"; return 3; fi; break ;; esac; done; return 1; } $
+for w in ["banana", "cherry", "date", "kiwi"] {
+    let r = trust $ find_first "\${nameof(w)}" $
+    let s = status()
+    echo("want={w} got=[{r}] status={s}")
+}
+
+// === control7__c7_13_multi_flag_break2 ===
+let hits = ""
+for a in [1, 2, 3] {
+    for b in [4, 5, 6] {
+        if {
+            "{a}{b}" == "25" {
+                hits = "{hits} x{a}{b}"
+                trust $ continue $
+            }
+            "{a}{b}" == "36" {
+                hits = "{hits} y{a}{b}"
+                trust $ break 2 $
+            }
+        }
+        hits = "{hits} z{a}{b}"
+    }
+    hits = "{hits} end{a}"
+}
+echo(hits)
+
+// === control7__c7_14_arith_while_and_or ===
+let i = 0
+let j = 0
+while i < 10 and j < 4 or i == 0 {
+    i = i + 2
+    if (i % 3 == 0) or (i > 7) {
+        j = j + 1
+    }
+    echo("i={i} j={j}")
+}
+echo("done i={i} j={j}")
+
+// === control7__c7_15_default_chain_loop ===
+let val = ""
+for opt in ["", "x", "", "y"] {
+    if opt == "" {
+        val = "default"
+    } else {
+        val = "got-{opt}"
+    }
+    if {
+        val == "default" {
+            echo("using default")
+        }
+        else {
+            echo("value: {val}")
+        }
+    }
+}
+echo("last val={val}")
+
+// === control7__c7_16_seq_continue_case_default ===
+let total = 0
+trust $ for i in \$(seq 0 9); do case \$i in 0|5) continue ;; 7) echo "seven"; break ;; *) {nameof(total)}=\$(({nameof(total)} + i)) ;; esac; echo "i=\$i total=\${nameof(total)}"; done $
+echo("final total={total}")
+exit(total % 256)
+
+// === control7__c7_17_elif_var_from_cmdsub ===
+let x = 7
+let kind = ""
+if x < 5 {
+    kind = "small"
+} else {
+    trust $ {nameof(kind)}=\$(echo medium) && [ "\${nameof(kind)}" = medium ] $
+    if status() == 0 {
+        echo("medium via {kind}")
+    } else {
+        if kind == "large" {
+            echo("never")
+        }
+    }
+}
+echo("kind={kind}")
+
+// === control7__c7_18_exit_in_case_in_while_func ===
+fun process(): Null? {
+    let n = 0
+    while true {
+        n = n + 1
+        if {
+            "{n}" == "1" or "{n}" == "2" {
+                echo("step {n}")
+            }
+            "{n}" == "3" {
+                trust $ false $
+                echo("pipeline status {status()}")
+            }
+            "{n}" == "4" {
+                fail n * 10
+            }
+        }
+    }
+}
+trust process()
+echo("returned {status()}")
+exit(5)
+
+// === control7__c7_19_case_fallthrough_test_status ===
+import { starts_with } from "std/text"
+
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+for v in ["1", "two", "3", ""] {
+    if {
+        bash_glob_match(v, "[0-9]") {
+            trust $ [ "\${nameof(v)}" -gt 2 ] $
+            echo("numeric {v} status={status()}")
+        }
+        starts_with(v, "t") {
+            trust $ test -n "\${nameof(v)}" $
+            echo("t-word status={status()}")
+        }
+        v == "" {
+            echo("empty")
+            trust $ ! true $
+            echo("neg={status()}")
+        }
+        else {
+            echo("other {v}")
+        }
+    }
+}
+
+// === control7__c7_20_ifs_word_state_loop ===
+let line = "set width 10 ; set height 20 ; bogus ; set depth 3"
+let w = "0"
+trust $ IFS=';' $
+let h = ""
+trust $ for cmd in \${nameof(line)}; do IFS=' '; set -- \$cmd; cmd_name=\$1; if [ "\$cmd_name" = set ] && [ -n "\$2" ]; then case \$2 in width) {nameof(w)}=\$3 ;; height) {nameof(h)}=\$3 ;; *) echo "unknown key \$2" ;; esac; else if [ "\$cmd_name" != set ]; then echo "not a set: \$cmd_name"; continue; fi; fi; echo "after \$2: w=\${nameof(w)} h=\$\{{nameof(h)}:-unset}"; IFS=';'; done $
+echo("w={w} h={h}")
+
+// === control7__c7_21_while_counter_last_status ===
+let tries = 0
+while tries < 3 {
+    tries = tries + 1
+    if tries == 2 {
+        echo("retrying")
+        trust $ continue $
+    }
+    echo("attempt {tries}")
+}
+trust $ [ "\${nameof(tries)}" -eq 3 ] && echo "three" || echo "not three" $
+echo("rc={status()}")
+
+// === control7__c7_22_nested_until_case_return ===
+fun check(arg1: Int): Null? {
+    let v = arg1
+    while not (v <= 1) {
+        if {
+            "{v % 2}" == "0" {
+                v = v / 2
+            }
+            "{v % 2}" == "1" {
+                v = 3 * v + 1
+            }
+        }
+        if v == 4 {
+            fail 7
+        }
+    }
+    return null
+}
+for s in [2, 3, 6, 8] {
+    trust check(s)
+    echo("s={s} rc={status()}")
+}
+
+// === control7__c7_23_ternary_chain_loop_exit ===
+trust $ grade() \{ local s=\$1; [ "\$s" -ge 90 ] && \{ echo A; return; }; [ "\$s" -ge 80 ] && \{ echo B; return; }; [ "\$s" -ge 70 ] || \{ echo F; return 1; }; echo C; } $
+let bad = 0
+let g = ""
+for s in [95, 85, 72, 40] {
+    trust $ {nameof(g)}=\$(grade "\${nameof(s)}") || {nameof(bad)}=\$(({nameof(bad)} + 1)) $
+    echo("{s} -> {g}")
+}
+exit(bad)
+
+// === control7__c7_24_case_patterns_from_var_loop ===
+let pats = "a* b?"
+for w in ["apple", "bx", "cat"] {
+    let p = ""
+    trust $ for {nameof(p)} in \${nameof(pats)}; do case \${nameof(w)} in \${nameof(p)}) echo "\${nameof(w)} matches \${nameof(p)}"; break ;; esac; done $
+    echo("checked {w} p={p}")
+}
+
+// === control7__c7_25_fallthrough_and_chain_exit ===
+let step = 0
+trust $ run() \{ {nameof(step)}=\$(({nameof(step)} + 1)); case \$1 in init) [ -d /nonexistent_dir_x ] && echo found || echo "no dir" ;; build) true ;; test) false ;; esac; } $
+for st in ["init", "build", "test"] {
+    trust $ run \${nameof(st)} && echo "ok \${nameof(st)}" || echo "fail \${nameof(st)}" $
+}
+echo("steps={step}")
+trust $ run build $
+exit(status())
+
+// === control7__c7_26_nested_if_case_nospace ===
+let n = 0
+for n_item in [1, 2, 3, 4, 5, 6, 7, 8] {
+    n = n_item
+    if {
+        "{n % 4}" == "0" {
+            if n > 6 {
+                echo("big zero {n}")
+                trust $ break $
+            } else {
+                echo("zero {n}")
+            }
+        }
+        "{n % 4}" == "1" or "{n % 4}" == "3" {
+            if n % 2 == 1 {
+                echo("odd {n}")
+            }
+        }
+        else {
+            echo("two-ish {n}")
+        }
+    }
+}
+echo("stopped at {n}")
+
+// === control7__c7_27_until_or_case_nospace ===
+let n = 1
+let steps = 0
+while not ((n >= 100) or (steps == 5)) {
+    n = n * 3
+    steps = steps + 1
+    if {
+        "{n % 2}" == "0" {
+            echo("even {n}")
+        }
+        else {
+            echo("odd {n}")
+            if n > 50 {
+                trust $ break $
+            }
+        }
+    }
+}
+echo("n={n} steps={steps}")
+
+// === control7__c7_28_until_case_return_nospace ===
+fun check(arg1: Int): Null? {
+    let v = arg1
+    while not (v <= 1) {
+        if {
+            "{v % 2}" == "0" {
+                v = v / 2
+            }
+            "{v % 2}" == "1" {
+                v = 3 * v + 1
+            }
+        }
+        if v == 4 {
+            fail 7
+        }
+    }
+    return null
+}
+for s in [2, 3, 6, 8] {
+    trust check(s)
+    echo("s={s} rc={status()}")
+}
+
+// === control7_min__m1_plus_space ===
+let n = 4
+if {
+    "{n + 1}" == "5" {
+        echo("five")
+    }
+}
+
+// === control7_min__m2_mod_nospace ===
+let n = 4
+if {
+    "{n % 2}" == "0" {
+        echo("zero")
+    }
+}
+
+// === control7_min__m4_mul ===
+let n = 4
+if {
+    "{n * 2}" == "8" {
+        echo("eight")
+    }
+}
+
+// === control7_min__m5_plain ===
+let n = 4
+if {
+    "{n}" == "4" {
+        echo("four")
+    }
+}
+
+// === control7_min__m7_div ===
+let n = 4
+if {
+    "{n / 2}" == "2" {
+        echo("two")
+    }
+}
+
+// === control7_min__m8_parens_only ===
+let n = 4
+if {
+    "{n}" == "4" {
+        echo("four")
+    }
+}
+
+// === control7_min__m9_assign_first ===
+let n = 4
+let x = n % 2
+if {
+    "{x}" == "0" {
+        echo("zero")
+    }
+}
+
+// === control7_min__n1_nospace_plus ===
+let n = 4
+if {
+    "{n + 1}" == "5" {
+        echo("five")
+    }
+}
+
+// === control7_min__n2_quoted_var ===
+let n = 4
+if {
+    "{n}" == "4" {
+        echo("four")
+    }
+}
+
+// === control7_min__n3_dbl_spaces ===
+let n = 4
+echo(n + 1)
+if {
+    "{n + 1}" == "5" {
+        echo("five")
+    }
+}
+
+// === control7_min__n4_brace ===
+let n = 4
+if {
+    "{n}" == "4" {
+        echo("four")
+    }
+}
+
+// === control7_min__n5_plain_plus ===
+let n = 4
+if {
+    "{n}+1" == "4+1" {
+        echo("four")
+    }
+}
+
+// === control7_min__q1_quoted_nospace ===
+let n = 4
+if {
+    "{n % 2}" == "0" {
+        echo("zero")
+    }
+}
+
+// === control7_min__q2_assign_space_ok ===
+let n = 4
+let x = n + 2
+echo(x)
+
+// === control7_min__q3_test_space_ok ===
+let n = 4
+if n + 2 == 6 {
+    echo("six")
+}
+
+// === control8__c8_01_strict_mode_dbl_brackets ===
+trust $ set -uo pipefail $
+fun check_range(arg1: Text, arg2: Int, arg3: Int): Null? {
+    let n = arg1
+    let lo = arg2
+    let hi = arg3
+    trust $ [[ \${nameof(n)} =~ ^-?[0-9]+\$ ]] && [[ \${nameof(n)} -ge \${nameof(lo)} && \${nameof(n)} -le \${nameof(hi)} ]] $
+    if status() == 0 {
+        echo("in: {n}")
+        return null
+    }
+    echo("out: {n}")
+    fail 1
+}
+check_range("5", 1, 10) failed(code) { exit(code) }
+trust check_range("50", 1, 10)
+if status() != 0 {
+    echo("rejected 50")
+}
+trust check_range("abc", 1, 10)
+if status() != 0 {
+    echo("rejected abc")
+}
+echo("done")
+
+// === control8__c8_02_oneline_if_elif ===
+for x in [1, 5, 9, 12] {
+    if x > 10 {
+        echo("{x} big")
+    } else {
+        if x > 4 {
+            echo("{x} mid")
+        } else {
+            echo("{x} small")
+        }
+    }
+}
+let v = ""
+if v == "" {
+    echo("empty")
+}
+
+// === control8__c8_03_andor_only_no_if ===
+let f = ""
+trust $ {nameof(f)}=\$(mktemp -d)/x.txt $
+trust $ [ -f "\${nameof(f)}" ] && echo "exists" || echo "missing" $
+trust touch(f)
+trust $ [ -f "\${nameof(f)}" ] && echo "exists" || echo "missing" $
+trust $ [ -s "\${nameof(f)}" ] || echo "zero-size" $
+trust $ [ -d "\${nameof(f)}" ] && echo dir || \{ echo "not dir"; rm -f "\${nameof(f)}"; } $
+trust $ [ -e "\${nameof(f)}" ] || echo "gone" $
+exit(status())
+
+// === control8__c8_04_colon_infinite_loop ===
+let n = 0
+while true {
+    n = n + 1
+    if n % 2 == 0 {
+        trust $ continue $
+    }
+    echo("odd {n}")
+    if n >= 7 {
+        trust $ break $
+    }
+}
+echo("final {n}")
+
+// === control8__c8_05_until_false ===
+let i = 0
+while not (false) {
+    i = i + 1
+    if {
+        "{i}" == "2" {
+            trust $ continue $
+        }
+        "{i}" == "4" {
+            echo("four")
+            trust $ break $
+        }
+    }
+    echo("i={i}")
+}
+echo("after {i}")
+
+// === control8__c8_06_nested_flags_no_breakn ===
+let found = ""
+let c = 0
+for a in [1, 2, 3] {
+    let stop = 0
+    for b in ["x", "y", "z"] {
+        for c_2 in [0, 1] {
+            if "{a}{b}{c_2}" == "2y1" {
+                found = "{a}/{b}/{c_2}"
+                stop = 1
+                trust $ break $
+            }
+        }
+        if stop == 1 {
+            trust $ break $
+        }
+    }
+    if stop == 1 {
+        trust $ break $
+    }
+}
+echo("found={found}")
+
+// === control8__c8_07_menu_case_continue_complex ===
+let inputs = ""
+trust $ {nameof(inputs)}=\$'add 3\\nskip\\nadd 4\\nbogus\\nquit\\nadd 100' $
+let total = 0
+trust $ while IFS= read -r cmd; do set -- \$cmd; case "\$1" in add) if [ -z "\$\{2:-}" ]; then echo "need arg"; continue; fi; if [ "\$2" -gt 50 ]; then echo "too big: \$2"; continue; fi; {nameof(total)}=\$(({nameof(total)} + \$2)); echo "total now \${nameof(total)}" ;; skip) continue ;; quit) break ;; *) echo "unknown: \$1" ;; esac; echo "after case \$1"; done <<< "\${nameof(inputs)}" $
+echo("final {total}")
+
+// === control8__c8_08_test_bracket_only_ao ===
+let a = 5
+let b = ""
+trust $ test "\${nameof(a)}" -gt 3 -a -z "\${nameof(b)}" $
+if status() == 0 {
+    echo("t1")
+}
+trust $ [ "\${nameof(a)}" -lt 3 -o -n "\${nameof(b)}" ] $
+if status() == 0 {
+    echo("t2")
+} else {
+    echo("f2")
+}
+trust $ [ ! -e /nonexistent/zzz ] && [ "\${nameof(a)}" = 5 ] $
+if status() == 0 {
+    echo("t3")
+}
+trust $ [ "\${nameof(a)}" != 6 -a "\${nameof(a)}" != 7 ] $
+if status() == 0 {
+    echo("t4")
+}
+
+// === control8__c8_09_dbl_bracket_multiline_mixed ===
+let name = "report_2024.csv"
+let size = 120
+trust $ [[ \${nameof(name)} == *.csv ]] && [[ \${nameof(size)} -gt 100 ]] || [[ \${nameof(name)} == *.txt ]] $
+if status() == 0 {
+    echo("match A")
+}
+trust $ [[ ! \${nameof(name)} =~ ^rep ]] $
+if status() == 0 {
+    echo("no rep")
+} else {
+    trust $ [[ \${nameof(name)} =~ ^(rep)_([0-9]+) ]] $
+    if status() == 0 {
+        trust $ echo "rep \$\{BASH_REMATCH[2]}" $
+    }
+}
+
+// === control8__c8_10_for_array_continue_body ===
+import { ends_with } from "std/text"
+
+let files = ["alpha.log", "beta.tmp", "gamma.log", "delta.bak", "epsilon.log"]
+let kept = [Text]
+let count = 0
+for f in files {
+    if {
+        ends_with(f, ".tmp") or ends_with(f, ".bak") {
+            echo("skip {f}")
+            trust $ continue $
+        }
+    }
+    let base = ""
+    trust $ {nameof(base)}=\$\{{nameof(f)}%.log} $
+    kept += [base]
+    count = count + 1
+    if count % 2 == 0 {
+        echo("even at {base}")
+        trust $ continue $
+    }
+    echo("odd at {base}")
+}
+trust $ echo "kept: \$\{{nameof(kept)}[*]}" $
+exit(status())
+
+// === control8__c8_11_cstyle_for_nested_continue ===
+let out = ""
+for i in 0..4 {
+    for j in 0..4 {
+        if j == i {
+            trust $ continue $
+        }
+        if i + j > 4 {
+            trust $ break $
+        }
+        out = out + "{i}{j} "
+    }
+}
+echo(out)
+
+// === control8__c8_12_group_as_condition ===
+trust $ \{ echo one; false; } $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("group failed")
+}
+trust $ \{ ( cd /tmp && [ -d . ] ); } $
+if status() == 0 {
+    echo("subshell ok")
+}
+trust $ \{ [ 1 -eq 2 ]; } $
+if status() != 0 {
+    echo("negated group")
+}
+
+// === control8__c8_13_arith_cond_oneline_else ===
+let x = 7
+if x > 5 {
+    echo("gt5")
+} else {
+    echo("le5")
+}
+if x % 2 != 0 {
+    echo("odd")
+} else {
+    echo("even")
+}
+while x > 0 {
+    x = x - 3
+}
+echo("x={x}")
+while not (x >= 4) {
+    x = x + 2
+}
+echo("x={x}")
+
+// === control8__c8_14_or_continue_in_loop ===
+for f in ["/nonexistent_a", "/etc/hostname_zz", "/nonexistent_b"] {
+    trust $ [ -e "\${nameof(f)}" ] || \{ echo "no \${nameof(f)}"; continue; } $
+    echo("has {f}")
+}
+for n in [1, 2, 3] {
+    if not (n != 2) {
+        trust $ continue $
+    }
+    echo("n={n}")
+}
+
+// === control8__c8_15_menu_here_dispatch_return ===
+fun handle(arg1: Text): Null? {
+    if {
+        arg1 == "start" or arg1 == "go" {
+            echo("starting")
+            return null
+        }
+        arg1 == "stop" {
+            echo("stopping")
+            fail 3
+        }
+        else {
+            echo("bad {arg1}")
+            fail 1
+        }
+    }
+}
+for opt in ["start", "stop", "zap"] {
+    trust handle(opt)
+    if status() != 0 {
+        echo("status for {opt} was {status()}")
+    }
+}
+trust handle("stop")
+let rc = status()
+echo("rc={rc}")
+
+// === control8__c8_16_ifs_read_loop_break_status ===
+let data = ""
+trust $ {nameof(data)}=\$'a:1\\nb:2\\n#c:3\\nd:4\\n' $
+let seen = 0
+trust $ while IFS=: read -r key val; do [[ \$key == \\#* ]] && continue; {nameof(seen)}=\$(({nameof(seen)}+1)); if [[ \$val -ge 4 ]]; then echo "stop at \$key"; break; fi; echo "\$key=\$val"; done <<< "\${nameof(data)}" $
+echo("seen={seen}")
+
+// === control8__c8_17_strict_func_exit_loop ===
+trust $ set -u $
+fun process(arg1: Text): Null? {
+    let item = arg1
+    while true {
+        if item == "retry" {
+            echo("retrying")
+            item = "ok"
+            $ continue $ failed(code) { exit(code) }
+        }
+        if item == "ok" {
+            echo("ok done")
+            return null
+        }
+        echo("unreachable")
+        fail 9
+    }
+}
+process("retry") failed(code) { exit(code) }
+process("ok") failed(code) { exit(code) }
+trust process("bad")
+if status() != 0 {
+    echo("bad rc={status()}")
+}
+
+// === control8__c8_18_case_double_semicolon_amp ===
+for v in ["apple", "banana", "cherry"] {
+    trust $ case \${nameof(v)} in a*) echo "A:\${nameof(v)}" ;;& *an*) echo "AN:\${nameof(v)}" ;;& c*) echo "C:\${nameof(v)}" ;; *) echo "other" ;; esac $
+}
+
+// === control8__c8_19_for_in_until_return_func ===
+fun search(arg1: Text): Null? {
+    let target = arg1
+    let i = 0
+    while not (i >= 5) {
+        i = i + 1
+        for w in ["red", "green", "blue"] {
+            if (w == target) and (i == 3) {
+                echo("found {w} at {i}")
+                return null
+            }
+        }
+    }
+    echo("not found")
+    fail 2
+}
+trust search("blue")
+trust search("pink")
+echo("rc={status()}")
+
+// === control8__c8_20_cond_assign_ternary ===
+let n = 4
+let size = ""
+if n > 3 {
+    size = "big"
+} else {
+    size = "small"
+}
+echo(size)
+let size2 = ""
+if n > 9 {
+    size2 = "big"
+} else {
+    size2 = "small"
+}
+echo(size2)
+let flag = ""
+if flag != "" {
+    flag = "set"
+} else {
+    flag = "unset"
+}
+echo(flag)
+
+// === control8__c8_21_dbl_bracket_v_test ===
+trust $ set -u $
+trust $ declared=1 $
+trust $ [[ -v declared ]] $
+if status() == 0 {
+    echo("declared set")
+}
+trust $ [[ ! -v undeclared_zz ]] $
+if status() == 0 {
+    echo("undeclared unset")
+}
+let x = ""
+trust $ [[ -z \$\{{nameof(x)}:-} ]] $
+if status() == 0 {
+    echo("x empty")
+}
+
+// === control8__c8_22_while_cond_pipeline_break ===
+let i = 0
+while true {
+    trust $ printf '%s\\n' "\${nameof(i)}" | grep -q '^[0-3]\$' $
+    if status() != 0 { break }
+    i = i + 1
+    if i == 2 {
+        echo("skip two")
+        trust $ continue $
+    }
+    echo("i={i}")
+}
+echo("end i={i}")
+
+// === control8__c8_23_nested_while_flag_retry ===
+let attempts = 0
+let outer = 0
+while outer < 3 {
+    outer = outer + 1
+    let inner_ok = 0
+    let j = 0
+    while j < 3 {
+        j = j + 1
+        attempts = attempts + 1
+        if "{outer}{j}" == "23" {
+            inner_ok = 1
+            trust $ break $
+        }
+    }
+    if inner_ok == 1 {
+        echo("ok at {outer},{j}")
+        trust $ break $
+    }
+}
+echo("attempts={attempts}")
+
+// === control8__c8_24_set_e_and_chain_loop ===
+let count = 0
+for f in ["a", "b", "c"] {
+    trust $ {nameof(count)}=\$(({nameof(count)}+1)) && echo "item \${nameof(f)} \${nameof(count)}" $
+    if not (f == "b") {
+        echo("not b")
+    }
+}
+echo("still alive")
+if not (false) {
+    echo("or branch")
+}
+echo("end")
+
+// === control8__c8_25_argparse_shift_while ===
+let verbose = 0
+let names = [Text]
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case \$1 in -v) {nameof(verbose)}=1 ;; -n) shift; {nameof(names)}+=("\$1") ;; --) shift; break ;; -*) echo "unknown \$1" ;; *) {nameof(names)}+=("\$1") ;; esac $
+    trust $ shift $
+}
+trust $ echo "verbose=\${nameof(verbose)} names=\$\{{nameof(names)}[*]} rest=\$*" $
+exit(status())
+
+// === control8__c8_26_getopts_case_flags ===
+trust $ set -- -a -b val -c extra $
+while true {
+    trust $ getopts "ab:c" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in a) echo "A" ;; b) echo "B=\$OPTARG" ;; c) echo "C"; continue ;; \\?) echo "bad"; break ;; esac $
+    trust $ echo "after \$opt" $
+}
+trust $ echo "optind=\$OPTIND" $
+trust $ shift \$((OPTIND - 1)) $
+trust $ echo "left: \$*" $
+exit(status())
+
+// === control8__c8_27_for_arg_loop_return_while ===
+let arg = ""
+trust $ first_num() \{ for {nameof(arg)} in "\$@"; do local n=0; while [ -n "\${nameof(arg)}" ]; do case \${nameof(arg)} in [0-9]*) echo "num \${nameof(arg)}"; return 0 ;; esac; {nameof(arg)}=\$\{{nameof(arg)}#?}; n=\$((n+1)); [ \$n -gt 3 ] && break; done; done; return 1; } $
+trust $ first_num ab 7x zz $
+echo("rc={status()}")
+trust $ first_num none $
+echo("rc={status()}")
+
+// === control8__c8_28_read_status_loop_eof ===
+let text = ""
+trust $ {nameof(text)}=\$'one\\ntwo' $
+let n = 0
+trust $ while read -r line; do {nameof(n)}=\$(({nameof(n)}+1)); echo "[\${nameof(n)}] \$line"; done <<< "\${nameof(text)}" $
+echo("lines={n}")
+trust $ read -r nothing <<< "" $
+if status() == 0 {
+    echo("read ok")
+} else {
+    echo("read empty rc={status()}")
+}
+
+// === control8__c8_29_shrink_string_loop ===
+let s = "hello"
+let out = ""
+while s != "" {
+    trust $ {nameof(out)}="\$\{{nameof(s)}: -1}\${nameof(out)}" $
+    trust $ {nameof(s)}=\$\{{nameof(s)}%?} $
+    if len(s) == 2 {
+        echo("half")
+        trust $ continue $
+    }
+}
+echo(out)
+
+// === control8__c8_30_break_from_for_in_func_nested_case ===
+fun scan(arg1: Text) {
+    let items = arg1
+    let hit = ""
+    trust $ for it in \${nameof(items)}; do case \$it in skip*) continue ;; stop*) {nameof(hit)}=\$it; break ;; esac; echo "saw \$it"; done $
+    trust $ echo "hit=[\$\{{nameof(hit)}:-none}]" $
+}
+scan("a skip1 b stop c d")
+scan("x y")
+
+// === control8__c8_31_if_comment_then_next_line ===
+let val = 3
+if val == 3 {
+    echo("three")
+} else {
+    if val == 4 {
+        echo("four")
+    }
+}
+while val > 0 {
+    val = val - 1
+}
+echo("val={val}")
+
+// === control8__c8_32_case_in_cond_negated_and ===
+trust $ check() \{ case \$1 in yes|y) return 0 ;; *) return 1 ;; esac; } $
+for w in ["yes", "no", "y", "maybe"] {
+    trust $ ! check "\${nameof(w)}" && [ "\${nameof(w)}" != maybe ] $
+    if status() == 0 {
+        echo("{w} rejected")
+    } else {
+        trust $ check "\${nameof(w)}" $
+        if status() == 0 {
+            echo("{w} accepted")
+        } else {
+            echo("{w} unsure")
+        }
+    }
+}
+
+// === control8__c8_33_while_read_exit_in_pipeline ===
+trust $ printf '%s\\n' 3 1 2 | while read -r v; do [ "\$v" -eq 1 ] && continue; echo "v=\$v"; done $
+echo("pipeline done")
+
+// === control8__c8_34_until_with_read_counter ===
+let queue = "job1 job2 SKIP job3 HALT job4"
+trust $ set -- \${nameof(queue)} $
+let done_n = 0
+while true {
+    trust $ [ \$# -eq 0 ] $
+    if status() == 0 { break }
+    let j = ""
+    trust $ {nameof(j)}=\$1 $
+    trust $ shift $
+    if j == "SKIP" {
+        trust $ continue $
+    }
+    if j == "HALT" {
+        trust $ break $
+    }
+    done_n = done_n + 1
+    echo("ran {j}")
+}
+trust $ echo "done=\${nameof(done_n)} left=\$#" $
+exit(status())
+
+// === control8__c8_35_nested_if_return_codes_chain ===
+fun classify(arg1: Text): Null? {
+    if arg1 == "" {
+        fail 4
+    } else {
+        trust $ [[ \$1 == *[!0-9]* ]] $
+        if status() == 0 {
+            fail 5
+        } else {
+            if (arg1 as Int) > 100 {
+                fail 6
+            }
+            return null
+        }
+    }
+}
+for v in ["", "12", "x9", "500", "42"] {
+    trust classify(v)
+    echo("[{v}] -> {status()}")
+}
+
+// === control8__c8_36_for_in_cmdsub_break_status ===
+let first = trust $ for x in p q r; do [ "\$x" = q ] && break; echo "\$x"; done $
+echo("first={first}")
+let second = trust $ while true; do echo hi; break; done; echo "rc=\$?" $
+echo(second)
+
+// === control9__c9_01_continue2_from_case ===
+for a in ["x1", "skip", "y2", "z3"] {
+    for b in [1, 2] {
+        if {
+            a == "skip" {
+                trust $ continue 2 $
+            }
+            else {
+                echo("{a}-{b}")
+            }
+        }
+    }
+    echo("end {a}")
+}
+
+// === control9__c9_02_shift_loop_double_dash ===
+let verbose = 0
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case "\$1" in -v) {nameof(verbose)}=1 ;; --) shift; break ;; -*) echo "unknown \$1" ;; *) echo "arg \$1" ;; esac $
+    trust $ shift $
+}
+trust $ echo "verbose=\${nameof(verbose)} rest=\$#" $
+trust $ for r in "\$@"; do echo "r:\$r"; done $
+exit(status())
+
+// === control9__c9_03_cstyle_comma_loop ===
+let i = 0
+let j = 0
+i = 0
+j = 5
+while i < j {
+    echo("i={i} j={j}")
+    i = i + 1
+    j = j - 1
+}
+echo("final {i} {j}")
+
+// === control9__c9_04_while_or_fallback ===
+let n = 0
+trust $ while [ "\${nameof(n)}" -lt 3 ]; do {nameof(n)}=\$(({nameof(n)} + 1)); [ "\${nameof(n)}" -eq 2 ] && continue; echo "n=\${nameof(n)}"; done || echo "never" $
+trust $ until [ "\${nameof(n)}" -gt 5 ]; do {nameof(n)}=\$(({nameof(n)}+2)); done && echo "reached \${nameof(n)}" || echo "fail" $
+exit(status())
+
+// === control9__c9_05_case_in_cmdsub ===
+let v = "beta"
+let res = ""
+trust $ {nameof(res)}=\$(case \${nameof(v)} in alpha) echo A;; beta|gamma) echo BG;; *) echo other;; esac) $
+echo("res={res}")
+trust $ echo "x: \$(case 3 in [0-9]) echo digit;; esac)" $
+exit(status())
+
+// === control9__c9_06_case_ranges_negated ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let kind = ""
+for s in ["42", "abc", "_x", "7q", ""] {
+    if {
+        bash_glob_match(s, "[0-9]*") {
+            kind = "starts-digit"
+        }
+        bash_glob_match(s, "[!a-z]*") {
+            kind = "not-lower"
+        }
+        s == "" {
+            kind = "empty"
+        }
+        else {
+            kind = "other"
+        }
+    }
+    echo("[{s}] {kind}")
+}
+
+// === control9__c9_07_nullglob_loop ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ shopt -s nullglob $
+trust $ touch b.txt a.txt $
+let cnt = 0
+trust $ for f in *.txt *.md; do {nameof(cnt)}=\$(({nameof(cnt)}+1)); echo "file \$f"; done $
+echo("count {cnt}")
+trust $ shopt -u nullglob $
+trust $ for g in *.zip; do echo "lit \$g"; done $
+trust rm(d, true, true)
+
+// === control9__c9_08_group_break_in_loop ===
+for i in [1, 2, 3, 4] {
+    echo("try {i}")
+    if "{i}" == "3" {
+        trust $ break $
+    }
+    echo("after {i}")
+}
+echo("done")
+
+// === control9__c9_09_read_null_delim ===
+let data = trust $ printf 'one\\0two words\\0three\\0' $
+trust $ while IFS= read -r -d '' item; do echo "<\$item>"; done < <(printf '%s' "\${nameof(data)}") $
+echo("rc={status()}")
+
+// === control9__c9_10_func_loop_return_pipeline ===
+trust $ find_first() \{ local want=\$1 x; for x in alpha beta gamma; do [ "\$x" = "\$want" ] && \{ echo "found:\$x"; return 0; }; done; echo "missing:\$want"; return 4; } $
+trust $ find_first beta && echo "ok1" $
+trust $ find_first delta || echo "rc=\$?" $
+trust $ find_first gamma | tr a-z A-Z $
+exit(status())
+
+// === control9__c9_11_infinite_for_break_nested_while ===
+while true {
+    let k = 0
+    while true {
+        k = k + 1
+        if k == 3 {
+            trust $ break $
+        }
+    }
+    echo("k={k}")
+    trust $ (( {nameof(k)} >= 3 )) && break $
+}
+echo("out")
+
+// === control9__c9_12_test_and_arith_mixed_if ===
+let x = 5
+let s = "hi"
+trust $ \{ (( {nameof(x)} > 3 )) && [[ \${nameof(s)} == h* ]] || [ -z "\${nameof(s)}" ]; } $
+if status() == 0 {
+    echo("a")
+}
+if (not (x < 3)) and (s != "") {
+    echo("b")
+}
+if (x != 0) and (s != "") {
+    echo("c")
+}
+trust $ [[ -n \$\{missing:-} ]] || (( {nameof(x)} == 5 )) $
+if status() == 0 {
+    echo("d")
+}
+
+// === control9__c9_13_pre_increment_loop_status ===
+let i = 0
+while true {
+    trust $ \{ (( ++{nameof(i)} < 4 )); } $
+    if status() != 0 { break }
+    echo("i={i}")
+}
+echo("after i={i} status={0}")
+let j = 0
+while true {
+    trust $ \{ (( {nameof(j)}++ < 2 )); } $
+    if status() != 0 { break }
+    echo("j={j}")
+}
+echo("j={j}")
+
+// === control9__c9_14_heredoc_in_while_break ===
+let count = 0
+trust $ while read -r cmd; do {nameof(count)}=\$(({nameof(count)}+1)); case "\$cmd" in stop) echo "stopping at \${nameof(count)}"; break ;; *) echo "run: \$cmd" ;; esac; done <<<'ls-like
+ping
+stop
+never' $
+echo("lines={count}")
+
+// === control9__c9_15_loop_array_mutation_break2 ===
+let items = ["a", "b", "c", "d"]
+for x in items {
+    for y in items {
+        if (x == "c") and (y == "b") {
+            trust $ break 2 $
+        }
+        trust $ printf '%s%s ' "\${nameof(x)}" "\${nameof(y)}" $
+    }
+}
+echo("")
+echo("n={len(items)}")
+
+// === control9__c9_16_until_read_here_string ===
+let line = ""
+while not (line == "done") {
+    trust $ read -r {nameof(line)} <<< "tok_\$\{RANDOM_FIXED:-x}" $
+    echo("got {line}")
+    line = "done"
+}
+let a = ""
+let b = ""
+trust $ read -r {nameof(a)} {nameof(b)} <<< "left right" $
+echo("{b} {a}")
+
+// === control9__c9_17_if_elif_func_neg_args ===
+trust $ is_even() \{ (( \$1 % 2 == 0 )); } $
+fun classify(arg1: Int) {
+    trust $ is_even "\$1" $
+    if status() != 0 {
+        echo("{arg1} odd")
+    } else {
+        if arg1 > 10 {
+            echo("{arg1} big-even")
+        } else {
+            echo("{arg1} small-even")
+        }
+    }
+}
+for n in [3, 8, 12] {
+    classify(n)
+}
+
+// === control9__c9_18_case_pattern_dollar_var_multi ===
+let pat1 = "*.log"
+let pat2 = "err?"
+for f in ["app.log", "err1", "notes.txt"] {
+    trust $ case \${nameof(f)} in \${nameof(pat1)}|\${nameof(pat2)}) echo "match \${nameof(f)}" ;; *.txt|*.md) echo "doc \${nameof(f)}" ;; *) echo "none \${nameof(f)}" ;; esac $
+}
+
+// === control9__c9_19_status_chain_loop_exit ===
+let fails = 0
+for step in ["one", "two", "three"] {
+    trust $ case \${nameof(step)} in two) false ;; *) true ;; esac || \{ {nameof(fails)}=\$(({nameof(fails)}+1)); echo "fail at \${nameof(step)}"; continue; } $
+    echo("pass {step}")
+}
+echo("fails={fails}")
+exit(fails)
+
+// === control9__c9_20_while_subshell_counter_lost ===
+let total = 0
+trust $ printf '1\\n2\\n3\\n' | while read -r v; do {nameof(total)}=\$(({nameof(total)}+v)); done $
+echo("total={total}")
+trust $ (( {nameof(total)} == 0 )) && echo "zero" $
+exit(status())
+
+// === control9__c9_21_select_like_numbered_menu ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let opts = ["red", "green", "blue"]
+let i = 1
+for o in opts {
+    trust $ printf '%d) %s\\n' "\${nameof(i)}" "\${nameof(o)}" $
+    i = i + 1
+}
+let choice = 2
+let picked = ""
+if {
+    bash_glob_match("{choice}", "[1-3]") {
+        trust $ {nameof(picked)}=\$\{{nameof(opts)}[{nameof(choice)}-1]} $
+    }
+    else {
+        picked = "none"
+    }
+}
+echo("picked={picked}")
+
+// === control9__c9_22_nested_func_case_status_loop ===
+fun check(arg1: Text): Null? {
+    if {
+        arg1 == "ok" {
+            return null
+        }
+        arg1 == "warn" {
+            fail 1
+        }
+        else {
+            fail 2
+        }
+    }
+}
+for s in ["ok", "warn", "bad"] {
+    trust check(s)
+    let rc = status()
+    if rc == 0 {
+        echo("{s} good")
+    } else {
+        if rc == 1 {
+            echo("{s} meh")
+        } else {
+            echo("{s} rc={rc}")
+        }
+    }
+}
+trust check("bad")
+echo("last={status()}")
+
+// === control9__c9_23_for_in_if_in_while_read_file ===
+let f = trust $ mktemp $
+trust $ printf 'a b\\nc d e\\n\\nf\\n' > "\${nameof(f)}" $
+let n = 0
+trust $ while read -r -a words; do {nameof(n)}=\$(({nameof(n)}+1)); if [ \$\{#words[@]} -eq 0 ]; then continue; fi; for w in "\$\{words[@]}"; do if [[ \$w == d ]]; then echo "found d on \${nameof(n)}"; break 2; fi; done; done < "\${nameof(f)}" $
+trust rm(f, false, true)
+echo("n={n}")
+
+// === control9_min__m01_cmdsub_case_pipe_pattern ===
+let res = ""
+trust $ {nameof(res)}=\$(case beta in beta|gamma) echo BG;; esac) $
+echo(res)
+
+// === control9_min__m02_cmdsub_case_pipe_var ===
+let v = "beta"
+let res = ""
+trust $ {nameof(res)}=\$(case \${nameof(v)} in beta|gamma) echo BG;; *) echo o;; esac) $
+echo(res)
+
+// === control9_min__m03_neg_arith_if ===
+let x = 5
+if not (x < 3) {
+    echo("b")
+}
+
+// === control9_min__m04_neg_arith_and ===
+let x = 5
+if (not (x < 3)) and (true) {
+    echo("b")
+}
+
+// === control9_min__m05_neg_test_and ===
+if (not (1 == 2)) and (true) {
+    echo("b")
+}
+
+// === control9_min__m06_neg_arith_andlist ===
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) && echo b $
+exit(status())
+
+// === control9_min__m07_neg_arith_rc ===
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) $
+echo("rc={status()}")
+
+// === control9_min__m08_case_oneline_ok ===
+if {
+    "3" == "3" {
+        echo("ok")
+    }
+}
+
+// === control9_min__m10_cmdsub_case_oneline ===
+trust $ echo "\$(case 3 in 3) echo d;; esac)" $
+exit(status())
+
+// === control9_min__m11_cmdsub_case_two_clauses ===
+let res = ""
+trust $ {nameof(res)}=\$(case b in a) echo A;; b) echo B;; esac) $
+echo(res)
+
+// === control9_min__m12_cmdsub_case_default ===
+let res = ""
+trust $ {nameof(res)}=\$(case b in a) echo A;; *) echo B;; esac) $
+echo(res)
+
+// === control9_min__m13_cmdsub_case_two_clauses_spaced ===
+let res = ""
+trust $ {nameof(res)}=\$(case b in a) echo A ;; b) echo B ;; esac) $
+echo(res)
+
+// === control9_min__m14_neg_arith_zero ===
+trust $ ! (( 0 )) $
+echo("rc={status()}")
+
+// === control9_min__m15_neg_arith_one ===
+trust $ ! (( 1 )) $
+echo("rc={status()}")
+
+// === control9_min__m16_neg_arith_and_var ===
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) && echo yes $
+exit(status())
+
+// === control9_min__m18_neg_dbl_bracket ===
+let x = 5
+trust $ ! [[ {nameof(x)} -lt 3 ]] $
+echo("rc={status()}")
+
+// === control9_min__m19_arith_status_var_only ===
+let x = 5
+trust $ (( {nameof(x)} < 3 )) $
+echo("rc={status()}")
+
+// === control9_min__m20_neg_arith_var_echo ===
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) $
+echo("rc={status()}")
+echo("x={x}")
+
+// === control9_min__m21_neg_arith_var_echo2 ===
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) $
+echo("rc={status()}")
+echo(x)
+
+// === control__c01_if_elif_else ===
+for n in [1, 5, 10, -3] {
+    if n < 0 {
+        echo("{n} negative")
+    } else {
+        if n == 1 {
+            echo("{n} one")
+        } else {
+            if n > 5 {
+                echo("{n} big")
+            } else {
+                echo("{n} small")
+            }
+        }
+    }
+}
+
+// === control__c02_nested_if ===
+let a = 3
+let b = 7
+if a > 1 {
+    if b > 5 {
+        echo("both")
+        if a == 3 {
+            echo("deep")
+        }
+    } else {
+        echo("only a")
+    }
+}
+
+// === control__c03_while_loop ===
+let i = 0
+let sum = 0
+while i < 5 {
+    i = i + 1
+    sum = sum + i
+}
+echo("i={i} sum={sum}")
+
+// === control__c04_until_loop ===
+let count = 3
+while not (count == 0) {
+    echo("count: {count}")
+    count = count - 1
+}
+echo("done")
+
+// === control__c05_for_words ===
+let fruits = "apple banana cherry"
+trust $ for f in \${nameof(fruits)}; do echo "fruit=\$f"; done $
+for w in ["one", "two three", "four"] {
+    echo("[{w}]")
+}
+
+// === control__c06_for_brace_range ===
+trust $ for i in \{1..5}; do printf '%s ' "\$i"; done $
+echo("")
+trust $ for c in \{a..d}; do echo -n "\$c"; done $
+echo("")
+trust $ for x in \{x,y,z}; do echo "item-\$x"; done $
+exit(status())
+
+// === control__c07_for_glob ===
+let dir = trust $ mktemp -d $
+trust $ cd "\${nameof(dir)}" || exit 1 $
+trust $ touch b.txt a.txt c.log $
+trust $ for f in *.txt; do echo "file: \$f"; done $
+trust $ echo "count: \$(ls *.txt | wc -l)" $
+trust $ cd / && rm -rf "\${nameof(dir)}" $
+exit(status())
+
+// === control__c08_break_continue ===
+let i = 0
+for i_item in [1, 2, 3, 4, 5, 6, 7, 8] {
+    i = i_item
+    if i % 2 == 0 {
+        trust $ continue $
+    }
+    if i == 7 {
+        trust $ break $
+    }
+    echo("odd {i}")
+}
+echo("after: {i}")
+
+// === control__c09_break_n ===
+let i = 0
+let j = ""
+for i_item in [1, 2, 3] {
+    i = i_item
+    for j_item in ["a", "b", "c"] {
+        j = j_item
+        if j == "b" {
+            trust $ continue 2 $
+        }
+        echo("{i}{j}")
+    }
+    echo("never {i}")
+}
+for i_2 in [1, 2, 3] {
+    for j_2 in ["x", "y"] {
+        echo("{i_2}{j_2}")
+        if (j_2 == "y") and ("{i_2}" == "2") {
+            trust $ break 2 $
+        }
+    }
+}
+echo("end")
+
+// === control__c10_case_basic ===
+import { starts_with } from "std/text"
+
+for opt in ["start", "stop", "restart", "status", "foo"] {
+    if {
+        opt == "start" or opt == "begin" {
+            echo("starting")
+        }
+        opt == "stop" {
+            echo("stopping")
+        }
+        starts_with(opt, "re") {
+            echo("restart-like")
+        }
+        else {
+            echo("unknown: {opt}")
+        }
+    }
+}
+
+// === control__c11_case_fallthrough ===
+let x = "b"
+trust $ case \${nameof(x)} in a) echo "A" ;; b) echo "B" ;& c) echo "C (fell through)" ;; d) echo "D" ;; esac $
+let y = "apple"
+trust $ case \${nameof(y)} in a*) echo "starts with a" ;;& *le) echo "ends with le" ;;& *) echo "default-ish" ;; esac $
+exit(status())
+
+// === control__c12_case_quoted_patterns ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let v = "hello world"
+if {
+    v == "hello world" {
+        echo("exact quoted")
+    }
+    else {
+        echo("no")
+    }
+}
+let p = "*.sh"
+trust $ case "file.sh" in \${nameof(p)}) echo "glob var matched" ;; *) echo "no match" ;; esac $
+if {
+    "a*b" == "a*b" {
+        echo("literal star")
+    }
+    bash_glob_match("a*b", "a*b") {
+        echo("glob")
+    }
+}
+
+// === control__c13_and_or_chains ===
+if true {
+    echo("one")
+}
+if false {
+    echo("two")
+}
+if not (false) {
+    echo("three")
+}
+if not (true) {
+    echo("four")
+}
+trust $ [ -d /nonexistent_dir_xyz ] && echo "dir" || echo "no dir" $
+if not ((false) or (false)) {
+    echo("chained")
+}
+if not ((true) and (false)) {
+    echo("fallback")
+}
+
+// === control__c14_negation ===
+trust $ [ -f /nonexistent_file_abc ] $
+if status() != 0 {
+    echo("missing")
+}
+if not (false) {
+    echo("neg false is true")
+}
+if not (true) {
+    echo("bad")
+} else {
+    echo("good")
+}
+let x = ""
+if not (x != "") {
+    echo("empty")
+}
+trust $ ! grep -q zzz <<< "abc" $
+echo("status={status()}")
+
+// === control__c15_test_brackets_strings ===
+let a = "abc"
+let b = "abd"
+let e = ""
+if a == "abc" {
+    echo("eq")
+}
+if a != b {
+    echo("ne")
+}
+if e == "" {
+    echo("z")
+}
+if a != "" {
+    echo("n")
+}
+trust $ [ "\${nameof(a)}" \\< "\${nameof(b)}" ] && echo "lt" $
+if not (a == "") {
+    echo("not z")
+}
+if a == "abc" {
+    echo("test cmd")
+}
+if not ("" != "") {
+    echo("test empty false")
+}
+
+// === control__c16_dbl_brackets ===
+let a = "hello"
+trust $ [[ \${nameof(a)} == h* ]] $
+if status() == 0 {
+    echo("glob prefix")
+}
+if a == "hello" {
+    echo("quoted part")
+}
+if a != "world" {
+    echo("not world")
+}
+trust $ [[ "abc" < "abd" ]] $
+if status() == 0 {
+    echo("lt")
+}
+if ("" == "") and ("x" != "") {
+    echo("zn")
+}
+let pat = "h*o"
+trust $ [[ \${nameof(a)} == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("var glob")
+}
+if a == pat {
+    echo("bad quoted")
+} else {
+    echo("quoted literal")
+}
+
+// === control__c17_file_tests ===
+let t = trust $ mktemp -d $
+let f = "{t}/file.txt"
+let d = "{t}/sub"
+trust $ echo data > "\${nameof(f)}" $
+trust $ mkdir "\${nameof(d)}" $
+trust $ [ -f "\${nameof(f)}" ] && echo "regular" $
+trust $ [ -d "\${nameof(d)}" ] && echo "dir" $
+trust $ [ -e "\${nameof(t)}/none" ] || echo "no such" $
+trust $ [[ -e \${nameof(f)} && -s \${nameof(f)} ]] && echo "exists and nonempty" $
+trust $ [ -d "\${nameof(f)}" ] || echo "file is not dir" $
+trust rm(t, true, true)
+
+// === control__c18_regex_bash_rematch ===
+let s = "key=value42"
+trust $ [[ \${nameof(s)} =~ ^([a-z]+)=([a-z]+)([0-9]+)\$ ]] $
+if status() == 0 {
+    trust $ echo "full: \$\{BASH_REMATCH[0]}" $
+    trust $ echo "k: \$\{BASH_REMATCH[1]}" $
+    trust $ echo "v: \$\{BASH_REMATCH[2]}" $
+    trust $ echo "n: \$\{BASH_REMATCH[3]}" $
+}
+let re = "^[0-9]+$"
+for x in ["12", "ab"] {
+    trust $ [[ \${nameof(x)} =~ \${nameof(re)} ]] $
+    if status() == 0 {
+        echo("{x} numeric")
+    } else {
+        echo("{x} not")
+    }
+}
+trust $ [[ "no" =~ ^yes\$ ]] $
+if status() == 0 {
+    echo("bad")
+} else {
+    echo("no match ok")
+}
+
+// === control__c19_while_read_vars ===
+let t = trust $ mktemp $
+trust $ printf 'alpha 1\\nbeta 2\\ngamma 3\\n' > "\${nameof(t)}" $
+let total = 0
+let last = ""
+trust $ while read -r name val; do {nameof(total)}=\$(({nameof(total)} + val)); {nameof(last)}=\$name; done < "\${nameof(t)}" $
+echo("total={total} last={last}")
+trust rm(t, false, true)
+
+// === control__c20_vars_in_branches ===
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-fast} $
+let result = ""
+let level = 0
+if mode == "fast" {
+    result = "quick"
+    level = 1
+} else {
+    result = "slow"
+    level = 9
+}
+echo("result={result} level={level}")
+let found = ""
+let item = ""
+for item_item in ["a", "b", "c", "d"] {
+    item = item_item
+    if item == "c" {
+        found = item
+        trust $ break $
+    }
+}
+echo("found={found} item={item}")
+
+// === control__c21_true_false_colon ===
+trust $ : \$\{X:=default} $
+trust $ echo "X=\$X" $
+if true {
+    echo("colon true")
+}
+trust $ true $
+echo("true={0}")
+trust $ false $
+echo("false={status()}")
+while false {
+    echo("never")
+}
+if true {
+    echo("yes")
+}
+let x = trust $ false || echo fallback $
+echo(x)
+
+// === control__c22_while_true_break ===
+let n = 0
+while true {
+    n = n + 1
+    if {
+        "{n}" == "4" {
+            trust $ break $
+        }
+        else {
+            echo("n={n}")
+        }
+    }
+}
+echo("stopped at {n}")
+
+// === control_min__m01_loop_var_after ===
+let i = 0
+for i_item in [1, 2, 3] {
+    i = i_item
+    trust $ : $
+}
+echo("after: {i}")
+
+// === control_min__m02_loop_var_after_break ===
+let i = 0
+for i_item in [1, 2, 3] {
+    i = i_item
+    if "{i}" == "2" {
+        trust $ break $
+    }
+}
+echo("after: {i}")
+
+// === control_min__m03_case_var_pattern ===
+let p = "*.sh"
+trust $ case "file.sh" in \${nameof(p)}) echo "matched" ;; *) echo "no match" ;; esac $
+exit(status())
+
+// === control_min__m04_dbl_bracket_var_pattern ===
+let pat = "h*o"
+trust $ [[ hello == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("matched")
+} else {
+    echo("no")
+}
+
+// === control_min__m05_dbl_bracket_var_pattern_lit ===
+let pat = "h*"
+let a = "hello"
+trust $ [[ \${nameof(a)} == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("matched")
+} else {
+    echo("no")
+}
+
+// === control_min__m06_case_var_pattern_only_star ===
+let p = "h*"
+trust $ case hello in \${nameof(p)}) echo "matched" ;; esac $
+exit(status())
+
+// === control_min__m07_while_var_after ===
+let i = "0"
+let x = ""
+for x_item in ["a", "b"] {
+    x = x_item
+    i = x
+}
+echo("x={x} i={i}")
+

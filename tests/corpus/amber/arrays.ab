@@ -1,0 +1,3236 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/arrays.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === arrays10__t01_head_tail_slice ===
+let items = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+let head = [Text]
+trust $ {nameof(head)}=("\$\{{nameof(items)}[@]:0:3}") $
+let tail = [Text]
+trust $ {nameof(tail)}=("\$\{{nameof(items)}[@]: -2}") $
+trust $ echo "head: \$\{{nameof(head)}[*]}" $
+trust $ echo "tail: \$\{{nameof(tail)}[*]}" $
+echo("count: {len(head)} {len(tail)}")
+
+// === arrays10__t02_last_elem_idioms ===
+let stack = ["one", "two", "three"]
+trust $ echo "last1: \$\{{nameof(stack)}[-1]}" $
+trust $ echo "last2: \$\{{nameof(stack)}[\$\{#{nameof(stack)}[@]}-1]}" $
+let n = "{len(stack)}"
+trust $ echo "last3: \$\{{nameof(stack)}[{nameof(n)}-1]}" $
+trust $ unset '{nameof(stack)}[-1]' $
+trust $ echo "after: \$\{{nameof(stack)}[*]} (\$\{#{nameof(stack)}[@]})" $
+exit(status())
+
+// === arrays10__t03_length_of_first_elem ===
+let words = ["hello", "world"]
+trust $ echo "\$\{#{nameof(words)}}" $
+trust $ echo "\$\{#{nameof(words)}[1]}" $
+echo(len(words))
+
+// === arrays10__t04_set_u_empty_idiom ===
+trust $ set -u $
+let args = [Text]
+let a = ""
+trust $ for {nameof(a)} in \$\{{nameof(args)}[@]+"\$\{{nameof(args)}[@]}"}; do echo "arg: \${nameof(a)}"; done $
+args += ["x", "y"]
+trust $ for {nameof(a)} in \$\{{nameof(args)}[@]+"\$\{{nameof(args)}[@]}"}; do echo "arg: \${nameof(a)}"; done $
+echo("n={len(args)}")
+
+// === arrays10__t05_cond_membership_pattern ===
+let allowed = ["read", "write", "exec"]
+fun check(arg1: Text) {
+    trust $ [[ " \$\{{nameof(allowed)}[*]} " == *" \$1 "* ]] $
+    if status() == 0 {
+        echo("{arg1}: yes")
+    } else {
+        echo("{arg1}: no")
+    }
+}
+check("write")
+check("delete")
+check("exec")
+check("re")
+
+// === arrays10__t06_reverse_c_loop ===
+let src = ["a", "b", "c", "d"]
+let rev = [Text]
+trust $ for (( i=\$\{#{nameof(src)}[@]}-1; i>=0; i-- )); do {nameof(rev)}+=("\$\{{nameof(src)}[i]}"); done $
+trust $ printf '%s\\n' "\$\{{nameof(rev)}[@]}" $
+exit(status())
+
+// === arrays10__t07_pattern_replace_all ===
+let paths = ["/usr/bin", "/usr/local/lib", "/opt/app"]
+let fixed = [Text]
+trust $ {nameof(fixed)}=("\$\{{nameof(paths)}[@]/#\\/usr/\\/mnt}") $
+trust $ echo "\$\{{nameof(fixed)}[@]}" $
+let dirs = [Text]
+trust $ {nameof(dirs)}=("\$\{{nameof(paths)}[@]//\\//_}") $
+trust $ echo "\$\{{nameof(dirs)}[@]}" $
+exit(status())
+
+// === arrays10__t08_upper_all_elems ===
+let names = ["ann", "bob", "cy"]
+trust $ echo "\$\{{nameof(names)}[@]^}" $
+trust $ echo "\$\{{nameof(names)}[@]^^}" $
+trust $ echo "\$\{{nameof(names)}[1]^^}" $
+exit(status())
+
+// === arrays10__t09_elem_is_set ===
+let sparse = [Text]
+trust $ {nameof(sparse)}=([0]=a [3]=d) $
+for i in [0, 1, 2, 3] {
+    trust $ [[ -v {nameof(sparse)}[\${nameof(i)}] ]] $
+    if status() == 0 {
+        trust $ echo "\${nameof(i)} set: \$\{{nameof(sparse)}[\${nameof(i)}]}" $
+    } else {
+        echo("{i} unset")
+    }
+}
+
+// === arrays10__t10_shift_rest_into_array ===
+let r = ""
+trust $ main() \{ local cmd=\$1; shift; local rest=("\$@"); echo "cmd=\$cmd count=\$\{#rest[@]}"; for {nameof(r)} in "\$\{rest[@]}"; do echo " - \${nameof(r)}"; done; } $
+trust $ main build "app one" two $
+trust $ main ping $
+exit(status())
+
+// === arrays10__t11_local_arr_from_args ===
+trust $ show() \{ local -a list=("\$@"); local i; for i in "\$\{!list[@]}"; do echo "\$i:\$\{list[\$i]}"; done; } $
+trust $ show x "y z" $
+trust $ show $
+exit(status())
+
+// === arrays10__t12_printf_pipe_sort ===
+let fruits = ["pear", "apple", "fig", "banana"]
+trust $ printf '%s\\n' "\$\{{nameof(fruits)}[@]}" | sort | while read -r f; do echo "fruit=\$f"; done $
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(fruits)}[@]}" | sort)) $
+trust $ echo "first=\$\{{nameof(sorted)}[0]} last=\$\{{nameof(sorted)}[-1]}" $
+exit(status())
+
+// === arrays10__t13_read_ra_comma ===
+let line = "red,green,,blue"
+let colors = ""
+trust $ IFS=, read -ra {nameof(colors)} <<< "\${nameof(line)}" $
+trust $ echo "n=\$\{#{nameof(colors)}[@]}" $
+trust $ for c in "\$\{{nameof(colors)}[@]}"; do echo "[\$c]"; done $
+exit(status())
+
+// === arrays10__t14_glob_in_cmdsubst_array ===
+trust $ cd "\$(mktemp -d)" || exit 1 $
+trust $ touch a.txt b.txt c.log $
+let files = [Text]
+trust $ {nameof(files)}=( \$(echo *.txt) ) $
+trust $ echo "\$\{#{nameof(files)}[@]}: \$\{{nameof(files)}[*]}" $
+let logs = [Text]
+trust $ {nameof(logs)}=( *.log ) $
+trust $ echo "\$\{{nameof(logs)}[0]}" $
+let none = [Text]
+trust $ {nameof(none)}=( *.zip ) $
+trust $ echo "\$\{#{nameof(none)}[@]} \$\{{nameof(none)}[0]}" $
+exit(status())
+
+// === arrays10__t15_seq_array_sum ===
+let nums = [Text]
+trust $ {nameof(nums)}=(\$(seq 1 5)) $
+let total = 0
+let n = ""
+for n_item in nums {
+    n = n_item
+    total = total + (n as Int)
+}
+echo("total={total}")
+let squares = [Text]
+for n_2 in nums {
+    trust $ {nameof(squares)}+=(\$(( {nameof(n_2)} * {nameof(n_2)} ))) $
+}
+trust $ echo "\$\{{nameof(squares)}[*]}" $
+exit(status())
+
+// === arrays10__t16_array_of_commands ===
+trust $ cmds=("echo one" "printf '%s\\n' two" "echo three") $
+trust $ for c in "\$\{cmds[@]}"; do eval "\$c"; done $
+exit(status())
+
+// === arrays10__t17_plus_eq_array_then_index ===
+let arr = [Text]
+arr += ["a", "b"]
+arr += ["c d"]
+trust $ {nameof(arr)}[1]+=X $
+echo(len(arr))
+trust $ printf '[%s]\\n' "\$\{{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays10__t18_assoc_key_from_var ===
+trust $ declare -A stock $
+let item = "apple"
+trust $ stock[\${nameof(item)}]=3 $
+trust $ stock["\${nameof(item)}"]=\$(( \$\{stock[\${nameof(item)}]} + 2 )) $
+trust $ stock[pear]=0 $
+trust $ echo "apple=\$\{stock[apple]} pear=\$\{stock[pear]}" $
+trust $ for k in \$(printf '%s\\n' "\$\{!stock[@]}" | sort); do echo "key \$k"; done $
+exit(status())
+
+// === arrays10__t19_default_on_array ===
+let empty = [Text]
+let full = ["q"]
+trust $ echo "[\$\{{nameof(empty)}[@]:-none}]" $
+trust $ echo "[\$\{{nameof(full)}[@]:-none}]" $
+trust $ echo "[\$\{{nameof(empty)}[0]-unset}]" $
+trust $ echo "[\$\{{nameof(empty)}[*]:+has}]" $
+exit(status())
+
+// === arrays10__t20_map_with_callback_fn ===
+trust $ map() \{ local fn=\$1; shift; local out=() x; for x in "\$@"; do out+=("\$(\$fn "\$x")"); done; printf '%s\\n' "\$\{out[@]}"; } $
+trust $ double() \{ echo \$(( \$1 * 2 )); } $
+trust $ map double 1 2 3 $
+trust $ wrap() \{ echo "<\$1>"; } $
+trust $ map wrap alpha beta $
+exit(status())
+
+// === arrays10__t21_array_equality_compare ===
+trust $ a=(1 2 3) $
+trust $ b=(1 2 3) $
+trust $ c=(1 2 4) $
+fun same(arg1: Text, arg2: Text) {
+    trust $ local x=("\$\{!1}") $
+    trust $ local y=("\$\{!2}") $
+    trust $ [[ "\$\{x[*]}" == "\$\{y[*]}" ]] && echo "\$1 == \$2" || echo "\$1 != \$2" $
+}
+same("a", "b")
+same("a", "c")
+
+// === arrays10__t22_nested_loop_pairs ===
+let left = ["x", "y"]
+let right = [1, 2, 3]
+let pairs = [Text]
+for l in left {
+    for r in right {
+        pairs += ["{l}{r}"]
+    }
+}
+trust $ echo "\$\{#{nameof(pairs)}[@]} pairs: \$\{{nameof(pairs)}[*]}" $
+exit(status())
+
+// === arrays10__t23_declare_p_array ===
+trust $ colors=(red green) $
+trust $ declare -p colors $
+exit(status())
+
+// === arrays10__t24_cond_len_on_array ===
+let queue = ["job1", "job2"]
+if len(queue) > 1 {
+    echo("busy: {len(queue)}")
+}
+trust $ [[ -n \$\{{nameof(queue)}[0]} ]] && echo "first=\$\{{nameof(queue)}[0]}" $
+exit(status())
+
+// === arrays10__t25_local_array_v_check ===
+trust $ check() \{ local -a vals=("\$@"); if [[ -v vals[1] ]]; then echo "has second: \$\{vals[1]}"; else echo "no second"; fi; } $
+trust $ check a $
+trust $ check a b $
+exit(status())
+
+// === arrays10_min__m1_v_literal_idx ===
+let a = ["x", "y"]
+trust $ [[ -v {nameof(a)}[1] ]] && echo set1 $
+trust $ [[ -v {nameof(a)}[5] ]] || echo unset5 $
+exit(status())
+
+// === arrays10_min__m2_v_var_idx ===
+let a = ["x", "y"]
+let i = 1
+trust $ [[ -v {nameof(a)}[\${nameof(i)}] ]] && echo set $
+exit(status())
+
+// === arrays10_min__m3_n_var_idx ===
+let a = ["x", "y"]
+let i = 1
+trust $ [[ -n \$\{{nameof(a)}[\${nameof(i)}]} ]] && echo nonempty $
+exit(status())
+
+// === arrays10_min__m4_v_assoc_var ===
+trust $ declare -A m=([k]=1) $
+let key = "k"
+trust $ [[ -v m[\${nameof(key)}] ]] && echo yes $
+exit(status())
+
+// === arrays10_min__m5_v_plain_var ===
+trust $ x=1 $
+trust $ [[ -v x ]] && echo xset $
+exit(status())
+
+// === arrays10_min__n2 ===
+let a = ["x", "y"]
+trust $ [[ -v {nameof(a)}[1] ]] && echo set1 $
+trust $ echo "\$\{{nameof(a)}[0]}" $
+exit(status())
+
+// === arrays10_min__n3 ===
+let a = ["x", "y"]
+trust $ [[ -n \$\{{nameof(a)}[1]} ]] && echo set1 $
+exit(status())
+
+// === arrays10_min__n4 ===
+trust $ a=(x y) $
+trust $ [[ -v a ]] && echo set1 $
+exit(status())
+
+// === arrays10_min__n5 ===
+let a = ["x", "y"]
+trust $ [[ -v {nameof(a)}[1] ]] && echo set1 $
+trust $ echo "\$\{{nameof(a)}[@]}" $
+exit(status())
+
+// === arrays2__x01_append_loop ===
+let arr = [Text]
+for x in ["apple", "banana", "cherry"] {
+    arr += [x]
+}
+arr += ["date"]
+echo("count: {len(arr)}")
+trust $ for i in "\$\{!{nameof(arr)}[@]}"; do echo "\$i: \$\{{nameof(arr)}[\$i]}"; done $
+exit(status())
+
+// === arrays2__x02_append_numbers ===
+let nums = [Text]
+let i = 1
+while i <= 5 {
+    trust $ {nameof(nums)}+=(\$(({nameof(i)} * {nameof(i)}))) $
+    i = i + 1
+}
+let total = 0
+for n in nums {
+    total = total + (n as Int)
+}
+trust $ echo "squares: \$\{{nameof(nums)}[*]}" $
+echo("sum: {total}")
+
+// === arrays2__x03_mapfile_lines ===
+trust $ cat > data.txt <<<'alpha
+beta
+
+gamma' $
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < data.txt $
+echo("n={len(lines_var)}")
+for l in lines_var {
+    echo("[{l}]")
+}
+
+// === arrays2__x04_read_csv_ifs ===
+let line = "red,green,blue,yellow"
+let colors = ""
+trust $ IFS=, read -ra {nameof(colors)} <<< "\${nameof(line)}" $
+trust $ echo "count \$\{#{nameof(colors)}[@]}" $
+trust $ echo "second: \$\{{nameof(colors)}[1]}" $
+trust $ printf '%s\\n' "\$\{{nameof(colors)}[@]}" | sort $
+exit(status())
+
+// === arrays2__x05_func_pass_args ===
+let a = ""
+trust $ show_all() \{ local count=\$#; echo "got \$count args"; for {nameof(a)} in "\$@"; do echo "arg: \${nameof(a)}"; done; } $
+let words = ["one", "two three", "four"]
+trust $ show_all "\$\{{nameof(words)}[@]}" $
+trust $ show_all "\$\{{nameof(words)}[*]}" $
+exit(status())
+
+// === arrays2__x06_global_modify_func ===
+let stack = [Text]
+fun push(arg1: Text) {
+    stack += [arg1]
+}
+fun pop(): Null? {
+    let n = "{len(stack)}"
+    if (n as Int) == 0 {
+        echo("empty")
+        fail 1
+    }
+    trust $ unset '{nameof(stack)}[{nameof(n)}-1]' $
+    trust $ {nameof(stack)}=("\$\{{nameof(stack)}[@]}") $
+}
+push("a")
+push("b")
+push("c")
+trust $ echo "size \$\{#{nameof(stack)}[@]} top \$\{{nameof(stack)}[-1]}" $
+trust pop()
+trust $ echo "size \$\{#{nameof(stack)}[@]} top \$\{{nameof(stack)}[-1]}" $
+trust pop()
+trust pop()
+trust pop()
+if status() != 0 {
+    echo("pop failed")
+}
+
+// === arrays2__x07_return_array_echo ===
+trust $ make_list() \{ local i; for (( i = 1; i <= \$1; i++ )); do echo "item\$i"; done; } $
+let items = [Text]
+trust $ {nameof(items)}=(\$(make_list 4)) $
+echo("len {len(items)}")
+trust $ echo "last \$\{{nameof(items)}[-1]}" $
+exit(status())
+
+// === arrays2__x08_bubble_sort ===
+let arr = ["42", "7", "19", "3", "88", "1"]
+let n = "{len(arr)}"
+let tmp = ""
+let i = 0
+while i < (n as Int) - 1 {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(arr)}[{nameof(j)}] > {nameof(arr)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(tmp)}=\$\{{nameof(arr)}[{nameof(j)}]} $
+            trust $ {nameof(arr)}[{nameof(j)}]=\$\{{nameof(arr)}[{nameof(j)}+1]} $
+            arr[j + 1] = tmp
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays2__x09_sort_via_command ===
+let names = ["delta", "alpha", "charlie", "bravo"]
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(names)}[@]}" | sort)) $
+trust $ echo "first=\$\{{nameof(sorted)}[0]} last=\$\{{nameof(sorted)}[\$\{#{nameof(sorted)}[@]}-1]}" $
+trust $ echo "\$\{{nameof(sorted)}[*]}" $
+exit(status())
+
+// === arrays2__x10_search_array ===
+let fruits = ["apple", "banana", "cherry", "date"]
+trust $ find_index() \{ local target=\$1 i; for i in "\$\{!{nameof(fruits)}[@]}"; do if [[ \$\{{nameof(fruits)}[i]} == "\$target" ]]; then echo "\$i"; return 0; fi; done; return 1; } $
+let idx = ""
+for q in ["cherry", "kiwi"] {
+    trust $ {nameof(idx)}=\$(find_index "\${nameof(q)}") $
+    if status() == 0 {
+        echo("{q} found at {idx}")
+    } else {
+        echo("{q} not found")
+    }
+}
+
+// === arrays2__x11_dedup ===
+let input = ["b", "a", "c", "a", "b", "d", "c"]
+let uniq_list = [Text]
+for item in input {
+    let seen = 0
+    for u in uniq_list {
+        if u == item {
+            seen = 1
+            trust $ break $
+        }
+    }
+    if seen == 0 {
+        uniq_list += [item]
+    }
+}
+trust $ echo "\$\{{nameof(uniq_list)}[@]}" $
+echo("count={len(uniq_list)}")
+
+// === arrays2__x12_grid_2d ===
+let ROWS = 3
+let COLS = 4
+let grid = [Text]
+let r = 0
+let c = 0
+r = 0
+while r < ROWS {
+    c = 0
+    while c < COLS {
+        grid[r * COLS + c] = "{r * 10 + c}"
+        c = c + 1
+    }
+    r = r + 1
+}
+r = 0
+while r < ROWS {
+    let line = ""
+    c = 0
+    while c < COLS {
+        trust $ {nameof(line)}+="\$\{{nameof(grid)}[{nameof(r)} * {nameof(COLS)} + {nameof(c)}]} " $
+        c = c + 1
+    }
+    echo(line)
+    r = r + 1
+}
+echo("elements: {len(grid)}")
+
+// === arrays2__x13_assoc_count ===
+trust $ declare -A count $
+let words = ["the", "cat", "the", "dog", "a", "cat", "the"]
+for w in words {
+    trust $ (( count[\${nameof(w)}]++ )) $
+}
+trust $ for k in \$(printf '%s\\n' "\$\{!count[@]}" | sort); do echo "\$k=\$\{count[\$k]}"; done $
+trust $ echo "keys: \$\{#count[@]}" $
+exit(status())
+
+// === arrays2__x14_assoc_iterate ===
+trust $ declare -A capital=([France]=Paris [Japan]=Tokyo [Peru]=Lima) $
+for country in ["France", "Japan", "Peru", "Spain"] {
+    trust $ [[ -n \$\{capital[\${nameof(country)}]} ]] $
+    if status() == 0 {
+        trust $ echo "\${nameof(country)} -> \$\{capital[\${nameof(country)}]}" $
+    } else {
+        echo("{country} -> unknown")
+    }
+}
+trust $ unset 'capital[Japan]' $
+trust $ echo "remaining \$\{#capital[@]}" $
+exit(status())
+
+// === arrays2__x15_empty_checks ===
+let empty = [Text]
+if len(empty) == 0 {
+    echo("empty array")
+}
+trust $ [[ -z "\$\{{nameof(empty)}[*]}" ]] $
+if status() == 0 {
+    echo("joined empty")
+}
+for x in empty {
+    echo("never {x}")
+}
+empty += ["first"]
+trust $ echo "now \$\{#{nameof(empty)}[@]}: \$\{{nameof(empty)}[0]}" $
+exit(status())
+
+// === arrays2__x16_numeric_vs_string ===
+let nums = [10, 9, 100, 1]
+let strs = [10, 9, 100, 1]
+echo("nums max:")
+let m = ""
+trust $ {nameof(m)}=\$\{{nameof(nums)}[0]} $
+for n in nums {
+    if n > (m as Int) {
+        m = "{n}"
+    }
+}
+echo(m)
+echo("strs max:")
+trust $ {nameof(m)}=\$\{{nameof(strs)}[0]} $
+for s in strs {
+    trust $ [[ \${nameof(s)} > \${nameof(m)} ]] && {nameof(m)}=\${nameof(s)} $
+}
+echo(m)
+
+// === arrays2__x17_replace_pattern ===
+let files = ["report.txt", "notes.txt", "report_old.txt"]
+trust $ echo "\$\{{nameof(files)}[@]/report/summary}" $
+trust $ echo "\$\{{nameof(files)}[@]/.txt/.md}" $
+trust $ echo "\$\{{nameof(files)}[0]/#report/R}" $
+exit(status())
+
+// === arrays2__x18_custom_ifs_join ===
+let parts = ["usr", "local", "bin"]
+trust $ ( IFS=/; echo "/\$\{{nameof(parts)}[*]}" ) $
+trust $ IFS=: $
+trust $ echo "\$\{{nameof(parts)}[*]}" $
+trust $ IFS=\$' \\t\\n' $
+trust $ echo "\$\{{nameof(parts)}[*]}" $
+exit(status())
+
+// === arrays2__x19_printf_array ===
+let hosts = ["web 1", "db primary", "cache"]
+trust $ printf '%s\\n' "\$\{{nameof(hosts)}[@]}" $
+trust $ printf '[%s]' "\$\{{nameof(hosts)}[@]}" $
+trust $ printf '\\n' $
+trust $ printf '%-8s|%s\\n' "\$\{{nameof(hosts)}[0]}" "\$\{{nameof(hosts)}[2]}" $
+exit(status())
+
+// === arrays2__x20_matrix_transpose ===
+let m = [1, 2, 3, 4, 5, 6]
+let rows = 2
+let cols = 3
+let t = [Text]
+let r = 0
+let c = 0
+r = 0
+while r < rows {
+    c = 0
+    while c < cols {
+        trust $ {nameof(t)}[{nameof(c)} * {nameof(rows)} + {nameof(r)}]=\$\{{nameof(m)}[{nameof(r)} * {nameof(cols)} + {nameof(c)}]} $
+        c = c + 1
+    }
+    r = r + 1
+}
+c = 0
+while c < cols {
+    let row = [Text]
+    r = 0
+    while r < rows {
+        trust $ {nameof(row)}+=("\$\{{nameof(t)}[{nameof(c)} * {nameof(rows)} + {nameof(r)}]}") $
+        r = r + 1
+    }
+    trust $ echo "\$\{{nameof(row)}[*]}" $
+    c = c + 1
+}
+
+// === arrays2__x21_global_in_func_loop ===
+let queue = ["job1", "job2"]
+fun add_job(arg1: Text) {
+    queue += [arg1]
+}
+fun process() {
+    while len(queue) > 0 {
+        let cur = ""
+        trust $ {nameof(cur)}=\$\{{nameof(queue)}[0]} $
+        trust $ {nameof(queue)}=("\$\{{nameof(queue)}[@]:1}") $
+        echo("processing {cur}")
+        if cur == "job1" {
+            add_job("job3")
+        }
+    }
+}
+process()
+echo("left {len(queue)}")
+
+// === arrays2_min__m2 ===
+let grid = [Text]
+let r = 1
+grid[r + 1] = "7"
+trust $ echo "\$\{#{nameof(grid)}[@]} \$\{{nameof(grid)}[2]}" $
+exit(status())
+
+// === arrays2_min__m3 ===
+let grid = [Text]
+for c in 0..3 {
+    grid[c] = "{c}"
+}
+echo(len(grid))
+
+// === arrays2_min__m4 ===
+let m = [1, 2, 3, 4]
+let r = 1
+let c = 0
+trust $ echo "\$\{{nameof(m)}[{nameof(r)} * 2 + {nameof(c)}]}" $
+exit(status())
+
+// === arrays2_min__m5 ===
+let m = [1, 2, 3, 4]
+let x = 0
+trust $ {nameof(x)}=\$(({nameof(m)}[1] + 1)) $
+echo(x)
+
+// === arrays2_min__n1 ===
+let grid = [Text]
+let r = 1
+grid[r * 4] = "7"
+trust $ echo "\$\{{nameof(grid)}[1]}" $
+exit(status())
+
+// === arrays2_min__n3 ===
+let grid = [Text]
+let r = 1
+grid[r * 4] = "7"
+trust $ echo "\$\{#{nameof(grid)}[@]} \$\{{nameof(grid)}[4]}" $
+exit(status())
+
+// === arrays2_min__n4 ===
+let grid = [Text]
+grid[2 * 3] = "7"
+echo(len(grid))
+
+// === arrays2_min__p1 ===
+let vals = [Text]
+let r = 1
+vals[r * 4] = "7"
+trust $ echo "\$\{#{nameof(vals)}[@]} \$\{{nameof(vals)}[4]}" $
+exit(status())
+
+// === arrays2_min__p2 ===
+let vals = [Text]
+let r = 1
+vals[r * 4] = "7"
+echo(len(vals))
+trust $ echo "\$\{{nameof(vals)}[@]}" $
+exit(status())
+
+// === arrays2_min__p3 ===
+let vals = [Text]
+let r = 1
+vals[r + 4] = "7"
+trust $ echo "\$\{#{nameof(vals)}[@]} \$\{{nameof(vals)}[5]}" $
+exit(status())
+
+// === arrays3__b01_sparse_keys ===
+let a = [Text]
+trust $ {nameof(a)}=([0]=x [5]=y [9]=z) $
+echo("len {len(a)}")
+trust $ for i in "\$\{!{nameof(a)}[@]}"; do echo "\$i=\$\{{nameof(a)}[\$i]}"; done $
+trust $ echo "idx \$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays3__b02_neg_index_assign ===
+let v = ["a", "b", "c", "d"]
+trust $ echo "last \$\{{nameof(v)}[-1]} second \$\{{nameof(v)}[-2]}" $
+trust $ {nameof(v)}[-1]=Z $
+trust $ echo "\$\{{nameof(v)}[*]}" $
+exit(status())
+
+// === arrays3__b03_slice_offsets ===
+let w = ["one", "two", "three", "four", "five"]
+trust $ echo "\$\{{nameof(w)}[@]:2}" $
+trust $ echo "\$\{{nameof(w)}[@]: -2}" $
+trust $ echo "\$\{{nameof(w)}[@]:1:3}" $
+trust $ echo "\$\{{nameof(w)}[*]:0:1}" $
+exit(status())
+
+// === arrays3__b04_assoc_test_v ===
+trust $ declare -A cfg=([host]=localhost [port]=8080 [empty]=) $
+for k in ["host", "port", "empty", "missing"] {
+    trust $ [[ -v cfg[\${nameof(k)}] ]] $
+    if status() == 0 {
+        trust $ echo "\${nameof(k)} set: '\$\{cfg[\${nameof(k)}]}'" $
+    } else {
+        echo("{k} unset")
+    }
+}
+
+// === arrays3__b05_assoc_keys_sorted ===
+trust $ declare -A score $
+trust $ score[zed]=3 $
+trust $ score[amy]=10 $
+trust $ score[bob]=7 $
+trust $ for name in \$(printf '%s\\n' "\$\{!score[@]}" | sort); do printf '%-5s %3d\\n' "\$name" "\$\{score[\$name]}"; done $
+exit(status())
+
+// === arrays3__b06_array_to_func ===
+trust $ sum_all() \{ local total=0 x; for x in "\$@"; do total=\$((total + x)); done; echo "\$total"; } $
+let nums = [4, 8, 15, 16, 23, 42]
+trust $ echo "sum=\$(sum_all "\$\{{nameof(nums)}[@]}")" $
+trust $ echo "first3=\$(sum_all "\$\{{nameof(nums)}[@]:0:3}")" $
+exit(status())
+
+// === arrays3__b07_mapfile_callback ===
+trust $ printf 'beta\\nalpha\\ngamma\\n' > list.txt $
+let items = [Text]
+trust $ mapfile -t -C 'echo' -c 1 {nameof(items)} < list.txt 2>/dev/null $
+trust $ mapfile -t {nameof(items)} < list.txt $
+echo("count={len(items)}")
+trust $ printf '%s;' "\$\{{nameof(items)}[@]}" $
+echo("")
+
+// === arrays3__b08_read_a_stdin ===
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "  alpha   beta	gamma  " $
+echo("n={len(parts)}")
+for p in parts {
+    echo("<{p}>")
+}
+
+// === arrays3__b09_cmd_subst_split ===
+let files = [Text]
+trust $ {nameof(files)}=(\$(printf '%s\\n' "one two" "three" | tr ' ' '\\n')) $
+echo("n={len(files)}")
+trust $ echo "\$\{{nameof(files)}[1]}" $
+trust $ IFS=\$'\\n' $
+let lines_var = [Text]
+trust $ {nameof(lines_var)}=(\$(printf '%s\\n' "a b" "c d")) $
+trust $ echo "n=\$\{#{nameof(lines_var)}[@]} [\$\{{nameof(lines_var)}[0]}]" $
+exit(status())
+
+// === arrays3__b10_star_ifs_quoted ===
+let arr = ["x", "y", "z"]
+trust $ IFS=- $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+trust $ echo "\$\{{nameof(arr)}[@]}" $
+let s = ""
+trust $ {nameof(s)}="\$\{{nameof(arr)}[*]}" $
+echo("len {len(s)}")
+trust $ unset IFS $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays3__b11_filter_loop ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let all = ["apple", "Banana", "cherry", "date", "Elder", "fig"]
+let keep = [Text]
+for w in all {
+    if {
+        bash_glob_match(w, "[a-z]*") {
+            keep += [w]
+        }
+    }
+}
+trust $ echo "lower: \$\{{nameof(keep)}[*]}" $
+echo("count: {len(keep)}")
+
+// === arrays3__b12_sort_by_length ===
+let words = ["pear", "fig", "banana", "kiwi", "apple"]
+let n = "{len(words)}"
+let t = ""
+let i = 0
+while i < (n as Int) {
+    let j = i + 1
+    while j < (n as Int) {
+        trust $ \{ (( \$\{#{nameof(words)}[{nameof(j)}]} < \$\{#{nameof(words)}[{nameof(i)}]} )); } $
+        if status() == 0 {
+            trust $ {nameof(t)}=\$\{{nameof(words)}[{nameof(i)}]} $
+            trust $ {nameof(words)}[{nameof(i)}]=\$\{{nameof(words)}[{nameof(j)}]} $
+            words[j] = t
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ printf '%s\\n' "\$\{{nameof(words)}[@]}" $
+exit(status())
+
+// === arrays3__b13_2d_flat_rows ===
+let W = 3
+let board = [".", "X", "O", "X", ".", "O", "O", ".", "X"]
+for row in [0, 1, 2] {
+    let out = ""
+    for col in [0, 1, 2] {
+        trust $ {nameof(out)}+="\$\{{nameof(board)}[{nameof(row)}*{nameof(W)}+{nameof(col)}]}" $
+        if col < 2 {
+            out = out + "|"
+        }
+    }
+    echo(out)
+}
+echo("cells: {len(board)}")
+
+// === arrays3__b14_array_of_arrays_names ===
+trust $ row0=(1 2 3) $
+trust $ row1=(4 5 6) $
+trust $ rows=(row0 row1) $
+trust $ for r in "\$\{rows[@]}"; do declare -n ref=\$r; echo "\$r: \$\{ref[*]} (\$\{#ref[@]})"; done $
+exit(status())
+
+// === arrays3__b15_unset_then_index ===
+let a = ["p", "q", "r", "s"]
+trust $ unset '{nameof(a)}[1]' $
+echo("len {len(a)}")
+trust $ echo "keys \$\{!{nameof(a)}[*]}" $
+trust $ echo "vals \$\{{nameof(a)}[*]}" $
+a += ["t"]
+trust $ echo "last idx \$\{!{nameof(a)}[@]: -1}" $
+trust $ for i in "\$\{!{nameof(a)}[@]}"; do printf '%s:%s ' "\$i" "\$\{{nameof(a)}[i]}"; done $
+echo("")
+
+// === arrays3__b16_assoc_default ===
+trust $ declare -A hits $
+let ip = ""
+for ip_item in ["10.0.0.1", "10.0.0.2", "10.0.0.1", "10.0.0.1"] {
+    ip = ip_item
+    trust $ hits[\${nameof(ip)}]=\$(( \$\{hits[\${nameof(ip)}]:-0} + 1 )) $
+}
+for ip_2 in ["10.0.0.1", "10.0.0.2", "10.0.0.9"] {
+    trust $ echo "\${nameof(ip_2)} \$\{hits[\${nameof(ip_2)}]:-none}" $
+}
+
+// === arrays3__b17_array_length_in_cond ===
+let queue = [Text]
+while true {
+    trust $ \{ (( \$\{#{nameof(queue)}[@]} < 3 )); } $
+    if status() != 0 { break }
+    queue += ["item{len(queue)}"]
+}
+trust $ echo "\$\{{nameof(queue)}[@]}" $
+trust $ [[ \$\{#{nameof(queue)}[@]} -eq 3 && \$\{{nameof(queue)}[2]} == item2 ]] $
+if status() == 0 {
+    echo("yes")
+}
+
+// === arrays3__b18_copy_array ===
+let orig = ["one", "two words", "three"]
+let copy = [Text]
+trust $ {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
+copy[1] = "changed"
+trust $ echo "orig: \$\{{nameof(orig)}[1]}" $
+trust $ echo "copy: \$\{{nameof(copy)}[1]}" $
+let combined = [Text]
+trust $ {nameof(combined)}=("\$\{{nameof(orig)}[@]}" "\$\{{nameof(copy)}[@]}") $
+echo("combined {len(combined)}")
+
+// === arrays3__b19_unquoted_glob_elems ===
+trust $ touch a1.txt b2.txt c3.log $
+let pats = ["*.txt", "*.log"]
+for p in pats {
+    trust $ for f in \${nameof(p)}; do echo "\${nameof(p)} -> \$f"; done $
+}
+let arr = [Text]
+trust $ {nameof(arr)}=(*.txt) $
+trust $ echo "n=\$\{#{nameof(arr)}[@]} \$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays3__b20_quoted_elem_glob ===
+trust $ touch x1 x2 $
+let arr = ["x*", "literal*"]
+trust $ echo "\$\{{nameof(arr)}[@]}" $
+for e in arr {
+    echo("[{e}]")
+}
+trust $ echo "\$\{{nameof(arr)}[0]}" | wc -w $
+exit(status())
+
+// === arrays3__b21_assoc_nested_keys ===
+trust $ declare -A m $
+trust $ m["a b"]=1 $
+trust $ m[x,y]=2 $
+trust $ m[k]= $
+for k in ["a b", "x,y", "k"] {
+    trust $ echo "<\${nameof(k)}>=\$\{m[\${nameof(k)}]}" $
+}
+trust $ echo "count \$\{#m[@]}" $
+exit(status())
+
+// === arrays3__b22_array_in_arith ===
+let vals = [3, 1, 4, 1, 5]
+let sum = 0
+trust $ for i in \$\{!{nameof(vals)}[*]}; do {nameof(sum)}=\$(( {nameof(sum)} + {nameof(vals)}[i] * (i + 1) )); done $
+echo("weighted {sum}")
+trust $ (( {nameof(vals)}[0] += 10 )) $
+trust $ echo "\$\{{nameof(vals)}[0]}" $
+trust $ (( {nameof(vals)}[1]++ )) $
+trust $ echo "\$\{{nameof(vals)}[*]}" $
+exit(status())
+
+// === arrays3_min__m1 ===
+let a = ["p", "q", "r", "s"]
+trust $ unset '{nameof(a)}[1]' $
+a += ["t"]
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays3_min__m2 ===
+let a = ["p", "q", "r", "s"]
+trust $ unset '{nameof(a)}[1]' $
+a += ["t"]
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ for i in "\$\{!{nameof(a)}[@]}"; do echo "\$i:\$\{{nameof(a)}[i]}"; done $
+exit(status())
+
+// === arrays3_min__m3 ===
+let a = ["p", "q", "r"]
+a[7] = "x"
+a += ["t"]
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays3_min__m4 ===
+let a = ["p", "q", "r"]
+trust $ unset '{nameof(a)}[1]' $
+a += ["t"]
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays3_min__m5 ===
+let a = ["p", "q", "r"]
+trust $ unset '{nameof(a)}[1]' $
+a[5] = "t"
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays3_min__m6 ===
+let a = ["p", "q", "r"]
+trust $ unset '{nameof(a)}[2]' $
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]}" t) $
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays4__d01_modify_in_func_loop ===
+let items = ["alpha", "beta", "gamma"]
+fun bump() {
+    let i = ""
+    for i_2 in [0, 1, 2] {
+        trust $ {nameof(items)}[{nameof(i_2)}]="\$\{{nameof(items)}[{nameof(i_2)}]}!" $
+    }
+}
+for round in [1, 2] {
+    bump()
+    trust $ echo "round \${nameof(round)}: \$\{{nameof(items)}[*]}" $
+}
+echo("count={len(items)}")
+
+// === arrays4__d02_sum_numbers ===
+let nums = [12, 7, -3, 40, 5]
+let total = 0
+for n in nums {
+    total = total + n
+}
+echo("sum={total}")
+let avg = 0
+trust $ {nameof(avg)}=\$(({nameof(total)} / \$\{#{nameof(nums)}[@]})) $
+echo("avg={avg}")
+
+// === arrays4__d03_max_min ===
+let data = [4, 19, -2, 33, 8]
+let max = ""
+trust $ {nameof(max)}=\$\{{nameof(data)}[0]} $
+let min = ""
+trust $ {nameof(min)}=\$\{{nameof(data)}[0]} $
+trust $ for v in "\$\{{nameof(data)}[@]:1}"; do (( v > {nameof(max)} )) && {nameof(max)}=\$v; (( v < {nameof(min)} )) && {nameof(min)}=\$v; done $
+echo("max={max} min={min}")
+
+// === arrays4__d04_readloop_append ===
+let f = ""
+trust $ {nameof(f)}=\$(mktemp -d)/data.txt $
+trust $ printf '%s\\n' "first line" "second one" "third" > "\${nameof(f)}" $
+let lines_var = [Text]
+for line in trust lines(f) {
+    lines_var += [line]
+}
+echo("n={len(lines_var)}")
+for l in lines_var {
+    echo("[{l}]")
+}
+trust rm(f, false, true)
+
+// === arrays4__d05_transform_to_second ===
+let src = ["apple", "Banana", "cherry"]
+let dst = [Text]
+for s in src {
+    trust $ {nameof(dst)}+=("\$\{{nameof(s)}^^}") $
+}
+trust $ echo "\$\{{nameof(dst)}[@]}" $
+trust $ echo "\$\{#{nameof(dst)}[0]} \$\{#{nameof(dst)}[2]}" $
+exit(status())
+
+// === arrays4__d06_remove_while_iter ===
+let list = ["keep", "drop", "keep", "drop", "keep"]
+let out = [Text]
+for item in list {
+    if item == "drop" {
+        trust $ continue $
+    }
+    out += [item]
+}
+trust $ {nameof(list)}=("\$\{{nameof(out)}[@]}") $
+trust $ echo "left: \$\{#{nameof(list)}[@]} -> \$\{{nameof(list)}[*]}" $
+exit(status())
+
+// === arrays4__d07_paths_with_spaces ===
+let paths = ["/tmp/my dir/file one.txt", "/tmp/other/two words", "plain"]
+for p in paths {
+    let base = ""
+    trust $ {nameof(base)}=\$\{{nameof(p)}##*/} $
+    echo("base=[{base}] len={len(p)}")
+}
+trust $ printf '%s\\n' "\$\{{nameof(paths)}[0]}" $
+trust $ echo "\$\{{nameof(paths)}[1]}" | tr ' ' '_' $
+exit(status())
+
+// === arrays4__d08_passthrough_layers ===
+trust $ layer3() \{ printf '<%s>' "\$@"; echo; } $
+trust $ layer2() \{ layer3 "\$@" extra; } $
+trust $ layer1() \{ local -a copy=("\$@"); layer2 "\$\{copy[@]}"; } $
+let words = ["a b", "c", "d e f"]
+trust $ layer1 "\$\{{nameof(words)}[@]}" $
+exit(status())
+
+// === arrays4__d09_copy_compare ===
+let a = ["x", "y", "z"]
+let b = [Text]
+trust $ {nameof(b)}=("\$\{{nameof(a)}[@]}") $
+trust $ [[ "\$\{{nameof(a)}[*]}" == "\$\{{nameof(b)}[*]}" ]] $
+if status() == 0 {
+    echo("same")
+} else {
+    echo("differ")
+}
+b[1] = "Q"
+trust $ [[ "\$\{{nameof(a)}[*]}" == "\$\{{nameof(b)}[*]}" ]] $
+if status() == 0 {
+    echo("same")
+} else {
+    echo("differ")
+}
+trust $ echo "\$\{{nameof(a)}[1]} \$\{{nameof(b)}[1]}" $
+exit(status())
+
+// === arrays4__d10_len_of_element ===
+let words = ["hi", "hello", "wide word"]
+for i in [0, 1, 2] {
+    trust $ echo "\${nameof(i)}: \$\{#{nameof(words)}[{nameof(i)}]} \$\{#{nameof(words)}[\${nameof(i)}]}" $
+}
+let n = 1
+trust $ echo "via var: \$\{#{nameof(words)}[{nameof(n)}]}" $
+trust $ echo "arith: \$(( \$\{#{nameof(words)}[0]} + \$\{#{nameof(words)}[1]} ))" $
+exit(status())
+
+// === arrays4__d11_stack_ops ===
+let stack = [Text]
+fun push(arg1: Text) {
+    stack += [arg1]
+}
+fun pop() {
+    let top = ""
+    trust $ local {nameof(top)}=\$\{{nameof(stack)}[-1]} $
+    trust $ unset '{nameof(stack)}[-1]' $
+    echo(top)
+}
+push("one")
+push("two")
+push("three")
+pop()
+pop()
+echo("depth={len(stack)}")
+push("four")
+trust $ echo "now: \$\{{nameof(stack)}[*]}" $
+exit(status())
+
+// === arrays4__d12_queue_ops ===
+let queue = ["job1", "job2", "job3"]
+while true {
+    trust $ \{ (( \$\{#{nameof(queue)}[@]} > 0 )); } $
+    if status() != 0 { break }
+    let head = ""
+    trust $ {nameof(head)}=\$\{{nameof(queue)}[0]} $
+    trust $ {nameof(queue)}=("\$\{{nameof(queue)}[@]:1}") $
+    echo("processing {head}, left {len(queue)}")
+    if head == "job2" {
+        queue += ["job4"]
+    }
+}
+
+// === arrays4__d13_nested_index ===
+let arr = [2, 0, 1]
+let names = ["zero", "one", "two"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(arr)}[0]]}" $
+trust $ echo "\$\{{nameof(names)}[{nameof(arr)}[1]]}" $
+trust $ echo "\$\{{nameof(names)}[\$\{{nameof(arr)}[2]}]}" $
+trust $ {nameof(arr)}[{nameof(arr)}[1]]=9 $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays4__d14_local_array_recursion ===
+trust $ flatten_sum() \{ local -a parts=("\$@"); local depth=\$1; if (( \$\{#parts[@]} == 0 )); then echo 0; return; fi; local head=\$\{parts[0]}; parts=("\$\{parts[@]:1}"); echo \$(( head + \$(flatten_sum "\$\{parts[@]}") )); } $
+trust $ flatten_sum 1 2 3 4 $
+exit(status())
+
+// === arrays4__d15_recursive_local_arr ===
+trust $ permute() \{ local prefix=\$1; shift; local -a rest=("\$@"); if (( \$\{#rest[@]} == 0 )); then echo "\$prefix"; return; fi; local i; for i in "\$\{!rest[@]}"; do local -a next=("\$\{rest[@]}"); unset 'next[i]'; permute "\$prefix\$\{rest[i]}" "\$\{next[@]}"; done; } $
+trust $ permute "" a b c $
+exit(status())
+
+// === arrays4__d16_index_loop_bump ===
+let counts = ["0", "0", "0"]
+fun add(arg1: Int) {
+    trust $ {nameof(counts)}[\$1]=\$(( {nameof(counts)}[\$1] + 1 )) $
+}
+for k in [0, 2, 2, 1, 2] {
+    add(k)
+}
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+exit(status())
+
+// === arrays4__d17_join_with_ifs ===
+let parts = ["one", "two three", "four"]
+trust $ ( IFS=,; echo "\$\{{nameof(parts)}[*]}" ) $
+trust $ ( IFS=:; echo "\$\{{nameof(parts)}[@]:1}" ) $
+exit(status())
+
+// === arrays4__d18_array_arg_return ===
+trust $ evens() \{ local out=() x; for x in "\$@"; do (( x % 2 == 0 )) && out+=("\$x"); done; printf '%s\\n' "\$\{out[@]}"; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(evens 1 2 3 4 5 6) $
+trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
+exit(status())
+
+// === arrays4__d19_cmd_lines_to_arr ===
+import { trim } from "std/text"
+
+let d = trust $ mktemp -d $
+trust $ printf 'b.txt\\na file.txt\\nc.txt\\n' > "\${nameof(d)}/list" $
+let files = [Text]
+for raw_name in trust lines("{d}/list") {
+    let name = trim(raw_name)
+    files += ["{d}/{name}"]
+}
+for f in files {
+    trust $ echo "\$\{{nameof(f)}##*/}" $
+}
+trust rm(d, true, true)
+
+// === arrays4__d20_array_length_branch ===
+let q = [Text]
+if len(q) == 0 {
+    echo("empty")
+}
+q += ["a"]
+trust $ [ \$\{#{nameof(q)}[@]} -eq 1 ] && [ -n "\$\{{nameof(q)}[0]}" ] $
+if status() == 0 {
+    echo("one")
+}
+q += [""]
+trust $ echo "len=\$\{#{nameof(q)}[@]} first=[\$\{{nameof(q)}[0]}] second=[\$\{{nameof(q)}[1]}]" $
+exit(status())
+
+// === arrays4__d21_sorted_numeric_copy ===
+let orig = [30, 4, 100, 7]
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(orig)}[@]}" | sort -n)) $
+trust $ echo "orig=\$\{{nameof(orig)}[*]}" $
+trust $ echo "sorted=\$\{{nameof(sorted)}[*]}" $
+trust $ echo "last=\$\{{nameof(sorted)}[-1]} count=\$\{#{nameof(sorted)}[@]}" $
+exit(status())
+
+// === arrays4__d22_unset_then_iterate ===
+let v = ["a", "b", "c", "d"]
+trust $ unset '{nameof(v)}[1]' $
+trust $ for i in "\$\{!{nameof(v)}[@]}"; do echo "\$i=\$\{{nameof(v)}[i]}"; done $
+v += ["e"]
+trust $ echo "\$\{#{nameof(v)}[@]} \$\{{nameof(v)}[-1]}" $
+exit(status())
+
+// === arrays4__d23_slice_in_func ===
+trust $ tail_of() \{ local -a a=("\$@"); echo "\$\{a[@]:2}"; } $
+let data = ["p", "q", "r", "s", "t"]
+trust $ tail_of "\$\{{nameof(data)}[@]}" $
+trust $ tail_of "\$\{{nameof(data)}[@]:3}" $
+trust $ echo "\$\{{nameof(data)}[@]: -2}" $
+exit(status())
+
+// === arrays4__d24_nested_function_array_global ===
+let results = [Text]
+fun collect(arg1: Text) {
+    results += [arg1]
+    helper("{arg1}-h")
+}
+fun helper(arg1: Text) {
+    results += [arg1]
+}
+collect("one")
+collect("two")
+trust $ printf '%s|' "\$\{{nameof(results)}[@]}" $
+echo("")
+
+// === arrays4__m01_procsubst_func ===
+trust $ gen() \{ echo one; echo two; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
+exit(status())
+
+// === arrays4__m02_procsubst_func_loop ===
+trust $ gen() \{ local x; for x in "\$@"; do echo "\$x"; done; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen a b) $
+trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
+exit(status())
+
+// === arrays4__m03_procsubst_func_local ===
+trust $ gen() \{ local out=(); out+=(a); printf '%s\\n' "\$\{out[@]}"; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+echo("got {len(got)}")
+
+// === arrays4__m04_while_procsubst_func ===
+trust $ gen() \{ printf '%s\\n' x y; } $
+trust $ while read -r l; do echo "[\$l]"; done < <(gen) $
+exit(status())
+
+// === arrays4__m05_plain_cmdsubst_func ===
+trust $ gen() \{ printf '%s\\n' x y; } $
+let v = trust $ gen $
+echo(v)
+
+// === arrays5__e01_fill_from_func ===
+trust $ list_files() \{ printf '%s\\n' alpha beta "gamma delta" epsilon; } $
+let lines_var = [Text]
+trust $ while IFS= read -r l; do {nameof(lines_var)}+=("\$l"); done < <(list_files) $
+echo("count={len(lines_var)}")
+for x in lines_var {
+    echo("[{x}]")
+}
+
+// === arrays5__e02_nums_and_text ===
+let nums = [3, 14, 15, 92, 6]
+let names = ["ann", "bob", "cy", "dee"]
+let sum = 0
+for n in nums {
+    sum = sum + n
+}
+echo("sum={sum}")
+trust $ echo "names: \$\{{nameof(names)}[*]}" $
+trust $ echo "second name: \$\{{nameof(names)}[1]}, third num: \$\{{nameof(nums)}[2]}" $
+trust $ \{ (( {nameof(nums)}[1] > {nameof(nums)}[0] )); } $
+if status() == 0 {
+    echo("14 beats 3")
+}
+
+// === arrays5__e03_decl_in_if ===
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-fast} $
+let opts = mode == "fast" then ["-q", "--no-color"] else ["-v", "--color"]
+echo("opts count: {len(opts)}")
+trust $ printf 'opt=%s\\n' "\$\{{nameof(opts)}[@]}" $
+exit(status())
+
+// === arrays5__e04_decl_in_loop ===
+let parts = [Text]
+let last = ""
+for word in ["one", "two", "three"] {
+    parts = [Text]
+    trust $ for (( k = 0; k < \$\{#{nameof(word)}}; k++ )); do {nameof(parts)}+=("\$\{{nameof(word)}:k:1}"); done $
+    last = word
+}
+echo("last word: {last}")
+trust $ echo "last parts: \$\{{nameof(parts)}[*]} (\$\{#{nameof(parts)}[@]})" $
+exit(status())
+
+// === arrays5__e05_cstyle_index ===
+let vals = [10, 20, 35, 50]
+trust $ for (( i = 0; i < \$\{#{nameof(vals)}[@]} - 1; i++ )); do d=\$(( {nameof(vals)}[i+1] - {nameof(vals)}[i] )); echo "gap \$i: \$\{{nameof(vals)}[\$i]} -> \$\{{nameof(vals)}[i+1]} = \$d"; done $
+exit(status())
+
+// === arrays5__e06_index_forms ===
+let arr = ["red", "green", "blue"]
+for i in 0..3 {
+    trust $ echo "a=\$\{{nameof(arr)}[\${nameof(i)}]} b=\$\{{nameof(arr)}[{nameof(i)}]} c=\$\{{nameof(arr)}[{nameof(i)}+1]:-none}" $
+}
+
+// === arrays5__e07_next_element_bounds ===
+let steps = [1, 4, 9, 16, 25]
+let i = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(steps)}[@]} )); } $
+    if status() != 0 { break }
+    trust $ \{ (( {nameof(i)} + 1 < \$\{#{nameof(steps)}[@]} )); } $
+    if status() == 0 {
+        trust $ echo "\$\{{nameof(steps)}[{nameof(i)}]}..\$\{{nameof(steps)}[{nameof(i)}+1]}" $
+    } else {
+        trust $ echo "last \$\{{nameof(steps)}[{nameof(i)}]}" $
+    }
+    i = i + 1
+}
+
+// === arrays5__e08_pass_return_array ===
+trust $ double_all() \{ local -a in=("\$@"); local -a out=(); local x; for x in "\$\{in[@]}"; do out+=(\$(( x * 2 ))); done; printf '%s\\n' "\$\{out[@]}"; } $
+let data = [1, 2, 3, 7]
+let result = [Text]
+trust $ {nameof(result)}=(\$(double_all "\$\{{nameof(data)}[@]}")) $
+trust $ echo "result: \$\{{nameof(result)}[*]}" $
+echo("len: {len(result)}")
+
+// === arrays5__e09_global_fill_return_count ===
+let found = [Text]
+fun collect(): Null? {
+    found = [Text]
+    let f = ""
+    trust $ for {nameof(f)} in *.txt; do [[ -e \${nameof(f)} ]] && {nameof(found)}+=("\${nameof(f)}"); done $
+    fail len(found)
+}
+trust collect()
+echo("status={status()}")
+echo("found={len(found)}")
+echo("tmp files made")
+trust $ printf 'x' > b.txt $
+trust $ printf 'y' > a.txt $
+trust collect()
+let rc = status()
+echo("rc={rc}")
+trust $ echo "found: \$\{{nameof(found)}[*]}" $
+exit(status())
+
+// === arrays5__e10_local_shadows_global ===
+let items = ["global1", "global2"]
+fun show() {
+    let items_2 = ["local1", "local2", "local3"]
+    trust $ echo "inside: \$\{#{nameof(items_2)}[@]} \$\{{nameof(items_2)}[*]}" $
+}
+show()
+trust $ echo "outside: \$\{#{nameof(items)}[@]} \$\{{nameof(items)}[*]}" $
+exit(status())
+
+// === arrays5__e11_elements_in_arith ===
+let v = ["4", "9", "2"]
+let total = 0
+trust $ {nameof(total)}=\$(( {nameof(v)}[0] + {nameof(v)}[1] * {nameof(v)}[2] )) $
+echo("total={total}")
+trust $ \{ (( {nameof(v)}[2] < {nameof(v)}[0] )); } $
+if status() == 0 {
+    echo("small third")
+}
+trust $ {nameof(v)}[1]=\$(( {nameof(v)}[1] - 5 )) $
+trust $ echo "now \$\{{nameof(v)}[1]}" $
+trust $ (( {nameof(v)}[0]++ )) $
+trust $ echo "v0=\$\{{nameof(v)}[0]}" $
+exit(status())
+
+// === arrays5__e12_elements_in_conditions ===
+let state = ["ok", "fail", "ok"]
+for i in [0, 1, 2] {
+    trust $ [[ \$\{{nameof(state)}[{nameof(i)}]} == ok ]] $
+    if status() == 0 {
+        echo("{i} fine")
+    } else {
+        trust $ [ "\$\{{nameof(state)}[\${nameof(i)}]}" = fail ] $
+        if status() == 0 {
+            echo("{i} broken")
+        }
+    }
+}
+trust $ [[ -n \$\{{nameof(state)}[5]} ]] || echo "index 5 empty" $
+exit(status())
+
+// === arrays5__e13_empty_and_refill ===
+let q = ["a", "b", "c"]
+echo("before: {len(q)}")
+q = [Text]
+trust $ echo "emptied: \$\{#{nameof(q)}[@]} [\$\{{nameof(q)}[*]}]" $
+q += ["x"]
+q += ["y", "z"]
+trust $ echo "refilled: \$\{#{nameof(q)}[@]} \$\{{nameof(q)}[*]}" $
+exit(status())
+
+// === arrays5__e14_len_in_while ===
+let stack = ["one", "two"]
+while len(stack) > 0 {
+    let top = ""
+    trust $ {nameof(top)}=\$\{{nameof(stack)}[-1]} $
+    trust $ unset '{nameof(stack)}[-1]' $
+    echo("popped {top}, left {len(stack)}")
+    if top == "two" {
+        stack += ["uno"]
+    }
+}
+
+// === arrays5__e15_keys_loop_gaps ===
+let letters = ["a", "b", "c", "d", "e"]
+trust $ unset '{nameof(letters)}[1]' $
+trust $ unset '{nameof(letters)}[3]' $
+trust $ for i in "\$\{!{nameof(letters)}[@]}"; do echo "\$i:\$\{{nameof(letters)}[\$i]}"; done $
+echo("count={len(letters)}")
+
+// === arrays5__e16_assoc_word_count ===
+let text = "the cat and the hat and the bat"
+trust $ declare -A count $
+trust $ for w in \${nameof(text)}; do (( count[\$w]++ )); done $
+trust $ for k in \$(printf '%s\\n' "\$\{!count[@]}" | sort); do echo "\$k=\$\{count[\$k]}"; done $
+exit(status())
+
+// === arrays5__e17_assoc_default_count ===
+trust $ declare -A freq $
+let words = ["apple", "pear", "apple", "fig", "pear", "apple"]
+for w in words {
+    trust $ freq[\${nameof(w)}]=\$(( \$\{freq[\${nameof(w)}]:-0} + 1 )) $
+}
+trust $ echo "apple=\$\{freq[apple]} pear=\$\{freq[pear]} fig=\$\{freq[fig]}" $
+trust $ echo "distinct=\$\{#freq[@]}" $
+exit(status())
+
+// === arrays5__e18_numeric_sort_loop ===
+let a = ["42", "7", "19", "3", "88"]
+let n = "{len(a)}"
+let t = ""
+let i = 0
+while i < (n as Int) {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(a)}[{nameof(j)}] > {nameof(a)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(t)}=\$\{{nameof(a)}[{nameof(j)}]} $
+            trust $ {nameof(a)}[{nameof(j)}]=\$\{{nameof(a)}[{nameof(j)}+1]} $
+            a[j + 1] = t
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(a)}[@]}" $
+exit(status())
+
+// === arrays5__e19_text_with_spaces ===
+let titles = ["war and peace", "dune", "the hobbit"]
+let t = ""
+for t_item in titles {
+    t = t_item
+    trust $ printf '%s\\n' "\${nameof(t)}" $
+}
+trust $ echo "\$\{#{nameof(titles)}[0]} chars in first; \$\{#{nameof(titles)}[@]} titles" $
+trust $ for {nameof(t)} in \$\{{nameof(titles)}[*]}; do echo "word: \${nameof(t)}"; done | head -4 $
+exit(status())
+
+// === arrays5__e20_split_func_output ===
+trust $ get_ids() \{ echo "7 12 30"; } $
+let ids = [Text]
+trust $ {nameof(ids)}=(\$(get_ids)) $
+trust $ echo "n=\$\{#{nameof(ids)}[@]} max_index=\$(( \$\{#{nameof(ids)}[@]} - 1 ))" $
+let i = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(ids)}[@]} )); } $
+    if status() != 0 { break }
+    trust $ printf 'id[%d]=%s\\n' "\${nameof(i)}" "\$\{{nameof(ids)}[\${nameof(i)}]}" $
+    i = i + 1
+}
+
+// === arrays5__e21_negative_index_shift ===
+let args = ["p", "q", "r", "s"]
+trust $ echo "last=\$\{{nameof(args)}[-1]} second-last=\$\{{nameof(args)}[-2]}" $
+while len(args) > 0 {
+    trust $ echo "head=\$\{{nameof(args)}[0]} n=\$\{#{nameof(args)}[@]}" $
+    trust $ {nameof(args)}=("\$\{{nameof(args)}[@]:1}") $
+}
+echo("done: {len(args)}")
+
+// === arrays5__e22_local_array_in_loop_func ===
+trust $ row_sum() \{ local -a row=("\$@"); local s=0 c; for c in "\$\{row[@]}"; do (( s += c )); done; echo "\$s"; } $
+let grid = ["1 2 3", "4 5 6", "7 8 9"]
+for line in grid {
+    trust $ row_sum \${nameof(line)} $
+}
+
+// === arrays5__e23_array_from_read_file ===
+let f = trust $ mktemp $
+trust $ printf 'alpha 3\\nbeta 11\\ngamma 7\\n' > "\${nameof(f)}" $
+let names = [Text]
+let sizes = [Text]
+trust $ while read -r name size; do {nameof(names)}+=("\$name"); {nameof(sizes)}+=("\$size"); done < "\${nameof(f)}" $
+trust rm(f, false, true)
+trust $ for i in "\$\{!{nameof(names)}[@]}"; do if (( {nameof(sizes)}[i] > 5 )); then echo "\$\{{nameof(names)}[i]} big"; else echo "\$\{{nameof(names)}[i]} small"; fi; done $
+exit(status())
+
+// === arrays5__e24_pipe_array_fill ===
+let words = [Text]
+trust $ printf '%s\\n' b a c | while read -r w; do {nameof(words)}+=("\$w"); done $
+echo("after pipe: {len(words)}")
+let sorted = [Text]
+trust $ mapfile -t {nameof(sorted)} < <(printf '%s\\n' b a c | sort) $
+trust $ echo "sorted: \$\{{nameof(sorted)}[*]}" $
+exit(status())
+
+// === arrays5__e25_local_array_restore ===
+let paths = ["/usr", "/var"]
+trust $ scan() \{ local {nameof(paths)}=(); local p; for p in "\$@"; do {nameof(paths)}+=("\$p/x"); done; echo "scan sees \$\{#{nameof(paths)}[@]}: \$\{{nameof(paths)}[*]}"; } $
+trust $ scan a b c $
+trust $ echo "global still: \$\{{nameof(paths)}[*]}" $
+exit(status())
+
+// === arrays5__f01_pattern_replace_elems ===
+let files = ["main.c", "util.c", "test.c"]
+let objs = [Text]
+trust $ {nameof(objs)}=("\$\{{nameof(files)}[@]/%.c/.o}") $
+trust $ echo "\$\{{nameof(objs)}[*]}" $
+echo(len(objs))
+
+// === arrays5__f02_func_modifies_arg_array_by_name ===
+fun add_item(arg1: Text, arg2: Text) {
+    trust $ local -n ref=\$1 $
+    trust $ ref+=("\$2") $
+}
+trust $ cart=() $
+add_item("cart", "apple")
+add_item("cart", "pear")
+trust $ echo "cart: \$\{cart[*]} (\$\{#cart[@]})" $
+exit(status())
+
+// === arrays5__f03_cstyle_loop_var_after ===
+let nums = [5, 6, 7]
+let idx = 0
+trust $ for (( {nameof(idx)} = 0; {nameof(idx)} < \$\{#{nameof(nums)}[@]}; {nameof(idx)}++ )); do :; done $
+echo("idx={idx}")
+trust $ echo "last=\$\{{nameof(nums)}[{nameof(idx)}-1]}" $
+exit(status())
+
+// === arrays5__f04_mixed_quoting_index ===
+let k = 2
+let arr = ["zero", "one", "two", "three"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(k)}]} \$\{{nameof(arr)}[{nameof(k)}-1]} \$\{{nameof(arr)}[\${nameof(k)}]} \$\{{nameof(arr)}["\${nameof(k)}"]}" $
+trust $ echo "\$\{{nameof(arr)}[@]:{nameof(k)}:2}" $
+exit(status())
+
+// === arrays5__f05_assoc_iterate_sorted_values ===
+trust $ declare -A score=([ann]=7 [bob]=3 [cy]=9) $
+let total = 0
+let name = ""
+trust $ for {nameof(name)} in "\$\{!score[@]}"; do {nameof(total)}=\$(( {nameof(total)} + score[\${nameof(name)}] )); done $
+echo("total={total}")
+let best = ""
+let bestv = "-1"
+trust $ for {nameof(name)} in \$(printf '%s\\n' "\$\{!score[@]}" | sort); do if (( score[\${nameof(name)}] > {nameof(bestv)} )); then {nameof(best)}=\${nameof(name)}; {nameof(bestv)}=\$\{score[\${nameof(name)}]}; fi; done $
+echo("best={best} ({bestv})")
+
+// === arrays5__f06_array_in_case ===
+let modes = ["start", "stop"]
+trust $ for m in "\$\{{nameof(modes)}[@]}" other; do case "\$\{{nameof(modes)}[0]}-\$m" in start-start) echo "s-s" ;; start-*) echo "start then \$m" ;; *) echo "none" ;; esac; done $
+exit(status())
+
+// === arrays5__f07_increment_elem_loop ===
+let counts = [0, 0, 0]
+for x in [1, 2, 2, 0, 1, 2, 2] {
+    trust $ (( {nameof(counts)}[{nameof(x)}]++ )) $
+}
+for i in [0, 1, 2] {
+    trust $ echo "\${nameof(i)} -> \$\{{nameof(counts)}[{nameof(i)}]}" $
+}
+
+// === arrays5__f08_sparse_len_loop ===
+let a = [Text]
+a[3] = "x"
+a[7] = "y"
+echo("len={len(a)}")
+trust $ for i in \$(seq 0 7); do [[ -n \$\{{nameof(a)}[i]} ]] && echo "\$i=\$\{{nameof(a)}[i]}"; done $
+trust $ echo "idx: \$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays5__f09_array_copy_modify ===
+let orig = ["a", "b", "c"]
+let copy = [Text]
+trust $ {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
+copy[1] = "B"
+copy += ["d"]
+trust $ echo "\$\{{nameof(orig)}[*]} | \$\{{nameof(copy)}[*]}" $
+exit(status())
+
+// === arrays5__f10_func_returns_via_global_nums ===
+let evens = [Text]
+trust $ split() \{ {nameof(evens)}=(); local n odd=0; for n in "\$@"; do if (( n % 2 == 0 )); then {nameof(evens)}+=("\$n"); else (( odd++ )); fi; done; return "\$odd"; } $
+trust $ split 1 2 3 4 6 $
+echo("odd count {status()}")
+trust $ echo "evens: \$\{{nameof(evens)}[*]}" $
+exit(status())
+
+// === arrays6__a01_partition_loop ===
+let evens = [Text]
+let odds = [Text]
+for n in [3, 8, 12, 7, 1, 10] {
+    if n % 2 != 0 {
+        odds += ["{n}"]
+    } else {
+        evens += ["{n}"]
+    }
+}
+trust $ echo "evens=\$\{{nameof(evens)}[*]} (\$\{#{nameof(evens)}[@]})" $
+trust $ echo "odds=\$\{{nameof(odds)}[*]} (\$\{#{nameof(odds)}[@]})" $
+exit(status())
+
+// === arrays6__a02_filter_conditional_append ===
+let words = ["apple", "kiwi fruit", "banana", "", "cherry"]
+let short = [Text]
+let long = [Text]
+for w in words {
+    if w == "" {
+        trust $ continue $
+    }
+    if len(w) > 5 {
+        long += [w]
+    } else {
+        short += [w]
+    }
+}
+trust $ printf '[%s]\\n' "\$\{{nameof(short)}[@]}" $
+echo("long count: {len(long)}")
+trust $ for i in "\$\{!{nameof(long)}[@]}"; do echo "\$i: \$\{{nameof(long)}[i]}"; done $
+exit(status())
+
+// === arrays6__a03_rows_as_strings ===
+let rows = ["alice:30:paris", "bob:25:rome", "carol:41:oslo"]
+for row in rows {
+    let name = ""
+    let age = ""
+    let city = ""
+    trust $ IFS=: read -r {nameof(name)} {nameof(age)} {nameof(city)} <<< "\${nameof(row)}" $
+    echo("{name} is {age} and lives in {city}")
+    if (age as Int) > 28 {
+        echo("  older group")
+    }
+}
+
+// === arrays6__a04_global_add_during_loop ===
+let queue = ["one", "two"]
+fun add_item(arg1: Text) {
+    queue += [arg1]
+}
+let count = 0
+for item in queue {
+    count = count + 1
+    echo("visit {item}")
+    if item == "one" {
+        add_item("three")
+    }
+}
+echo("count={count} total={len(queue)}")
+trust $ echo "last=\$\{{nameof(queue)}[-1]}" $
+exit(status())
+
+// === arrays6__a05_plus_eq_multi_spaces ===
+let v = "x y"
+let list = ["start"]
+list += ["a b", "c", v, "d"]
+trust $ {nameof(list)}+=("\${nameof(v)}" \${nameof(v)}) $
+echo(len(list))
+trust $ printf '<%s>\\n' "\$\{{nameof(list)}[@]}" $
+exit(status())
+
+// === arrays6__a06_plus_eq_unquoted_split ===
+let extra = "p q"
+let list = [Text]
+trust $ {nameof(list)}+=(\${nameof(extra)} "r s") $
+list += ["t"]
+echo("count={len(list)}")
+for e in list {
+    echo("[{e}]")
+}
+
+// === arrays6__a07_read_a_loop ===
+let data = "1,2,3
+4,5
+6"
+let total = 0
+let lines_var = 0
+trust $ while IFS=, read -r -a fields; do {nameof(lines_var)}=\$(({nameof(lines_var)} + 1)); echo "line \${nameof(lines_var)} has \$\{#fields[@]} fields"; for f in "\$\{fields[@]}"; do {nameof(total)}=\$(({nameof(total)} + f)); done; done <<< "\${nameof(data)}" $
+echo("total={total} lines={lines_var}")
+
+// === arrays6__a08_index_from_branch ===
+let arr = ["zero", "one", "two", "three", "four"]
+let mode = ""
+trust $ {nameof(mode)}=\$1 $
+let start = 0
+if mode == "" {
+    start = 1
+} else {
+    if mode == "wide" {
+        start = 2
+    }
+}
+let idx = start + 1
+trust $ echo "start=\${nameof(start)} idx=\${nameof(idx)} val=\$\{{nameof(arr)}[{nameof(idx)}]}" $
+trust $ echo "next=\$\{{nameof(arr)}[{nameof(start)}+2]}" $
+exit(status())
+
+// === arrays6__a09_slice_variable_bounds ===
+let data = ["a", "b", "c", "d", "e", "f", "g", "h"]
+let from_var = 2
+let len_var = 0
+trust $ {nameof(len_var)}=\$(( \$\{#{nameof(data)}[@]} - 4 )) $
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(from_var)}:{nameof(len_var)}}" $
+trust $ echo "\$\{{nameof(data)}[@]: -3:2}" $
+let n = 0
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(n)}:1}" $
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(from_var)}+3}" $
+exit(status())
+
+// === arrays6__a10_join_printf_ifs ===
+let parts = ["red", "dark blue", "green"]
+let csv = ""
+trust $ printf -v {nameof(csv)} '%s,' "\$\{{nameof(parts)}[@]}" $
+trust $ {nameof(csv)}=\$\{{nameof(csv)}%,} $
+echo(csv)
+let joined = trust $ IFS=' | '; echo "\$\{{nameof(parts)}[*]}" $
+echo(joined)
+trust $ IFS=: $
+trust $ echo "\$\{{nameof(parts)}[*]}" $
+trust $ echo "\$\{{nameof(parts)}[@]}" $
+exit(status())
+
+// === arrays6__a11_dedupe_assoc_set ===
+let input = ["b", "a", "b", "c", "a", "d"]
+trust $ declare -A seen $
+let unique = [Text]
+for x in input {
+    trust $ [[ -z \$\{seen[\${nameof(x)}]} ]] $
+    if status() == 0 {
+        trust $ seen[\${nameof(x)}]=1 $
+        unique += [x]
+    }
+}
+trust $ echo "unique: \$\{{nameof(unique)}[*]}" $
+trust $ echo "distinct keys: \$\{#seen[@]}" $
+exit(status())
+
+// === arrays6__a12_membership_func ===
+trust $ contains() \{ local needle=\$1 e; shift; for e in "\$@"; do [[ \$e == "\$needle" ]] && return 0; done; return 1; } $
+let allowed = ["read", "write", "exec mode"]
+for want in ["write", "exec mode", "delete"] {
+    trust $ contains "\${nameof(want)}" "\$\{{nameof(allowed)}[@]}" $
+    if status() == 0 {
+        echo("{want}: allowed")
+    } else {
+        echo("{want}: denied ({status()})")
+    }
+}
+
+// === arrays6__a13_memo_fib ===
+trust $ declare -A memo $
+trust $ fib() \{ local n=\$1; if (( n < 2 )); then echo "\$n"; return; fi; if [[ -n \$\{memo[\$n]} ]]; then echo "\$\{memo[\$n]}"; return; fi; local a b; a=\$(fib \$((n - 1))); b=\$(fib \$((n - 2))); memo[\$n]=\$((a + b)); echo "\$\{memo[\$n]}"; } $
+trust $ fib 20 $
+trust $ echo "cached: \$\{#memo[@]}" $
+exit(status())
+
+// === arrays6__a14_memo_grid_paths ===
+trust $ declare -A cache $
+trust $ paths() \{ local r=\$1 c=\$2 key="\$1,\$2"; if (( r == 0 || c == 0 )); then echo 1; return; fi; if [[ \$\{cache[\$key]+x} ]]; then echo "\$\{cache[\$key]}"; return; fi; local up left; up=\$(paths \$((r - 1)) "\$c"); left=\$(paths "\$r" \$((c - 1))); cache[\$key]=\$((up + left)); echo "\$\{cache[\$key]}"; } $
+trust $ echo "paths 3x3: \$(paths 3 3)" $
+trust $ echo "entries: \$\{#cache[@]}" $
+exit(status())
+
+// === arrays6__a15_rows_string_matrix ===
+let rows = ["1 2 3", "4 5 6", "7 8 9"]
+let r = ""
+trust $ for {nameof(r)} in "\$\{!{nameof(rows)}[@]}"; do read -r -a cells <<< "\$\{{nameof(rows)}[{nameof(r)}]}"; echo "row \${nameof(r)}: \$\{#cells[@]} cells, last=\$\{cells[-1]}"; done $
+let sums = [Text]
+trust $ for {nameof(r)} in "\$\{!{nameof(rows)}[@]}"; do read -ra cells <<< "\$\{{nameof(rows)}[\${nameof(r)}]}"; s=0; for c in "\$\{cells[@]}"; do s=\$((s + c)); done; {nameof(sums)}+=("\$s"); done $
+trust $ echo "sums: \$\{{nameof(sums)}[*]}" $
+exit(status())
+
+// === arrays6__a16_quoted_glob_elems_func ===
+let kept = [Text]
+let item = ""
+trust $ keep_all() \{ for {nameof(item)} in "\$@"; do {nameof(kept)}+=("\${nameof(item)}"); done; } $
+let files = ["*.txt", "my file", "[x]"]
+trust $ keep_all "\$\{{nameof(files)}[@]}" $
+trust $ printf '%s\\n' "\$\{{nameof(kept)}[@]}" $
+echo("n={len(kept)}")
+
+// === arrays6__a17_partition_two_outputs ===
+let pass = [Text]
+let fail_var = [Text]
+fun check(arg1: Int, arg2: Text) {
+    if arg1 >= 50 {
+        pass += [arg2]
+    } else {
+        fail_var += [arg2]
+    }
+}
+check(70, "alpha")
+check(20, "beta")
+check(50, "gamma")
+trust $ echo "pass: \$\{{nameof(pass)}[*]}" $
+trust $ echo "fail: \$\{{nameof(fail_var)}[*]}" $
+echo("counts: {len(pass)} {len(fail_var)}")
+
+// === arrays6__a18_cmdsubst_conditional ===
+let lines_var = [Text]
+trust $ {nameof(lines_var)}=( \$(printf '%s\\n' keep1 skip keep2 | grep -v skip) ) $
+let out = [Text]
+for l in lines_var {
+    trust $ [[ \${nameof(l)} == keep* ]] $
+    if status() == 0 {
+        trust $ {nameof(out)}+=("\$\{{nameof(l)}^^}") $
+    }
+}
+trust $ echo "\$\{{nameof(out)}[@]}" $
+echo(len(out))
+
+// === arrays6__a19_pop_by_reassign ===
+let stack = ["a", "b", "c", "d"]
+while true {
+    trust $ \{ (( \$\{#{nameof(stack)}[@]} > 1 )); } $
+    if status() != 0 { break }
+    let top = ""
+    trust $ {nameof(top)}=\$\{{nameof(stack)}[-1]} $
+    trust $ {nameof(stack)}=("\$\{{nameof(stack)}[@]:0:\$\{#{nameof(stack)}[@]}-1}") $
+    echo("popped {top}, left {len(stack)}")
+}
+trust $ echo "bottom=\$\{{nameof(stack)}[0]}" $
+exit(status())
+
+// === arrays6__a20_shift_args_array ===
+let args = [Text]
+trust $ {nameof(args)}=("\$@") $
+while true {
+    trust $ \{ (( \$\{#{nameof(args)}[@]} > 0 )); } $
+    if status() != 0 { break }
+    trust $ echo "arg: \$\{{nameof(args)}[0]}" $
+    trust $ {nameof(args)}=("\$\{{nameof(args)}[@]:1}") $
+}
+echo("done {len(args)}")
+
+// === arrays6__a21_read_a_last_elem ===
+let line = "one two  three four"
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
+let last = ""
+trust $ {nameof(last)}=\$\{{nameof(parts)}[\$\{#{nameof(parts)}[@]}-1]} $
+echo("last={last} count={len(parts)}")
+let n = 0
+for p in parts {
+    trust $ {nameof(n)}=\$(({nameof(n)} + \$\{#{nameof(p)}})) $
+}
+echo("chars={n}")
+
+// === arrays6__a22_local_assoc_cache_nested ===
+trust $ declare -A calls $
+trust $ score() \{ local -A cache=(); local k; for k in "\$@"; do if [[ -z \$\{cache[\$k]} ]]; then cache[\$k]=\$\{#k}; calls[\$k]=\$(( \$\{calls[\$k]:-0} + 1 )); fi; done; echo "local keys: \$\{#cache[@]}"; } $
+trust $ score ab cde ab $
+trust $ score cde $
+trust $ echo "calls ab=\$\{calls[ab]} cde=\$\{calls[cde]}" $
+exit(status())
+
+// === arrays6__a23_mapfile_sort_membership ===
+let names = [Text]
+trust $ mapfile -t {nameof(names)} < <(printf '%s\\n' pear apple pear fig | sort -u) $
+for n in names {
+    trust $ case " \$\{{nameof(names)}[*]} " in *" fig "*) echo "has fig" ;; esac $
+    trust $ break $
+}
+trust $ echo "\$\{{nameof(names)}[*]}" $
+trust $ echo "\$\{#{nameof(names)}[@]} \$\{{nameof(names)}[-1]}" $
+exit(status())
+
+// === arrays6__a24_branch_index_in_loop ===
+let slots = ["0", "0", "0", "0"]
+let k = 0
+for v in [5, 6, 7, 8, 9] {
+    if v % 2 != 0 {
+        k = k + 1
+        trust $ \{ (( {nameof(k)} >= \$\{#{nameof(slots)}[@]} )); } $
+        if status() == 0 {
+            k = 0
+        }
+    }
+    trust $ {nameof(slots)}[{nameof(k)}]=\$(({nameof(slots)}[{nameof(k)}] + {nameof(v)})) $
+}
+trust $ echo "\$\{{nameof(slots)}[*]}" $
+exit(status())
+
+// === arrays6__a25_func_copy_array_local ===
+let orig = [1, 2, 3]
+fun modify() {
+    let copy = [Text]
+    trust $ local {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
+    copy += ["4"]
+    copy[0] = "99"
+    trust $ echo "inside: \$\{{nameof(copy)}[*]}" $
+}
+modify()
+trust $ echo "outside: \$\{{nameof(orig)}[*]} (\$\{#{nameof(orig)}[@]})" $
+exit(status())
+
+// === arrays6__a26_global_array_append_in_func_loop ===
+let results = [Text]
+trust $ collect() \{ local i; for i in "\$@"; do if (( i % 3 == 0 )); then {nameof(results)}+=("fizz\$i"); fi; done; } $
+trust $ collect 1 3 6 $
+trust $ collect 9 10 $
+for r in results {
+    echo(r)
+}
+echo("total {len(results)}")
+
+// === arrays6__a27_unique_sorted_join ===
+trust $ declare -A seen $
+let words = [Text]
+for w in ["the", "cat", "the", "hat", "a cat", "cat"] {
+    trust $ [[ -n \$\{seen[\${nameof(w)}]:-} ]] && continue $
+    trust $ seen[\${nameof(w)}]=1 $
+    words += [w]
+}
+trust $ IFS=+ $
+trust $ echo "\$\{{nameof(words)}[*]}" $
+trust $ unset IFS $
+trust $ printf '%s|' "\$\{{nameof(words)}[@]}" $
+echo("")
+
+// === arrays6_min__m09_printf_v_then_assign ===
+let csv = ""
+trust $ printf -v {nameof(csv)} "%s" x $
+csv = "y"
+echo(csv)
+
+// === arrays6_min__m10_printf_v_then_selfref ===
+let csv = ""
+trust $ printf -v {nameof(csv)} "%s" x $
+csv = "{csv}y"
+echo(csv)
+
+// === arrays6_min__m11_read_then_strip ===
+let csv = ""
+trust $ read -r {nameof(csv)} <<< "x," $
+trust $ {nameof(csv)}=\$\{{nameof(csv)}%,} $
+echo(csv)
+
+// === arrays7__r01_fill_in_func_consume_main ===
+let items = [Text]
+trust $ fill() \{ {nameof(items)}=(); local n; for n in "\$@"; do {nameof(items)}+=("item-\$n"); done; } $
+fun consume() {
+    let i = 0
+    for x in items {
+        echo("{i}: {x}")
+        i = i + 1
+    }
+}
+trust $ fill 3 1 4 $
+consume()
+echo("count={len(items)}")
+
+// === arrays7__r02_sorted_bsearch ===
+let nums = ["42", "7", "19", "3", "88", "23", "56", "11"]
+fun sort_nums() {
+    let i = ""
+    let j = ""
+    let tmp = ""
+    trust $ for (( {nameof(i)} = 0; {nameof(i)} < \$\{#{nameof(nums)}[@]}; {nameof(i)}++ )); do for (( {nameof(j)} = {nameof(i)} + 1; {nameof(j)} < \$\{#{nameof(nums)}[@]}; {nameof(j)}++ )); do if (( {nameof(nums)}[{nameof(j)}] < {nameof(nums)}[{nameof(i)}] )); then {nameof(tmp)}=\$\{{nameof(nums)}[{nameof(i)}]}; {nameof(nums)}[{nameof(i)}]=\$\{{nameof(nums)}[{nameof(j)}]}; {nameof(nums)}[{nameof(j)}]=\${nameof(tmp)}; fi; done; done $
+}
+trust $ bsearch() \{ local target=\$1 lo=0 hi=\$(( \$\{#{nameof(nums)}[@]} - 1 )) mid; while (( lo <= hi )); do mid=\$(( (lo + hi) / 2 )); if (( {nameof(nums)}[mid] == target )); then echo "\$mid"; return 0; else if (( {nameof(nums)}[mid] < target )); then lo=\$((mid + 1)); else hi=\$((mid - 1)); fi; fi; done; echo "-1"; return 1; } $
+sort_nums()
+trust $ echo "\$\{{nameof(nums)}[*]}" $
+let idx = trust $ bsearch 23 $
+echo("idx23={idx}")
+trust $ bsearch 50 || echo "missing" $
+exit(status())
+
+// === arrays7__r03_rebuild_odd_loop ===
+let arr = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+for round in [1, 2] {
+    let new = [Text]
+    for x in arr {
+        if (x as Int) % 2 != 0 {
+            new += [x]
+        }
+    }
+    trust $ {nameof(arr)}=("\$\{{nameof(new)}[@]}") $
+    trust $ echo "round \${nameof(round)}: \$\{{nameof(arr)}[*]} (\$\{#{nameof(arr)}[@]})" $
+}
+
+// === arrays7__r04_csv_roundtrip ===
+let line = "alpha,beta,,gamma"
+let fields = [Text]
+trust $ IFS=, read -ra {nameof(fields)} <<< "\${nameof(line)}" $
+echo("n={len(fields)}")
+for f in fields {
+    trust $ printf '[%s]' "\${nameof(f)}" $
+}
+echo("")
+fields += ["delta"]
+trust $ ( IFS=,; echo "\$\{{nameof(fields)}[*]}" ) $
+let joined = trust $ IFS=';'; echo "\$\{{nameof(fields)}[*]}" $
+echo(joined)
+
+// === arrays7__r05_histogram_lengths ===
+let counts = [Text]
+for w in ["a", "bb", "ccc", "dd", "e", "fff", "gggg", "bb"] {
+    trust $ {nameof(counts)}[\$\{#{nameof(w)}}]=\$(( \$\{{nameof(counts)}[\$\{#{nameof(w)}}]:-0} + 1 )) $
+}
+trust $ for i in "\$\{!{nameof(counts)}[@]}"; do echo "len \$i -> \$\{{nameof(counts)}[i]}"; done $
+let hits = [Text]
+hits = [Text]
+for n in [2, 2, 5, 2] {
+    trust $ {nameof(hits)}[{nameof(n)}]=\$(( \$\{{nameof(hits)}[{nameof(n)}]:-0} + 1 )) $
+}
+trust $ echo "\$\{{nameof(hits)}[2]} \$\{{nameof(hits)}[5]} total=\$\{#{nameof(hits)}[@]}" $
+exit(status())
+
+// === arrays7__r06_index_from_text ===
+let names = ["zero", "one", "two", "three", "four"]
+let text = "3"
+trust $ echo "\$\{{nameof(names)}[{nameof(text)}]}" $
+trust $ read -r k <<< "1" $
+trust $ {nameof(names)}[k]="uno" $
+trust $ echo "\$\{{nameof(names)}[k]} \$\{{nameof(names)}[1]}" $
+let key = trust $ echo "4" | tr -d ' ' $
+trust $ echo "\$\{{nameof(names)}[\${nameof(key)}]}" $
+for pos in [0, 2] {
+    let idx = pos
+    trust $ printf '%s|' "\$\{{nameof(names)}[{nameof(idx)}]}" $
+}
+echo("")
+
+// === arrays7__r07_mixed_literal ===
+let mixed = ["1", "two", "3.5", "four five", "-6", "", "end"]
+echo("len={len(mixed)}")
+trust $ echo "third=\$\{{nameof(mixed)}[2]} fourth=\$\{{nameof(mixed)}[3]}" $
+trust $ for i in "\$\{!{nameof(mixed)}[@]}"; do printf '%d:%s;' "\$i" "\$\{{nameof(mixed)}[i]}"; done $
+echo("")
+let sum = 0
+for v in mixed {
+    trust $ [[ \${nameof(v)} =~ ^-?[0-9]+\$ ]] $
+    if status() == 0 {
+        sum = sum + (v as Int)
+    }
+}
+echo("sum={sum}")
+
+// === arrays7__r08_counter_mod3 ===
+let buckets = [Int]
+buckets = [0, 0, 0]
+for x in [5, 8, 12, 9, 14, 7, 1] {
+    trust $ {nameof(buckets)}[{nameof(x)} % 3]+=1 $
+}
+trust $ echo "buckets: \$\{{nameof(buckets)}[0]} \$\{{nameof(buckets)}[1]} \$\{{nameof(buckets)}[2]}" $
+trust $ {nameof(buckets)}[1]+=10 $
+trust $ echo "after: \$\{{nameof(buckets)}[*]}" $
+exit(status())
+
+// === arrays7__r09_ifs_join_restore ===
+let parts = [10, 20, 30]
+let old = ""
+trust $ {nameof(old)}=\$IFS $
+trust $ IFS=: $
+trust $ echo "joined: \$\{{nameof(parts)}[*]}" $
+trust $ IFS=\${nameof(old)} $
+trust $ echo "restored: \$\{{nameof(parts)}[*]}" $
+trust $ IFS=- $
+trust $ echo "dash: \$\{{nameof(parts)}[@]}" $
+trust $ IFS=\$' \\t\\n' $
+trust $ echo "again: \$\{{nameof(parts)}[*]}" $
+exit(status())
+
+// === arrays7__r10_sort_via_subshell ===
+let parts = ""
+trust $ IFS=' ' read -ra {nameof(parts)} <<< "30 4 100 12" $
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(parts)}[@]}" | sort -n)) $
+trust $ echo "\$\{{nameof(sorted)}[*]}" $
+trust $ echo "first=\$\{{nameof(sorted)}[0]} last=\$\{{nameof(sorted)}[-1]}" $
+let rsorted = [Text]
+trust $ {nameof(rsorted)}=(\$(printf '%s\\n' "\$\{{nameof(parts)}[@]}" | sort -rn)) $
+trust $ echo "\$\{{nameof(rsorted)}[*]:0:2}" $
+exit(status())
+
+// === arrays7__r11_stack_push_pop ===
+let stack = [Text]
+let top = ""
+fun push(arg1: Int) {
+    stack += ["{arg1}"]
+}
+trust $ pop() \{ if (( \$\{#{nameof(stack)}[@]} == 0 )); then echo "empty" >&2; return 1; fi; {nameof(top)}=\$\{{nameof(stack)}[-1]}; unset '{nameof(stack)}[-1]'; } $
+push(1)
+push(2)
+push(3)
+trust $ pop && echo "popped \${nameof(top)}" $
+trust $ pop && echo "popped \${nameof(top)}" $
+trust $ echo "left: \$\{{nameof(stack)}[*]} n=\$\{#{nameof(stack)}[@]}" $
+trust $ pop $
+trust $ pop || echo "pop failed rc=\$?" $
+exit(status())
+
+// === arrays7__r12_max_helper_cmdsubst ===
+let nums = [17, 4, 99, 23]
+trust $ max_of() \{ local m=\$1 v; shift; for v in "\$@"; do (( v > m )) && m=\$v; done; echo "\$m"; } $
+let biggest = trust $ max_of "\$\{{nameof(nums)}[@]}" $
+echo("max={biggest}")
+trust $ echo "max of two: \$(max_of 5 "\$\{{nameof(nums)}[1]}")" $
+trust $ echo "none: \$(max_of 0)" $
+exit(status())
+
+// === arrays7__r13_arith_index_square ===
+let a = ["1", "2", "3", "4"]
+let i = 0
+trust $ for (( {nameof(i)} = 0; {nameof(i)} < \$\{#{nameof(a)}[@]}; {nameof(i)}++ )); do {nameof(a)}[{nameof(i)}]=\$(({nameof(a)}[{nameof(i)}] * {nameof(a)}[{nameof(i)}])); done $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+let j = 1
+trust $ {nameof(a)}[{nameof(j)}+1]=\$(( {nameof(a)}[{nameof(j)}] + {nameof(a)}[{nameof(j)}+2] )) $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ for (( {nameof(i)} = \$\{#{nameof(a)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)} -= 2 )); do printf '%s ' "\$\{{nameof(a)}[{nameof(i)}]}"; done $
+echo("")
+
+// === arrays7__r14_compact_sparse ===
+let arr = ["a", "b", "c", "d", "e", "f"]
+trust $ unset '{nameof(arr)}[1]' $
+trust $ unset '{nameof(arr)}[3]' $
+trust $ echo "keys: \$\{!{nameof(arr)}[*]} count=\$\{#{nameof(arr)}[@]}" $
+let packed = [Text]
+trust $ for k in "\$\{!{nameof(arr)}[@]}"; do {nameof(packed)}+=("\$\{{nameof(arr)}[k]}"); done $
+trust $ echo "packed: \$\{{nameof(packed)}[*]} keys: \$\{!{nameof(packed)}[*]}" $
+trust $ {nameof(arr)}=("\$\{{nameof(packed)}[@]}") $
+trust $ echo "reset: \$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays7__r15_contains_helper ===
+trust $ contains() \{ local needle=\$1 x; shift; for x in "\$@"; do [[ \$x == "\$needle" ]] && return 0; done; return 1; } $
+let allowed = ["read", "write", "exec"]
+for op in ["write", "delete", "exec"] {
+    trust $ contains "\${nameof(op)}" "\$\{{nameof(allowed)}[@]}" $
+    if status() == 0 {
+        echo("{op} ok")
+    } else {
+        echo("{op} denied")
+    }
+}
+trust $ contains nope "\$\{{nameof(allowed)}[@]}" $
+echo("rc={status()}")
+
+// === arrays7__r16_zip_keys_values ===
+let keys = ["host", "port", "user"]
+let vals = ["localhost", "5432", "admin"]
+trust $ declare -A conf $
+trust $ for i in "\$\{!{nameof(keys)}[@]}"; do conf[\$\{{nameof(keys)}[i]}]=\$\{{nameof(vals)}[i]}; done $
+for k in ["host", "port", "user"] {
+    trust $ echo "\${nameof(k)}=\$\{conf[\${nameof(k)}]}" $
+}
+trust $ echo "n=\$\{#conf[@]}" $
+exit(status())
+
+// === arrays7__r17_word_lengths_text ===
+let words = [Text]
+trust $ read -ra {nameof(words)} <<< "the quick brown fox jumps" $
+let lens = [Text]
+for w in words {
+    lens += ["{len(w)}"]
+}
+trust $ echo "lens: \$\{{nameof(lens)}[*]}" $
+echo("widest index: ")
+let max = "0"
+let mi = "0"
+trust $ for i in "\$\{!{nameof(lens)}[@]}"; do if (( {nameof(lens)}[i] > {nameof(max)} )); then {nameof(max)}=\$\{{nameof(lens)}[i]}; {nameof(mi)}=\$i; fi; done $
+trust $ echo "\${nameof(mi)} \$\{{nameof(words)}[{nameof(mi)}]}" $
+exit(status())
+
+// === arrays7__r18_while_read_counts ===
+let counts = [Int]
+trust $ while IFS= read -r line; do (( {nameof(counts)}[\$\{#line}]++ )); done <<<'abc
+de
+
+fghij
+kl' $
+trust $ for k in "\$\{!{nameof(counts)}[@]}"; do echo "\$k: \$\{{nameof(counts)}[k]}"; done $
+exit(status())
+
+// === arrays7__r19_slices_negative ===
+let arr = [10, 20, 30, 40, 50]
+trust $ echo "\$\{{nameof(arr)}[*]:1:2}" $
+trust $ echo "\$\{{nameof(arr)}[@]: -2}" $
+trust $ echo "\$\{{nameof(arr)}[*]: -3:2}" $
+let n = 2
+trust $ echo "\$\{{nameof(arr)}[@]:{nameof(n)}}" $
+trust $ echo "\$\{{nameof(arr)}[@]:0:{nameof(n)}+1}" $
+exit(status())
+
+// === arrays7__r20_insertion_sort_global ===
+let data = ["5", "3", "9", "1", "7", "2"]
+fun insert_sort() {
+    let i = ""
+    let j = ""
+    let key = ""
+    trust $ for (( {nameof(i)} = 1; {nameof(i)} < \$\{#{nameof(data)}[@]}; {nameof(i)}++ )); do {nameof(key)}=\$\{{nameof(data)}[{nameof(i)}]}; {nameof(j)}=\$(({nameof(i)} - 1)); while (( {nameof(j)} >= 0 && {nameof(data)}[{nameof(j)}] > {nameof(key)} )); do {nameof(data)}[{nameof(j)}+1]=\$\{{nameof(data)}[{nameof(j)}]}; (( {nameof(j)}-- )); done; {nameof(data)}[{nameof(j)}+1]=\${nameof(key)}; done $
+}
+insert_sort()
+trust $ echo "sorted: \$\{{nameof(data)}[*]}" $
+exit(status())
+
+// === arrays7__r21_empty_elements_count ===
+let arr = ["", "a", "", "b", ""]
+let nonempty = 0
+let e = ""
+for e_item in arr {
+    e = e_item
+    if e != "" {
+        nonempty = nonempty + 1
+    }
+}
+echo("total={len(arr)} nonempty={nonempty}")
+trust $ printf '[%s]' "\$\{{nameof(arr)}[@]}" $
+echo("")
+trust $ for {nameof(e)} in \$\{{nameof(arr)}[@]}; do printf '<%s>' "\${nameof(e)}"; done $
+echo("")
+
+// === arrays7__r22_glob_array_counts ===
+trust $ touch b.txt a.txt c.log d.txt $
+let txt = [Text]
+trust $ {nameof(txt)}=(*.txt) $
+let log = [Text]
+trust $ {nameof(log)}=(*.log) $
+echo("txt={len(txt)} log={len(log)}")
+trust $ echo "\$\{{nameof(txt)}[*]}" $
+let none = [Text]
+trust $ {nameof(none)}=(*.zip) $
+trust $ echo "none=\$\{#{nameof(none)}[@]} first=\$\{{nameof(none)}[0]}" $
+exit(status())
+
+// === arrays7__r23_func_output_mapfile ===
+trust $ list_items() \{ echo "pear"; echo ""; echo "apple pie"; echo "fig"; } $
+let items = [Text]
+trust $ mapfile -t {nameof(items)} < <(list_items) $
+echo("n={len(items)}")
+trust $ for i in "\$\{!{nameof(items)}[@]}"; do echo "\$i=[\$\{{nameof(items)}[i]}]"; done $
+let short = [Text]
+trust $ mapfile -t {nameof(short)} <<< "\$(list_items | grep -v '^\$')" $
+trust $ echo "short=\$\{#{nameof(short)}[@]} \$\{{nameof(short)}[*]}" $
+exit(status())
+
+// === arrays7__r24_reverse_roundtrip ===
+trust $ reverse() \{ local -a out=(); local i; for (( i = \$#; i >= 1; i-- )); do out+=("\$\{!i}"); done; printf '%s\\n' "\$\{out[@]}"; } $
+trust $ orig=(one two three) $
+let rev = ""
+trust $ IFS=\$'\\n' read -r -d '' -a {nameof(rev)} < <(reverse "\$\{orig[@]}") $
+trust $ echo "\$\{{nameof(rev)}[*]}" $
+trust $ echo "\$\{{nameof(rev)}[0]} \$\{#{nameof(rev)}[@]}" $
+exit(status())
+
+// === arrays7__r25_string_vs_numeric_max ===
+let vals = ["10", "9", "100", "9.5"]
+let best_s = ""
+let v = ""
+for v_item in vals {
+    v = v_item
+    trust $ [[ -z \${nameof(best_s)} || \${nameof(v)} > \${nameof(best_s)} ]] $
+    if status() == 0 {
+        best_s = v
+    }
+}
+echo("lexical max: {best_s}")
+let best_n = ""
+trust $ {nameof(best_n)}=\$\{{nameof(vals)}[0]} $
+trust $ for {nameof(v)} in "\$\{{nameof(vals)}[@]:1}"; do (( {nameof(v)} > {nameof(best_n)} )) && {nameof(best_n)}=\${nameof(v)}; done $
+echo("numeric max: {best_n}")
+
+// === arrays7_min__m1_read_then_append ===
+let f = [Text]
+trust $ IFS=, read -ra {nameof(f)} <<< "a,b" $
+f += ["c"]
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())
+
+// === arrays7_min__m2_assign_then_append ===
+let f = ["a", "b"]
+f += ["c"]
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())
+
+// === arrays7_min__m3_elem_plus_eq ===
+let b = [0, 0, 0]
+trust $ {nameof(b)}[1]+=10 $
+trust $ echo "\$\{{nameof(b)}[*]}" $
+exit(status())
+
+// === arrays7_min__m4_elem_plus_eq_str ===
+let b = [0, 0]
+trust $ {nameof(b)}[0]+=1 $
+trust $ echo "\$\{{nameof(b)}[*]}" $
+exit(status())
+
+// === arrays7_min__m5_elem_plus_eq_loop ===
+let b = [0, 0]
+for x in [1, 2] {
+    trust $ {nameof(b)}[{nameof(x)}-1]+=5 $
+}
+trust $ echo "\$\{{nameof(b)}[*]}" $
+exit(status())
+
+// === arrays7_min__m6_elem_assign_ok ===
+let b = [0, 0, 0]
+b[1] = 5
+trust $ echo "\$\{{nameof(b)}[*]}" $
+exit(status())
+
+// === arrays7_min__m7_read_then_index_assign ===
+let f = [Text]
+trust $ IFS=, read -ra {nameof(f)} <<< "a,b" $
+f[0] = "z"
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())
+
+// === arrays7_min__m8_read_then_len_plus ===
+let f = [Text]
+trust $ IFS=, read -ra {nameof(f)} <<< "a,b" $
+echo(len(f))
+f += ["c"]
+echo(len(f))
+
+// === arrays7_min__m9_mapfile_then_append ===
+let f = [Text]
+trust $ mapfile -t {nameof(f)} <<< "a
+b" $
+f += ["c"]
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())
+
+// === arrays8__s01_declare_fill_len ===
+let q = [Text]
+for w in ["alpha", "beta", "gamma"] {
+    trust $ {nameof(q)}[\$\{#{nameof(q)}[@]}]="\${nameof(w)}" $
+}
+echo("count={len(q)}")
+trust $ for (( i = 0; i < \$\{#{nameof(q)}[@]}; i++ )); do echo "\$i:\$\{{nameof(q)}[i]}"; done $
+exit(status())
+
+// === arrays8__s02_local_a_return_mapfile ===
+trust $ gen() \{ local -a out=(); local n=\$1 k; for (( k = 1; k <= n; k++ )); do out+=("row \$k"); done; printf '%s\\n' "\$\{out[@]}"; } $
+let rows = [Text]
+trust $ mapfile -t {nameof(rows)} < <(gen 3) $
+echo("rows={len(rows)}")
+trust $ echo "last=\$\{{nameof(rows)}[-1]}" $
+exit(status())
+
+// === arrays8__s03_opts_build_pass ===
+let a = ""
+trust $ show() \{ local i=0; for {nameof(a)} in "\$@"; do echo "\$((i++)): <\${nameof(a)}>"; done; } $
+let verbose = 1
+let name = "my file"
+let opts = [Text]
+if verbose == 1 {
+    opts += ["-v"]
+}
+opts += ["--name={name}"]
+if "" != "" {
+    opts += ["--never"]
+}
+opts += ["--", "x y"]
+trust $ show "\$\{{nameof(opts)}[@]}" $
+echo("n={len(opts)}")
+
+// === arrays8__s04_strict_empty_expansion ===
+trust $ set -u $
+let items = [Text]
+let count = 0
+trust $ for it in \$\{{nameof(items)}[@]+"\$\{{nameof(items)}[@]}"}; do {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("count={count}")
+let extra = ["-q"]
+trust $ printf '[%s]\\n' \$\{{nameof(extra)}[@]+"\$\{{nameof(extra)}[@]}"} \$\{{nameof(items)}[@]+"\$\{{nameof(items)}[@]}"} end $
+echo("len={len(items)}")
+
+// === arrays8__s05_cstyle_reverse ===
+let src = ["one", "two", "three", "four"]
+let i = 0
+trust $ for (( {nameof(i)} = \$\{#{nameof(src)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)}-- )); do printf '%s ' "\$\{{nameof(src)}[{nameof(i)}]}"; done $
+echo("")
+let rev = [Text]
+trust $ for (( {nameof(i)} = \$\{#{nameof(src)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)}-- )); do {nameof(rev)}[\$\{#{nameof(rev)}[@]}]=\$\{{nameof(src)}[{nameof(i)}]}; done $
+trust $ echo "\$\{{nameof(rev)}[*]}" $
+exit(status())
+
+// === arrays8__s06_helpers_share_array ===
+let queue = [Text]
+let DEQ = ""
+fun enqueue(arg1: Text) {
+    queue += [arg1]
+}
+fun dequeue(): Null? {
+    if len(queue) == 0 {
+        fail 1
+    }
+    trust $ {nameof(DEQ)}="\$\{{nameof(queue)}[0]}" $
+    trust $ {nameof(queue)}=("\$\{{nameof(queue)}[@]:1}") $
+}
+enqueue("job1")
+enqueue("job two")
+enqueue("job3")
+while true {
+    trust dequeue()
+    if status() != 0 { break }
+    echo("run: {DEQ} (left {len(queue)})")
+    if DEQ == "job1" {
+        enqueue("retry1")
+    }
+}
+echo("done {len(queue)}")
+
+// === arrays8__s07_wrapper_run_array_cmd ===
+trust $ run() \{ "\$@"; } $
+let cmd = ["env", "GREETING=hi there"]
+cmd += ["sh", "-c", "echo \"$GREETING from $\{0##*/}\"", "tool"]
+trust $ run "\$\{{nameof(cmd)}[@]}" $
+let args = ["-n", "hello"]
+trust $ echo "\$\{{nameof(args)}[@]}" $
+echo("after")
+
+// === arrays8__s08_local_a_shadow_copy ===
+let data = ["1", "2", "3"]
+fun work() {
+    trust $ local {nameof(data)}=("\$\{{nameof(data)}[@]}") $
+    data += ["99"]
+    trust $ echo "inner \$\{#{nameof(data)}[@]} \$\{{nameof(data)}[*]}" $
+}
+work()
+trust $ echo "outer \$\{#{nameof(data)}[@]} \$\{{nameof(data)}[*]}" $
+exit(status())
+
+// === arrays8__s09_unset_array_then_len ===
+let temp = ["a", "b", "c"]
+trust $ unset {nameof(temp)} $
+echo("len={len(temp)}")
+temp[3] = "d"
+trust $ echo "keys=\$\{!{nameof(temp)}[*]} len=\$\{#{nameof(temp)}[@]}" $
+let fresh = [Text]
+echo("fresh={len(fresh)}")
+
+// === arrays8__s10_idx_increment_append ===
+let out = [Text]
+let idx = 0
+fun put(arg1: Text) {
+    trust $ {nameof(out)}[{nameof(idx)}++]="\$1" $
+}
+put("red")
+put("green")
+put("blue")
+echo("idx={idx} n={len(out)}")
+trust $ printf '%s|' "\$\{{nameof(out)}[@]}" $
+echo("")
+
+// === arrays8__s11_read_loop_fill_idx ===
+let names = [Text]
+trust $ while IFS=: read -r user uid rest; do {nameof(names)}[\$\{#{nameof(names)}[@]}]="\$user"; [ "\$uid" -gt 100 ] && {nameof(names)}+=("big:\$user"); done <<<'root:0:x
+ann:1001:y
+bob:50:z
+cy:2000:w' $
+echo(len(names))
+for n in names {
+    echo("- {n}")
+}
+
+// === arrays8__s12_ifs_local_join ===
+trust $ join() \{ local IFS=\$1; shift; echo "\$*"; } $
+let parts = ["a", "b c", "d"]
+trust $ join , "\$\{{nameof(parts)}[@]}" $
+trust $ join '' "\$\{{nameof(parts)}[@]}" $
+trust $ echo "\$\{{nameof(parts)}[*]}" $
+exit(status())
+
+// === arrays8__s13_seq_index_loop ===
+let vals = ["5", "3", "9", "1"]
+let n = "{len(vals)}"
+let t = ""
+trust $ for i in \$(seq 0 \$(({nameof(n)} - 1))); do for j in \$(seq \$((i + 1)) \$(({nameof(n)} - 1))); do if [ "\$\{{nameof(vals)}[j]}" -lt "\$\{{nameof(vals)}[i]}" ]; then {nameof(t)}=\$\{{nameof(vals)}[i]}; {nameof(vals)}[i]=\$\{{nameof(vals)}[j]}; {nameof(vals)}[j]=\${nameof(t)}; fi; done; done $
+trust $ echo "\$\{{nameof(vals)}[*]}" $
+exit(status())
+
+// === arrays8__s14_local_assoc_in_func ===
+trust $ tally() \{ local -A seen=(); local w; for w in "\$@"; do seen[\$w]=\$(( \$\{seen[\$w]:-0} + 1 )); done; for w in \$(printf '%s\\n' "\$\{!seen[@]}" | sort); do echo "\$w:\$\{seen[\$w]}"; done; } $
+trust $ tally b a b c a b $
+exit(status())
+
+// === arrays8__s15_options_array_printf_dash ===
+let fmt = ["-d"]
+let width = 5
+fmt += ["-w", "{width}"]
+let flags = [Text]
+if width > 3 {
+    flags += ["-l"]
+}
+trust $ printf '%s\\n' "\$\{{nameof(fmt)}[@]}" "\$\{{nameof(flags)}[@]}" $
+trust $ printf '[%s]\\n' "\$\{#{nameof(flags)}[@]}" $
+exit(status())
+
+// === arrays8__s16_set_u_sparse_elem ===
+trust $ set -u $
+let sp = [Text]
+sp[2] = "c"
+sp[5] = "f"
+trust $ for k in "\$\{!{nameof(sp)}[@]}"; do echo "\$k=\$\{{nameof(sp)}[\$k]}"; done $
+echo("len={len(sp)}")
+trust $ echo "d=\$\{{nameof(sp)}[3]-missing}" $
+exit(status())
+
+// === arrays8__s17_stack_arr_ops ===
+let stack = [Text]
+let POPPED = ""
+trust $ push() \{ {nameof(stack)}+=("\$@"); } $
+POPPED = ""
+fun pop() {
+    trust $ {nameof(POPPED)}=\$\{{nameof(stack)}[-1]} $
+    trust $ unset '{nameof(stack)}[-1]' $
+}
+trust $ push 1 2 $
+trust $ push 3 $
+pop()
+echo("pop {POPPED}")
+trust $ push 4 5 $
+while true {
+    trust $ \{ (( \$\{#{nameof(stack)}[@]} > 0 )); } $
+    if status() != 0 { break }
+    pop()
+    echo("pop {POPPED} left {len(stack)}")
+}
+
+// === arrays8__s18_arr_of_strings_glob ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch "b file.txt" a.log c.txt $
+let pats = ["*.txt", "*.log", "*.none"]
+for p in pats {
+    let found = [Text]
+    trust $ {nameof(found)}=(\$\{{nameof(p)}}) $
+    trust $ echo "\${nameof(p)} -> \$\{#{nameof(found)}[@]}: \$\{{nameof(found)}[*]}" $
+}
+trust $ for f in *.txt; do printf '<%s>\\n' "\$f"; done $
+exit(status())
+
+// === arrays8__s19_nested_assign_from_cmd ===
+let lines_var = trust $ printf '%s\\n' "x 1" "y 2" "z 3" $
+let pairs = [Text]
+trust $ while read -r k v; do {nameof(pairs)}+=("\$k=\$v"); done <<< "\${nameof(lines_var)}" $
+for p in pairs {
+    echo(p)
+}
+let nums = [Text]
+trust $ {nameof(nums)}=(\$(printf '%s\\n' "\$\{{nameof(pairs)}[@]}" | cut -d= -f2)) $
+trust $ echo "sum_len=\$\{#{nameof(nums)}[@]} first=\$\{{nameof(nums)}[0]}" $
+exit(status())
+
+// === arrays8__s20_array_copy_and_compare ===
+trust $ a=(p q r) $
+trust $ b=("\$\{a[@]}") $
+trust $ b[1]=Q $
+trust $ same() \{ local -a x=("\$\{!1}") y=("\$\{!2}"); [ "\$\{#x[@]}" -eq "\$\{#y[@]}" ] || return 1; local i; for i in "\$\{!x[@]}"; do [ "\$\{x[i]}" = "\$\{y[i]}" ] || return 1; done; return 0; } $
+trust $ same a b $
+if status() == 0 {
+    echo("same")
+} else {
+    echo("differ")
+}
+trust $ c=("\$\{a[@]}") $
+trust $ same a c $
+if status() == 0 {
+    echo("same")
+} else {
+    echo("differ")
+}
+
+// === arrays8__s21_cmd_array_in_subshell ===
+let cmd = ["printf", "%s-%s\\n"]
+let pair = ["one", "two"]
+let out = trust $ "\$\{{nameof(cmd)}[@]}" "\$\{{nameof(pair)}[@]}" $
+echo("got: {out}")
+let lines_var = [Text]
+trust $ {nameof(lines_var)}=(\$("\$\{{nameof(cmd)}[@]}" a b c d)) $
+trust $ echo "n=\$\{#{nameof(lines_var)}[@]} last=\$\{{nameof(lines_var)}[\$\{#{nameof(lines_var)}[@]}-1]}" $
+exit(status())
+
+// === arrays8__s22_arr_elem_default_strict ===
+trust $ set -u $
+let names = ["ann", "bob"]
+let idx = 5
+trust $ echo "\$\{{nameof(names)}[{nameof(idx)}]:-none}" $
+trust $ echo "\$\{{nameof(names)}[1]:-none}" $
+trust $ echo "\$\{#{nameof(names)}[@]} \$\{{nameof(names)}[*]:-empty}" $
+let e = [Text]
+trust $ echo "\$\{{nameof(e)}[*]:-empty}" $
+exit(status())
+
+// === arrays8__s23_opt_parse_forward ===
+trust $ show() \{ local a; for a in "\$@"; do printf '<%s>' "\$a"; done; echo; } $
+let flags = [Text]
+while true {
+    trust $ [[ \$# -gt 0 ]] $
+    if status() != 0 { break }
+    trust $ case "\$1" in -v|-q) {nameof(flags)}+=("\$1") ;; -o) {nameof(flags)}+=(-o "\$2"); shift ;; --) shift; break ;; *) break ;; esac $
+    trust $ shift $
+}
+trust $ show "\$\{{nameof(flags)}[@]}" "\$@" $
+trust $ set -- "\$\{{nameof(flags)}[@]}" "\$@" $
+trust $ echo "total=\$#" $
+exit(status())
+
+// === arrays8__s24_prefix_replace_opts ===
+let names = ["alpha", "beta", "gamma"]
+trust $ echo "\$\{{nameof(names)}[@]/#/--}" $
+trust $ echo "\$\{{nameof(names)}[@]/%/.txt}" $
+let opts = [Text]
+trust $ {nameof(opts)}=("\$\{{nameof(names)}[@]/#/--with-}") $
+trust $ printf '%s\\n' "\$\{{nameof(opts)}[@]}" $
+let merged = [Text]
+trust $ {nameof(merged)}=("\$\{{nameof(names)}[@]:0:2}" "\$\{{nameof(opts)}[@]: -1}") $
+trust $ echo "\$\{{nameof(merged)}[*]}" $
+exit(status())
+
+// === arrays8__s25_nameref_array_arg ===
+trust $ append_all() \{ local -n target=\$1; shift; target+=("\$@"); } $
+fun fill(arg1: Text) {
+    trust $ local -n dst=\$1 $
+    trust $ dst=(x y) $
+}
+trust $ mine=(a) $
+trust $ append_all mine b "c d" $
+trust $ echo "\$\{#mine[@]}: \$\{mine[*]}" $
+fill("mine")
+trust $ echo "\$\{mine[*]}" $
+exit(status())
+
+// === arrays8__s26_merge_and_map ===
+let a = ["one", "two"]
+let b = ["three"]
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]}" "\$\{{nameof(b)}[@]}" four) $
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]//o/0}") $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]^^}") $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays8__s27_row_local_each_iter ===
+let rows = ["1,2,3", "4,5", ""]
+for line in rows {
+    let local_row = [Text]
+    let cells = ""
+    trust $ IFS=, read -ra {nameof(cells)} <<< "\${nameof(line)}" $
+    trust $ for c in "\$\{{nameof(cells)}[@]}"; do [[ -n \$c ]] && {nameof(local_row)}+=("\$((c * 10))"); done $
+    trust $ echo "row(\$\{#{nameof(local_row)}[@]}): \$\{{nameof(local_row)}[*]:-none}" $
+}
+
+// === arrays8__s28_empty_opts_args ===
+let x = ""
+trust $ argv() \{ echo "\$# args"; for {nameof(x)} in "\$@"; do echo "[\${nameof(x)}]"; done; } $
+let o = [Text]
+o += [""]
+o += ["-k", ""]
+trust $ argv "\$\{{nameof(o)}[@]}" tail $
+trust $ argv "\$\{{nameof(o)}[@]:1}" $
+exit(status())
+
+// === arrays8__s29_printf_v_join ===
+let parts = [10, 20, 30]
+let joined = ""
+trust $ printf -v {nameof(joined)} '%s,' "\$\{{nameof(parts)}[@]}" $
+trust $ {nameof(joined)}=\$\{{nameof(joined)}%,} $
+echo(joined)
+let last = ""
+trust $ printf -v "{nameof(last)}" '%s' "\$\{{nameof(parts)}[-1]}" $
+echo("last={last}")
+
+// === arrays8__s30_grid_assoc_keys ===
+trust $ set -u $
+trust $ declare -A cell $
+let R = 2
+let C = 3
+let r = 0
+while r < R {
+    let c = 0
+    while c < C {
+        trust $ cell["\${nameof(r)},\${nameof(c)}"]=\$(({nameof(r)} * {nameof(C)} + {nameof(c)})) $
+        c = c + 1
+    }
+    r = r + 1
+}
+let sum = 0
+trust $ for k in "\$\{!cell[@]}"; do {nameof(sum)}=\$(({nameof(sum)} + cell[\$k])); done $
+echo("sum={sum}")
+trust $ echo "mid=\$\{cell[1,1]}" $
+trust $ echo "keys=\$\{#cell[@]}" $
+exit(status())
+
+// === arrays9__h01_printf_q ===
+let arr = ["a b", "c$d", "e'f"]
+trust $ printf '%q\\n' "\$\{{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays9__h02_at_Q_transform ===
+let arr = ["a b", "x"]
+trust $ echo "\$\{{nameof(arr)}[@]@Q}" $
+exit(status())
+
+// === arrays9__h03_declare_p_indexed ===
+trust $ arr=(1 "two words" three) $
+trust $ declare -p arr $
+exit(status())
+
+// === arrays9__h04_declare_p_assoc ===
+trust $ declare -A m=([k]=v [sp]="a b") $
+trust $ declare -p m $
+exit(status())
+
+// === arrays9__h05_default_empty_array ===
+let arr = [Text]
+trust $ echo "\$\{{nameof(arr)}[@]:-none}" $
+trust $ echo "\$\{{nameof(arr)}[*]:-none}" $
+let full = ["q"]
+trust $ echo "\$\{{nameof(full)}[@]:-none}" $
+exit(status())
+
+// === arrays9__h06_prefix_strip_each ===
+let files = ["/a/x.txt", "/b/y.txt", "/c/d/z.log"]
+trust $ echo "\$\{{nameof(files)}[@]#/*/}" $
+trust $ echo "\$\{{nameof(files)}[@]##*/}" $
+exit(status())
+
+// === arrays9__h07_mapfile_d_comma ===
+let f = trust $ mktemp $
+trust $ printf 'alpha,beta,gamma' > "\${nameof(f)}" $
+let parts = [Text]
+trust $ mapfile -d, -t {nameof(parts)} < "\${nameof(f)}" $
+trust rm(f, false, true)
+echo(len(parts))
+trust $ printf '[%s]\\n' "\$\{{nameof(parts)}[@]}" $
+exit(status())
+
+// === arrays9__h08_read_d_empty ===
+let words = [Text]
+trust $ read -r -d '' -a {nameof(words)} <<<'one two
+three' $
+echo(len(words))
+trust $ echo "\$\{{nameof(words)}[2]}" $
+exit(status())
+
+// === arrays9__h09_compgen_words ===
+let hits = [Text]
+trust $ {nameof(hits)}=(\$(compgen -W "apple banana avocado cherry" -- a)) $
+trust $ echo "\$\{#{nameof(hits)}[@]}: \$\{{nameof(hits)}[*]}" $
+exit(status())
+
+// === arrays9__h10_shopt_nullglob_array ===
+trust $ shopt -s nullglob $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch b.txt a.txt $
+let files = [Text]
+trust $ {nameof(files)}=(*.txt) $
+trust $ echo "\$\{#{nameof(files)}[@]} \$\{{nameof(files)}[0]}" $
+let none = [Text]
+trust $ {nameof(none)}=(*.zzz) $
+echo(len(none))
+trust $ cd / && rm -rf "\${nameof(d)}" $
+exit(status())
+
+// === arrays9__h11_assoc_value_length ===
+trust $ declare -A m=([name]="hello world") $
+trust $ echo "\$\{#m[name]}" $
+trust $ echo "\$\{m[missing]:-none}" $
+trust $ echo "\$\{#m[@]}" $
+exit(status())
+
+// === arrays9__h12_heredoc_array_expand ===
+let arr = ["x", "y"]
+trust $ cat <<<"items: \$\{{nameof(arr)}[*]}
+first: \$\{{nameof(arr)}[0]}
+count: \$\{#{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays9__h13_empty_string_elems ===
+let arr = ["", "a", "", "b"]
+echo(len(arr))
+for x in arr {
+    trust $ printf '[%s]' "\${nameof(x)}" $
+}
+echo("")
+trust $ echo "\$\{#{nameof(arr)}[0]} \$\{#{nameof(arr)}[2]}" $
+exit(status())
+
+// === arrays9__h14_elem_substring ===
+let arr = ["hello", "world"]
+trust $ echo "\$\{{nameof(arr)}[0]:1:3}" "\$\{{nameof(arr)}[1]: -2}" $
+exit(status())
+
+// === arrays9__h15_append_index_form ===
+let arr = ["a"]
+trust $ {nameof(arr)}+=([5]=f) $
+echo(len(arr))
+trust $ echo "\$\{!{nameof(arr)}[@]}" $
+trust $ echo "\$\{{nameof(arr)}[5]}" $
+exit(status())
+
+// === arrays9__h16_self_rebuild ===
+let arr = ["a", "b"]
+trust $ {nameof(arr)}=("\$\{{nameof(arr)}[@]}" c) $
+trust $ {nameof(arr)}=("\$\{{nameof(arr)}[@]:1}") $
+trust $ echo "\$\{{nameof(arr)}[*]} \$\{#{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays9__h17_set_positional_array ===
+let arr = ["one", "two three"]
+trust $ set -- "\$\{{nameof(arr)}[@]}" $
+trust $ echo "\$#" $
+trust $ echo "\$2" $
+exit(status())
+
+// === arrays9__h18_func_rest_args ===
+trust $ f() \{ local rest=("\$\{@:2}"); echo "\$\{#rest[@]} \$\{rest[*]}"; } $
+trust $ f a b c d $
+exit(status())
+
+// === arrays9__h19_star_join_compare ===
+let arr = ["a", "b"]
+trust $ [ "\$\{{nameof(arr)}[*]}" = "a b" ] && echo same $
+trust $ [[ \$\{{nameof(arr)}[1]} == b ]] && echo yes $
+if not (len(arr) == 2) {
+    echo("bad")
+}
+
+// === arrays9__h20_here_string_lines_empty ===
+let arr = [Text]
+trust $ while IFS= read -r l; do {nameof(arr)}+=("[\$l]"); done <<< "\$(printf 'x y\\n\\n z')" $
+trust $ printf '%s\\n' "\$\{{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays9__h21_neg_index_sparse ===
+let arr = ["a", "b", "c"]
+trust $ unset '{nameof(arr)}[2]' $
+trust $ echo "\$\{{nameof(arr)}[-1]}" $
+trust $ echo "\$\{{nameof(arr)}[-2]}" $
+exit(status())
+
+// === arrays9__h22_assoc_unset_in_loop ===
+trust $ declare -A m=([a]=1 [b]=2 [c]=3) $
+trust $ for k in "\$\{!m[@]}"; do if [ "\$\{m[\$k]}" -gt 1 ]; then unset "m[\$k]"; fi; done $
+trust $ printf '%s\\n' "\$\{!m[@]}" | sort $
+exit(status())
+
+// === arrays9__h23_printf_reuse_format ===
+let arr = ["a", "b", "c"]
+trust $ printf '%s-%s\\n' "\$\{{nameof(arr)}[@]}" $
+exit(status())
+
+// === arrays9__h24_nested_subscript_index ===
+let idx = [2, 0, 1]
+let arr = ["x", "y", "z"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(idx)}[1]]}" $
+for i in idx {
+    trust $ printf '%s ' "\$\{{nameof(arr)}[{nameof(arr)}[0]==x ? {nameof(i)} : 0]}" $
+}
+echo("")
+
+// === arrays9__h25_assoc_spaced_key_var ===
+trust $ declare -A m $
+let k = "my key"
+trust $ m["\${nameof(k)}"]=1 $
+trust $ m[other]=2 $
+trust $ echo "\$\{m[\${nameof(k)}]}" $
+trust $ echo "\$\{#m[@]}" $
+exit(status())
+
+// === arrays9__h26_indirect_array_name ===
+trust $ arr=(p q r) $
+trust $ ref='arr[@]' $
+trust $ echo "\$\{!ref}" $
+trust $ name=arr $
+trust $ echo "\$\{!name}" $
+exit(status())
+
+// === arrays9__h27_tab_ifs_read_a ===
+let f = ""
+trust $ IFS=\$'\\t' read -r -a {nameof(f)} <<< \$'a\\tb c\\td' $
+trust $ echo "\$\{#{nameof(f)}[@]}" $
+trust $ echo "\$\{{nameof(f)}[1]}" $
+exit(status())
+
+// === arrays9__h28_ansi_quoted_elems ===
+let arr = [Text]
+trust $ {nameof(arr)}=(\$'x\\ty' \$'z\\nw') $
+trust $ printf '%s|' "\$\{{nameof(arr)}[@]}" $
+echo("")
+trust $ echo "\$\{#{nameof(arr)}[1]}" $
+exit(status())
+
+// === arrays9_min__repro_nested_ternary_subscript ===
+let arr = ["x", "y", "z"]
+let i = 1
+trust $ echo "\$\{{nameof(arr)}[{nameof(arr)}[0]==x ? {nameof(i)} : 0]}" $
+exit(status())
+
+// === arrays__a01_literal ===
+let arr = ["apple", "banana", "cherry pie", "date"]
+trust $ echo "\$\{{nameof(arr)}[0]}" $
+trust $ echo "\$\{{nameof(arr)}[2]}" $
+trust $ echo "\$\{{nameof(arr)}[3]}" $
+echo("len: {len(arr)}")
+
+// === arrays__a02_empty_append ===
+let arr = [Text]
+echo("start: {len(arr)}")
+arr += ["one"]
+arr += ["two three"]
+arr += ["four"]
+echo(len(arr))
+for x in arr {
+    echo("[{x}]")
+}
+
+// === arrays__a03_index_var ===
+let nums = [10, 20, 30, 40, 50]
+let i = 0
+while i < len(nums) {
+    trust $ echo "nums[\${nameof(i)}]=\$\{{nameof(nums)}[{nameof(i)}]}" $
+    i = i + 1
+}
+trust $ echo "last: \$\{{nameof(nums)}[-1]}" $
+trust $ echo "second last: \$\{{nameof(nums)}[-2]}" $
+exit(status())
+
+// === arrays__a04_star_vs_at ===
+let items = ["a b", "c", "d e f"]
+let x = ""
+trust $ for {nameof(x)} in "\$\{{nameof(items)}[*]}"; do echo "star: <\${nameof(x)}>"; done $
+trust $ for {nameof(x)} in \$\{{nameof(items)}[@]}; do echo "unq: <\${nameof(x)}>"; done $
+trust $ echo "joined: \$\{{nameof(items)}[*]}" $
+trust $ echo "count: \$(echo \$\{#{nameof(items)}[*]})" $
+exit(status())
+
+// === arrays__a05_slice ===
+let letters = ["a", "b", "c", "d", "e", "f", "g"]
+trust $ echo "\$\{{nameof(letters)}[@]:1:2}" $
+trust $ echo "\$\{{nameof(letters)}[@]:4}" $
+trust $ echo "\$\{{nameof(letters)}[@]: -2}" $
+let sub = [Text]
+trust $ {nameof(sub)}=("\$\{{nameof(letters)}[@]:2:3}") $
+trust $ echo "\$\{#{nameof(sub)}[@]} \$\{{nameof(sub)}[*]}" $
+exit(status())
+
+// === arrays__a06_indices ===
+let sparse = ["x", "y", "z"]
+trust $ unset '{nameof(sparse)}[1]' $
+echo("count: {len(sparse)}")
+trust $ for i in \$\{!{nameof(sparse)}[@]}; do echo "idx \$i = \$\{{nameof(sparse)}[\$i]}"; done $
+sparse[7] = "w"
+trust $ echo "keys: \$\{!{nameof(sparse)}[*]}" $
+echo("len: {len(sparse)}")
+
+// === arrays__a07_sum_loop ===
+let values = [3, 17, 42, 8, -5, 100]
+let total = 0
+let count = 0
+for v in values {
+    total = total + v
+    count = count + 1
+}
+echo("total={total} count={count}")
+let avg = total / count
+echo("avg={avg}")
+
+// === arrays__a08_assoc ===
+trust $ declare -A color $
+trust $ color[apple]=red $
+trust $ color[banana]=yellow $
+trust $ color["green pepper"]=green $
+trust $ echo "\$\{color[apple]}" $
+trust $ echo "\$\{color[green pepper]}" $
+for k in ["apple", "banana"] {
+    trust $ echo "\${nameof(k)} -> \$\{color[\${nameof(k)}]}" $
+}
+trust $ echo "size: \$\{#color[@]}" $
+trust $ unset color[banana] $
+trust $ echo "keys: \$\{!color[*]}" | tr ' ' '\\n' | sort $
+exit(status())
+
+// === arrays__a09_word_split ===
+let text = "the quick  brown fox the lazy dog the end"
+let count = 0
+let w = ""
+trust $ for {nameof(w)} in \${nameof(text)}; do if [ "\${nameof(w)}" = "the" ]; then {nameof(count)}=\$(({nameof(count)}+1)); fi; done $
+echo("the appears {count} times")
+trust $ for {nameof(w)} in \${nameof(text)}; do echo "\${nameof(w)}"; done | sort | uniq -c | sort -rn | head -3 $
+exit(status())
+
+// === arrays__a10_ifs ===
+let data = "alice:30:paris;bob:25:london;carol:41:rome"
+let OLDIFS = ""
+trust $ {nameof(OLDIFS)}="\$IFS" $
+trust $ IFS=';' $
+trust $ for rec in \${nameof(data)}; do echo "record: \$rec"; done $
+trust $ IFS=':' $
+trust $ set -- alice:30:paris $
+trust $ echo "fields: \$# -> \$1 | \$2 | \$3" $
+trust $ IFS="\${nameof(OLDIFS)}" $
+echo("restored")
+
+// === arrays__a11_read_a ===
+let line = "red green  blue"
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
+echo("n={len(parts)}")
+for p in parts {
+    echo("<{p}>")
+}
+trust $ echo "second: \$\{{nameof(parts)}[1]}" $
+exit(status())
+
+// === arrays__a12_mapfile ===
+let f = ""
+trust $ {nameof(f)}="\$(mktemp -d)/data.txt" $
+trust $ printf '%s\\n' "first line" "second" "" "fourth item" > "\${nameof(f)}" $
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < "\${nameof(f)}" $
+echo("count={len(lines_var)}")
+trust $ for i in "\$\{!{nameof(lines_var)}[@]}"; do echo "\$i: [\$\{{nameof(lines_var)}[\$i]}]"; done $
+let rest = [Text]
+trust $ readarray -t {nameof(rest)} < <(tail -n 2 "\${nameof(f)}") $
+trust $ echo "rest=\$\{#{nameof(rest)}[@]} last=\$\{{nameof(rest)}[-1]}" $
+trust rm(f, false, true)
+
+// === arrays__a13_while_read_file ===
+let tmp = trust $ mktemp $
+trust $ cat > "\${nameof(tmp)}" <<<'name,score
+ann,90
+ben,72
+cy,85' $
+let total = 0
+let n = 0
+trust $ while IFS=, read -r name score; do [ "\$name" = "name" ] && continue; echo "\$name scored \$score"; {nameof(total)}=\$(({nameof(total)} + score)); {nameof(n)}=\$(({nameof(n)} + 1)); done < "\${nameof(tmp)}" $
+echo("avg: {total / n}")
+trust rm(tmp, false, true)
+
+// === arrays__a14_pipe_while ===
+trust $ printf '%s\\n' 3 1 2 | while read -r n; do echo "got \$n"; done $
+echo("after pipe")
+trust $ printf 'a\\nb\\n' | \{ c=0; while read -r l; do c=\$((c+1)); done; echo "lines=\$c"; } $
+exit(status())
+
+// === arrays__a15_herestring ===
+let input = "one two three"
+trust $ while read -r w; do echo "word: \$w"; done <<< "\${nameof(input)}" $
+let count = trust $ wc -w <<< "\${nameof(input)}" $
+echo("wc={count}")
+trust $ cat <<< "done here" $
+exit(status())
+
+// === arrays__a16_heredoc_loop ===
+let names = trust $ cat <<<'delta
+alpha
+charlie
+bravo' $
+let sorted = [Text]
+trust $ while IFS= read -r n; do {nameof(sorted)}+=("\$n"); done <<< "\${nameof(names)}" $
+trust $ echo "unsorted: \$\{{nameof(sorted)}[*]}" $
+trust $ IFS=\$'\\n' $
+trust $ {nameof(sorted)}=(\$(sort <<< "\${nameof(names)}")) $
+for s in sorted {
+    echo("sorted: {s}")
+}
+
+// === arrays__a17_for_ls ===
+let d = trust $ mktemp -d $
+trust cd(d)
+trust $ touch b.txt a.txt c.log $
+let f = ""
+trust $ for {nameof(f)} in \$(ls *.txt); do echo "file: \${nameof(f)}"; done $
+trust $ for {nameof(f)} in *.log; do echo "log: \${nameof(f)}"; done $
+let n = 0
+trust $ for {nameof(f)} in \$(ls); do {nameof(n)}=\$(({nameof(n)}+1)); done $
+echo("n={n}")
+trust cd("/")
+trust rm(d, true, true)
+
+// === arrays__a18_sort_uniq ===
+trust $ printf '%s\\n' pear apple pear fig apple pear | sort | uniq -c | sort -k1,1nr -k2 $
+trust $ printf '%s\\n' 5 10 2 | sort -n | tr '\\n' ' ' $
+echo("")
+trust $ printf 'x y\\nx z\\n' | cut -d' ' -f1 | uniq $
+exit(status())
+
+// === arrays__a19_arr_numeric ===
+let squares = [Text]
+for i in 1..=6 {
+    squares[i] = "{i * i}"
+}
+let sum = 0
+for s in squares {
+    sum = sum + (s as Int)
+}
+echo("sum={sum}")
+trust $ echo "elements=\$\{#{nameof(squares)}[@]} first=\$\{{nameof(squares)}[1]} idx=\$\{!{nameof(squares)}[*]}" $
+exit(status())
+
+// === arrays__a20_unset_mix ===
+let stack = ["one", "two", "three", "four"]
+trust $ unset '{nameof(stack)}[-1]' $
+trust $ echo "after pop: \$\{{nameof(stack)}[*]} (\$\{#{nameof(stack)}[@]})" $
+stack += ["five"]
+trust $ unset {nameof(stack)} $
+echo("unset: {len(stack)}")
+trust $ {nameof(stack)}=("\$\{{nameof(stack)}[@]:-none}") $
+trust $ echo "\$\{{nameof(stack)}[0]}" $
+exit(status())
+
+// === arrays__a21_cmdline_loop ===
+trust $ set -- "a b" c "" d $
+trust $ for arg in "\$@"; do echo "arg=[\$arg]"; done $
+let args = [Text]
+trust $ {nameof(args)}=("\$@") $
+echo("n={len(args)}")
+trust $ echo "\$\{{nameof(args)}[2]:-empty}" $
+exit(status())
+
+// === arrays__m01_unset_elem ===
+let arr = ["x", "y", "z"]
+trust $ unset "{nameof(arr)}[1]" $
+echo(len(arr))
+
+// === arrays__m02_unset_quoted ===
+let arr = ["x", "y", "z"]
+trust $ unset '{nameof(arr)}[1]' $
+echo(len(arr))
+
+// === arrays__m03_unset_neg ===
+let arr = ["x", "y", "z"]
+trust $ unset '{nameof(arr)}[-1]' $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays__m04_empty_indexed ===
+let a = [Text]
+a[1] = "5"
+trust $ echo "\$\{{nameof(a)}[1]}" $
+exit(status())
+
+// === arrays__m05_empty_loop_index ===
+let a = [Text]
+for i in [1, 2] {
+    a[i] = "{i}"
+}
+trust $ echo "\$\{{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays__m06_sparse_assign ===
+let a = ["p", "q"]
+a[5] = "z"
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())
+
+// === arrays__m07_ifs_loop ===
+trust $ IFS=";" $
+let d = "x;y"
+trust $ for r in \${nameof(d)}; do echo "r=\$r"; done $
+exit(status())
+
+// === arrays__m08_ifs_unquoted ===
+trust $ IFS=";" $
+let d = "x;y"
+trust $ echo \${nameof(d)} $
+trust $ set -- \${nameof(d)} $
+trust $ echo \$# $
+exit(status())
+
+// === arrays__m09_ifs_after ===
+let x = "a;b"
+trust $ IFS=";" $
+trust $ for r in \${nameof(x)}; do echo "r=\$r"; done $
+exit(status())
+
+// === arrays__m10_ifs_set ===
+let x = "a:b"
+trust $ IFS=":" $
+trust $ set -- \${nameof(x)} $
+trust $ echo "\$1|\$2" $
+exit(status())
+
+// === arrays__n01_for_unquoted_var ===
+let d = "x y"
+trust $ for r in \${nameof(d)}; do echo "r=\$r"; done $
+exit(status())
+
+// === arrays__n02_ifs_value ===
+trust $ IFS=: $
+trust $ echo "[\$IFS]" $
+exit(status())
+
+// === arrays__n03_ifs_read ===
+trust $ IFS=: $
+let d = "a:b"
+let p = [Text]
+trust $ read -r -a {nameof(p)} <<< "\${nameof(d)}" $
+echo(len(p))
+
+// === arrays__n04_empty_elem0 ===
+let a = [Text]
+a[0] = "x"
+trust $ echo "\$\{{nameof(a)}[0]}" $
+exit(status())
+
+// === arrays__n05_elem_assign_nonempty ===
+let arr = ["x", "y", "z"]
+arr[1] = "Q"
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())
+
+// === arrays__n06_set_default_ifs ===
+let d = "a b"
+trust $ set -- \${nameof(d)} $
+trust $ echo "\$#" $
+exit(status())
+
+// === arrays__n07_set_ifs ===
+trust $ IFS=: $
+let d = "a:b"
+trust $ set -- \${nameof(d)} $
+trust $ echo "\$#" $
+exit(status())
+
+// === arrays__n08_ifs_plain ===
+let x = 5
+trust $ IFS=, $
+echo(x)
+
+// === arrays__n09_ifs_literal_for ===
+trust $ IFS=, $
+for w in ["a,b"] {
+    echo(w)
+}
+
