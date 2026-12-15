@@ -91,6 +91,8 @@ jobs:
     needs: [check, test]
     if: needs.check.outputs.should_release == 'true'
     runs-on: ${{ matrix.os }}
+    # Empty for non-container targets, which then run directly on the runner
+    container: ${{ matrix.container }}
     strategy:
       fail-fast: true
       matrix:
@@ -99,10 +101,13 @@ jobs:
             target: x86_64-unknown-linux-musl
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
-          # glibc builds on 22.04 so they run on distros with glibc >= 2.35
-          - os: ubuntu-22.04
+          # glibc builds run in an Ubuntu 22.04 container so the binaries
+          # work on distros with glibc >= 2.35
+          - os: ubuntu-24.04
+            container: ubuntu:22.04
             target: x86_64-unknown-linux-gnu
-          - os: ubuntu-22.04-arm
+          - os: ubuntu-24.04-arm
+            container: ubuntu:22.04
             target: aarch64-unknown-linux-gnu
           - os: macos-latest
             target: x86_64-apple-darwin
@@ -113,6 +118,12 @@ jobs:
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
     steps:
+      - name: Install container build dependencies
+        if: matrix.container != ''
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates curl git
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
