@@ -22,15 +22,16 @@ jobs:
       - name: Cache Rust build artifacts
         uses: swatinem/rust-cache@v2
 
-      - name: Install Amber CLI
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bc
-          mkdir -p "$HOME/.local/bin"
-          curl -sfL https://github.com/amber-lang/amber/releases/latest/download/amber-linux-gnu-x86_64.tar.xz \
-            | tar -xJ -C "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/amber" --version
+      - name: Install bc
+        run: sudo apt-get update && sudo apt-get install -y bc
+
+      - name: Setup Amber
+        uses: lens0021/setup-amber@v2
+        with:
+          amber-version: 0.6.0-alpha
+
+      - name: Check install script compiles
+        run: amber check --target bash-3.2 setup/install.ab
 
       - name: Build project
         run: cargo build --locked --verbose

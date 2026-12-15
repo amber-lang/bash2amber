@@ -4,6 +4,24 @@ A transpiler that converts Bash scripts into [Amber](https://amber-lang.com) —
 
 ## Installation
 
+**macOS / Linux**
+
+```bash
+curl -fsSL https://github.com/amber-lang/bash2amber/releases/latest/download/install.sh | bash
+```
+
+The script installs the latest release to `~/.local/bin`. Set `BASH2AMBER_VERSION`
+(e.g. `v3`) to install a specific release, or `BASH2AMBER_INSTALL_DIR` to choose
+another location.
+
+**Windows**
+
+Download `bash2amber-x86_64-pc-windows-msvc.zip` (or `aarch64` for ARM) from the
+[latest release](https://github.com/amber-lang/bash2amber/releases/latest),
+extract `bash2amber.exe` and put it in a folder on your `PATH`.
+
+**From source**
+
 ```bash
 cargo install --path .
 ```
