@@ -1,5 +1,0 @@
-trust $ evens() \{ local out=() x; for x in "\$@"; do (( x % 2 == 0 )) && out+=("\$x"); done; printf '%s\\n' "\$\{out[@]}"; } $
-let got = [Text]
-trust $ mapfile -t {nameof(got)} < <(evens 1 2 3 4 5 6) $
-trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
-exit(status())

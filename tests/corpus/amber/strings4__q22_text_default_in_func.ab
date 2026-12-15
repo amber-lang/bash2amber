@@ -1,5 +1,0 @@
-trust $ greet() \{ local who="\$\{1:-world}" suffix="\$\{2:+!}"; printf 'hi %s%s\\n' "\$who" "\$suffix"; echo "\$\{3-unset}"; } $
-let x = trust $ greet $
-echo("[{x}]")
-let y = trust $ greet bob yes $
-echo("[{y}]")

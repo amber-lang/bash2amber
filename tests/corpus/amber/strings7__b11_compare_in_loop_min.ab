@@ -1,5 +1,0 @@
-let min = "zzz"
-for s in ["mango", "kiwi", "fig", "apple"] {
-    trust $ [ "\${nameof(s)}" \\< "\${nameof(min)}" ] && {nameof(min)}=\${nameof(s)} $
-}
-echo("min={min}")

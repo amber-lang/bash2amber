@@ -1,8 +1,0 @@
-let src = ["one", "two", "three", "four"]
-let i = 0
-trust $ for (( {nameof(i)} = \$\{#{nameof(src)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)}-- )); do printf '%s ' "\$\{{nameof(src)}[{nameof(i)}]}"; done $
-echo("")
-let rev = [Text]
-trust $ for (( {nameof(i)} = \$\{#{nameof(src)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)}-- )); do {nameof(rev)}[\$\{#{nameof(rev)}[@]}]=\$\{{nameof(src)}[{nameof(i)}]}; done $
-trust $ echo "\$\{{nameof(rev)}[*]}" $
-exit(status())

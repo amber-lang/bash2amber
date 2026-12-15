@@ -1,8 +1,0 @@
-trust $ check() \{ [ "\$1" -gt 3 ]; } $
-let score = 0
-for i in [1, 5, 7] {
-    trust $ check \${nameof(i)} && {nameof(score)}=\$(({nameof(score)} + {nameof(i)})) $
-    echo("i={i} score={score}")
-}
-trust $ echo \$(( \$(check 2; echo \$?) + 10 )) $
-exit(status())

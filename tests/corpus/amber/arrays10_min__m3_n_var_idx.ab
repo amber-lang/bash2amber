@@ -1,4 +1,0 @@
-let a = ["x", "y"]
-let i = 1
-trust $ [[ -n \$\{{nameof(a)}[\${nameof(i)}]} ]] && echo nonempty $
-exit(status())

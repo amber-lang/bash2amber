@@ -1,9 +1,0 @@
-trust $ square() \{ echo \$(( \$1 * \$1 )); } $
-let offset = 0
-trust $ {nameof(offset)}=\$(( \$(square 3) + 1 )) $
-echo("offset={offset}")
-let total = 0
-for i in [1, 2, 3] {
-    trust $ {nameof(total)}=\$(( {nameof(total)} + \$(square "\${nameof(i)}") )) $
-}
-echo("total={total}")

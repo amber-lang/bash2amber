@@ -1,8 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ touch b.log a.log $
-trust $ for f in *.log *.tmp; do [ -e "\$f" ] || \{ echo "no match for \$f"; continue; }; echo "found \$f"; done $
-trust $ for g in *.none; do [ -e "\$g" ] || continue; echo "unexpected \$g"; done $
-echo("end")
-trust $ cd / && rm -rf "\${nameof(d)}" $
-exit(status())

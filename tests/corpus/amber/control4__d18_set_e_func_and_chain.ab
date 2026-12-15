@@ -1,5 +1,0 @@
-trust $ step() \{ echo "step \$1"; [ "\$1" != fail ]; } $
-trust $ step one && step two $
-echo("a")
-trust $ step fail && echo "not printed" $
-echo("b")

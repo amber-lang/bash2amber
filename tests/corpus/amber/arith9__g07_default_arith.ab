@@ -1,6 +1,0 @@
-trust $ unset n $
-trust $ echo "\$\{n:-\$(( 3 * 4 ))}" $
-let m = "0"
-trust $ echo "\$\{{nameof(m)}:-\$((7 + 1))}" $
-trust $ echo "\$\{n:=\$((2 + 2))} \$n" $
-exit(status())

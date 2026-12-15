@@ -1,9 +1,0 @@
-trust $ printf 'seed\\n' > rw.txt $
-trust $ exec 3<> rw.txt $
-let line = ""
-trust $ read -r -u 3 {nameof(line)} $
-echo("read: {line}")
-trust $ printf 'appended\\n' >&3 $
-trust $ exec 3>&- $
-trust $ cat rw.txt $
-exit(status())

@@ -1,4 +1,0 @@
-let arr = ["x", "y", "z"]
-let i = 1
-trust $ echo "\$\{{nameof(arr)}[{nameof(arr)}[0]==x ? {nameof(i)} : 0]}" $
-exit(status())

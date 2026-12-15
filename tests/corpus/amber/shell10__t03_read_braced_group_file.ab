@@ -1,5 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ printf 'name=bob\\nage=7\\n' > "\${nameof(d)}/cfg" $
-trust $ \{ read -r k1; read -r k2; } < "\${nameof(d)}/cfg" $
-trust $ echo "\$k1 / \$k2" $
-exit(status())

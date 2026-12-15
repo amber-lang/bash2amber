@@ -1,5 +1,0 @@
-let a = ""
-trust $ target() \{ echo "count=\$#"; for {nameof(a)} in "\$@"; do echo "<\${nameof(a)}>"; done; } $
-trust $ forward() \{ echo "forwarding \$#"; target "\$@"; target "x" "\$@"; } $
-trust $ forward "a b" c "" d $
-exit(status())

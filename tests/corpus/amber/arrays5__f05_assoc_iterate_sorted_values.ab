@@ -1,9 +1,0 @@
-trust $ declare -A score=([ann]=7 [bob]=3 [cy]=9) $
-let total = 0
-let name = ""
-trust $ for {nameof(name)} in "\$\{!score[@]}"; do {nameof(total)}=\$(( {nameof(total)} + score[\${nameof(name)}] )); done $
-echo("total={total}")
-let best = ""
-let bestv = "-1"
-trust $ for {nameof(name)} in \$(printf '%s\\n' "\$\{!score[@]}" | sort); do if (( score[\${nameof(name)}] > {nameof(bestv)} )); then {nameof(best)}=\${nameof(name)}; {nameof(bestv)}=\$\{score[\${nameof(name)}]}; fi; done $
-echo("best={best} ({bestv})")

@@ -1,3 +1,0 @@
-let p = "*.sh"
-trust $ case "file.sh" in \${nameof(p)}) echo "matched" ;; *) echo "no match" ;; esac $
-exit(status())

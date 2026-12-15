@@ -1,8 +1,0 @@
-let msg = ""
-trust $ printf -v {nameof(msg)} 'value=%03d' 7 $
-echo(msg)
-let s = ""
-trust $ printf -v {nameof(s)} '%s %s' foo bar $
-echo("[{s}]")
-trust $ printf '%q\\n' "a b" $
-exit(status())

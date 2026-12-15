@@ -1,8 +1,0 @@
-let sum = 0
-trust $ printf '%s\\n' 4 5 6 | while read -r n; do {nameof(sum)}=\$(({nameof(sum)} + n)); done $
-echo("pipe sum={sum}")
-let count = 0
-for n in [4, 5, 6] {
-    count = count + n
-}
-echo("loop count={count}")

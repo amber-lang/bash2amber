@@ -1,4 +1,0 @@
-let a = "+5"
-let b = (a as Int) + 2
-let c = (a as Int) - -2
-echo("{b} {c}")

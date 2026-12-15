@@ -1,6 +1,0 @@
-let v = trust $ printf '%s' "it's \\"quoted\\"" $
-echo(v)
-let w = trust $ echo "\${nameof(v)}" | sed "s/'/Q/g" $
-echo(w)
-trust $ echo "\$(echo "\$(echo "deep \${nameof(v)}")")" $
-exit(status())

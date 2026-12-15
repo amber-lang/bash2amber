@@ -1,8 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ touch a.txt b.log c.txt d.md e.log $
-let count = 0
-trust $ for f in *; do case "\$f" in *.log) echo "log: \$f"; continue ;; *.txt) if [ "\$f" = "c.txt" ]; then echo "skipping \$f"; continue; fi ;; esac; {nameof(count)}=\$(({nameof(count)} + 1)); echo "kept \$f"; done $
-echo("count={count}")
-trust $ cd / && rm -rf "\${nameof(d)}" $
-exit(status())

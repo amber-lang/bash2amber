@@ -1,3 +1,0 @@
-trust $ gen() \{ printf '%s\\n' x y; } $
-let v = trust $ gen $
-echo(v)

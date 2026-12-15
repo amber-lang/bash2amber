@@ -1,6 +1,0 @@
-let s = "Programming Language"
-trust $ echo "\$\{{nameof(s)}//[aeiouAEIOU]/}" $
-trust $ echo "\$\{{nameof(s)}//[[:space:]]/_}" $
-trust $ echo "\$\{{nameof(s)}//[^a-z]/}" $
-trust $ echo "\$\{{nameof(s)}//g/G}" "\$\{{nameof(s)}//[gr]/}" $
-exit(status())

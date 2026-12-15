@@ -1,5 +1,0 @@
-trust $ double() \{ echo \$(( \$1 * 2 )); } $
-trust $ quad() \{ echo \$(( \$(double \$1) * 2 )); } $
-trust $ echo "quad 3 = \$(quad 3)" $
-trust $ double 21 $
-exit(status())

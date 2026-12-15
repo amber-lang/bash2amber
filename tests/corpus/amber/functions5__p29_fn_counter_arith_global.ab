@@ -1,6 +1,0 @@
-trust $ declare -i hits=0 $
-trust $ mark() \{ hits+=\$1; } $
-trust $ for n in 2 5 1; do mark "\$n"; echo "hits=\$hits"; done $
-trust $ mark \$((hits * 2)) $
-trust $ echo "final=\$hits" $
-exit(status())

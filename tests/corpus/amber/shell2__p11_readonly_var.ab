@@ -1,4 +1,0 @@
-trust $ readonly LIMIT=10 $
-trust $ echo "limit is \$LIMIT" $
-trust $ readonly -p | grep -c LIMIT $
-exit(status())

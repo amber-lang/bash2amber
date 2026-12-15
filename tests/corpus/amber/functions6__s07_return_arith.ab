@@ -1,7 +1,0 @@
-fun sq(arg1: Int): Null? {
-    fail arg1 * arg1
-}
-trust sq(3)
-echo("rc={status()}")
-trust sq(12)
-echo("rc={status()}")

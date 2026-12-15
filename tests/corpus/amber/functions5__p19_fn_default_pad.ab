@@ -1,7 +1,0 @@
-trust $ pad() \{ local width=\$\{2:-4} val=\$1; printf '%0*d\\n' "\$width" "\$val"; } $
-trust $ pad 7 $
-trust $ pad \$((6 * 7)) $
-trust $ pad \$((2 ** 3)) 6 $
-let w = 3
-trust $ pad "\$(({nameof(w)} * 2))" "\$(({nameof(w)} + 1))" $
-exit(status())

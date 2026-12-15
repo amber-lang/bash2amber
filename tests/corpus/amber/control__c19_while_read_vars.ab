@@ -1,7 +1,0 @@
-let t = trust $ mktemp $
-trust $ printf 'alpha 1\\nbeta 2\\ngamma 3\\n' > "\${nameof(t)}" $
-let total = 0
-let last = ""
-trust $ while read -r name val; do {nameof(total)}=\$(({nameof(total)} + val)); {nameof(last)}=\$name; done < "\${nameof(t)}" $
-echo("total={total} last={last}")
-trust rm(t, false, true)

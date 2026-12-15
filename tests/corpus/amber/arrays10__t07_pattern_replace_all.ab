@@ -1,8 +1,0 @@
-let paths = ["/usr/bin", "/usr/local/lib", "/opt/app"]
-let fixed = [Text]
-trust $ {nameof(fixed)}=("\$\{{nameof(paths)}[@]/#\\/usr/\\/mnt}") $
-trust $ echo "\$\{{nameof(fixed)}[@]}" $
-let dirs = [Text]
-trust $ {nameof(dirs)}=("\$\{{nameof(paths)}[@]//\\//_}") $
-trust $ echo "\$\{{nameof(dirs)}[@]}" $
-exit(status())

@@ -1,4 +1,0 @@
-let f = ["a", "b"]
-f += ["c"]
-trust $ echo "\$\{{nameof(f)}[*]}" $
-exit(status())

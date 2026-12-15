@@ -1,3 +1,0 @@
-let count = 0
-$ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
-echo("after increment: {count}")

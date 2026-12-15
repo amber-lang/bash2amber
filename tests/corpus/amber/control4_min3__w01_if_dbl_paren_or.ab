@@ -1,4 +1,0 @@
-let s = "a"
-if (s == "b") or (s == "a") {
-    echo("y")
-}

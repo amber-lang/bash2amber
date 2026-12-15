@@ -1,9 +1,0 @@
-let out = ""
-for w in ["foo", "bar baz"] {
-    let tmp = ""
-    trust $ printf -v {nameof(tmp)} '<%s>' "\${nameof(w)}" $
-    out = out + tmp
-}
-echo(out)
-trust $ printf '%s\\n' "\$\{{nameof(out)}@Q}" $
-exit(status())

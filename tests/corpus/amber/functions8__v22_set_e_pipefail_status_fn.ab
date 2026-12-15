@@ -1,6 +1,0 @@
-trust $ set -uo pipefail $
-trust $ producer() \{ printf 'x\\ny\\n'; return 3; } $
-trust $ consume() \{ wc -l; } $
-let n = $ producer | consume $ failed(code) { exit(code) }
-echo("n={n}")
-echo("unreachable")

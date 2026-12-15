@@ -1,5 +1,0 @@
-let text = "the quick brown fox jumps over the lazy dog"
-trust $ printf '%s\\n' "\${nameof(text)}" | fold -w 12 $
-trust $ printf '%s\\n' "\${nameof(text)}" | fold -s -w 15 $
-trust $ printf '%s\\n' "\${nameof(text)}" | fold -w 10 | wc -l $
-exit(status())

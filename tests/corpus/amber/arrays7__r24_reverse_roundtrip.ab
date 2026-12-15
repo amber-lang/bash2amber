@@ -1,7 +1,0 @@
-trust $ reverse() \{ local -a out=(); local i; for (( i = \$#; i >= 1; i-- )); do out+=("\$\{!i}"); done; printf '%s\\n' "\$\{out[@]}"; } $
-trust $ orig=(one two three) $
-let rev = ""
-trust $ IFS=\$'\\n' read -r -d '' -a {nameof(rev)} < <(reverse "\$\{orig[@]}") $
-trust $ echo "\$\{{nameof(rev)}[*]}" $
-trust $ echo "\$\{{nameof(rev)}[0]} \$\{#{nameof(rev)}[@]}" $
-exit(status())

@@ -1,8 +1,0 @@
-let i = 5
-let j = 0
-trust $ {nameof(j)}=\$(( ++{nameof(i)} )) $
-let k = 0
-trust $ {nameof(k)}=\$(( {nameof(i)}-- )) $
-let l = 0
-trust $ {nameof(l)}=\$(( --{nameof(i)} )) $
-echo("{i} {j} {k} {l}")

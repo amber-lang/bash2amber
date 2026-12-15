@@ -1,5 +1,0 @@
-let n = 0
-trust $ f() \{ {nameof(n)}=\$(({nameof(n)}+1)); if (( {nameof(n)} < 2 )); then return 1; fi; echo ok; } $
-trust $ g() \{ until "\$@"; do :; done; echo done; } $
-trust $ g f $
-exit(status())

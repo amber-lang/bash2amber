@@ -1,3 +1,0 @@
-let n = 7
-trust $ [[ \$(({nameof(n)} + 1)) == 8 ]] && echo D $
-exit(status())

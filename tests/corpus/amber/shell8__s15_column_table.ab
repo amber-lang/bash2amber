@@ -1,3 +1,0 @@
-trust $ printf 'name size\\nfoo 10\\nbarbaz 2000\\n' | column -t $
-trust $ printf 'a:b:c\\nlonger:x:y\\n' | column -t -s: $
-exit(status())

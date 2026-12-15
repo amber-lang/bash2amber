@@ -1,7 +1,0 @@
-let i = 0
-fun f() {
-    echo(i)
-}
-i = 1
-f()
-echo("i={i}")

@@ -1,4 +1,0 @@
-let v = "it's here"
-trust $ echo "\$\{{nameof(v)}@Q}" $
-trust $ printf '%s\\n' "\$\{{nameof(v)}@U}" $
-exit(status())

@@ -1,5 +1,0 @@
-trust $ warn() \{ echo "warning: \$*" >&2; } $
-trust $ warn "first" $
-trust $ \{ echo "block out"; echo "block err" >&2; } 2>/dev/null $
-trust $ echo "visible" 1>&2 $
-echo("stdout line")

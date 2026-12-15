@@ -1,7 +1,0 @@
-fun get_path(): Text {
-    return "/usr/local/share/doc/readme.txt"
-}
-let p = get_path()
-trust $ echo "\$\{{nameof(p)}##*/} \$\{{nameof(p)}%/*} \$\{{nameof(p)}:5:5} \$\{#{nameof(p)}}" $
-trust $ echo "\$\{{nameof(p)}%%/*}|\$\{{nameof(p)}#*/}" $
-exit(status())

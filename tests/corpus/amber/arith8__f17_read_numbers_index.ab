@@ -1,7 +1,0 @@
-let nums = [Text]
-trust $ read -r -a {nameof(nums)} <<< "12 7 30 2" $
-let best = "0"
-trust $ for idx in "\$\{!{nameof(nums)}[@]}"; do if (( {nameof(nums)}[idx] > {nameof(nums)}[{nameof(best)}] )); then {nameof(best)}=\$idx; fi; done $
-trust $ echo "best index=\${nameof(best)} value=\$(( {nameof(nums)}[{nameof(best)}] ))" $
-trust $ [ "\$\{{nameof(nums)}[1]}" -lt "\$\{{nameof(nums)}[0]}" ] && echo "7 < 12" $
-exit(status())

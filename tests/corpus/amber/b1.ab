@@ -1,3 +1,0 @@
-trust $ case apple in apple) echo "A" ;& banana) echo "B" ;; esac $
-let r = trust $ \{ ( echo hi ); } $
-echo("r={r}")

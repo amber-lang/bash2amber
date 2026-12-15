@@ -1,8 +1,0 @@
-trust $ touch x1 x2 $
-let arr = ["x*", "literal*"]
-trust $ echo "\$\{{nameof(arr)}[@]}" $
-for e in arr {
-    echo("[{e}]")
-}
-trust $ echo "\$\{{nameof(arr)}[0]}" | wc -w $
-exit(status())

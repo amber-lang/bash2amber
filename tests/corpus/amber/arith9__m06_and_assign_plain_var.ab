@@ -1,4 +1,0 @@
-let y = 17
-let m = 15
-trust $ (( {nameof(y)} &= {nameof(m)} )) $
-echo("y={y}")

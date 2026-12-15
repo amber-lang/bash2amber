@@ -1,6 +1,0 @@
-let i = 0
-for i_item in [1, 2, 3] {
-    i = i_item
-    trust $ : $
-}
-echo("after: {i}")

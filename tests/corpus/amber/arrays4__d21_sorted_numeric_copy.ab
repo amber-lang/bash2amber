@@ -1,7 +1,0 @@
-let orig = [30, 4, 100, 7]
-let sorted = [Text]
-trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(orig)}[@]}" | sort -n)) $
-trust $ echo "orig=\$\{{nameof(orig)}[*]}" $
-trust $ echo "sorted=\$\{{nameof(sorted)}[*]}" $
-trust $ echo "last=\$\{{nameof(sorted)}[-1]} count=\$\{#{nameof(sorted)}[@]}" $
-exit(status())

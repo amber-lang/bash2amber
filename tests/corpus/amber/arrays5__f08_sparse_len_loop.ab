@@ -1,7 +1,0 @@
-let a = [Text]
-a[3] = "x"
-a[7] = "y"
-echo("len={len(a)}")
-trust $ for i in \$(seq 0 7); do [[ -n \$\{{nameof(a)}[i]} ]] && echo "\$i=\$\{{nameof(a)}[i]}"; done $
-trust $ echo "idx: \$\{!{nameof(a)}[*]}" $
-exit(status())

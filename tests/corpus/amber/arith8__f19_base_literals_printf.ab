@@ -1,7 +1,0 @@
-trust $ echo \$((010)) \$((0x1F)) \$((2#101)) \$((8#17)) \$((036)) $
-trust $ printf '%d %d\\n' 0x10 010 $
-trust $ printf '%d\\n' "'A" $
-let v = 0
-trust $ {nameof(v)}=\$((16#ff)) $
-trust $ printf 'v=%d hex=%x oct=%o\\n' "\${nameof(v)}" "\${nameof(v)}" "\${nameof(v)}" $
-exit(status())

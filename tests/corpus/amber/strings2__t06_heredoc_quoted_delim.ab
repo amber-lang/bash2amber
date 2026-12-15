@@ -1,5 +1,0 @@
-let v = "VALUE"
-trust $ cat <<<'literal \$v and \$(echo no) and \\n stays
-back\\slash "quotes" '\\''single'\\''' $
-trust $ cat <<<'also \$v \\t' $
-exit(status())

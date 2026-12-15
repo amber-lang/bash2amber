@@ -1,4 +1,0 @@
-trust $ list_items() \{ echo "red"; echo "green"; echo "blue"; } $
-let n = 0
-trust $ list_items | while read -r item; do {nameof(n)}=\$(({nameof(n)} + 1)); echo "\${nameof(n)}: \$item"; done $
-echo("done")

@@ -1,6 +1,0 @@
-trust $ set -u $
-let greeting = "hi"
-echo(greeting)
-trust $ echo "\$\{missing:-default}" $
-trust $ echo "\$undefined_var" $
-echo("not reached")

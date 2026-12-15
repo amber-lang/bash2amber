@@ -1,6 +1,0 @@
-let s = "hello world"
-echo(len(s))
-let e = ""
-echo(len(e))
-let t = "héllo"
-echo(len(t))

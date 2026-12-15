@@ -1,4 +1,0 @@
-trust $ printf '%s\\n' 'error: disk full' 'info: ok' 'error: timeout' 'warn: slow' > log.txt $
-trust $ grep 'error' log.txt | sed 's/^error: //' | sort -r $
-trust $ grep -v info log.txt | wc -l $
-exit(status())

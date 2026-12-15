@@ -1,5 +1,0 @@
-let text = trust $ cat <<<"line one
-line two" $
-echo("got: {text}")
-trust $ echo "lines: \$(echo "\${nameof(text)}" | wc -l | tr -d ' ')" $
-exit(status())

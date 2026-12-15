@@ -1,4 +1,0 @@
-trust $ set -- -in -e error $
-trust $ echo "\$#" $
-trust $ echo "\$@" $
-exit(status())

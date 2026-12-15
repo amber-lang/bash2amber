@@ -1,3 +1,0 @@
-trust $ info() \{ echo "n=\$# first=\$1 last=\$\{!#}"; echo "joined=\$*"; } $
-trust $ info "a b" c "d e f" $
-exit(status())

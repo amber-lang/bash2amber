@@ -1,7 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ mkdir sub $
-trust $ echo hi > sub/a.log $
-trust $ echo yo > b.log $
-trust $ find . -name '*.log' -type f -exec wc -c \{} \\; | sort $
-trust rm(d, true, true)

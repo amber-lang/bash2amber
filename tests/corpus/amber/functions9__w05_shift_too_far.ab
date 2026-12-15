@@ -1,5 +1,0 @@
-trust $ f() \{ shift 3; echo "rest=\$# first=\$1"; } $
-trust $ f a b $
-echo("rc={status()}")
-trust $ f a b c d $
-echo("rc={status()}")

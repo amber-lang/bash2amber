@@ -1,6 +1,0 @@
-fun f() {
-    let x = $ false $ failed(code) { exit(code) }
-    echo("x=[{x}]")
-}
-f()
-echo("after")

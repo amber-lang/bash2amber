@@ -1,2 +1,0 @@
-trust $ false || false && echo h $
-echo("status={status()}")

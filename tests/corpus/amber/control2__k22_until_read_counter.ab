@@ -1,8 +1,0 @@
-let count = 0
-let stop = ""
-while not ((count >= 3) or (stop == "yes")) {
-    count = count + 1
-    stop = count == 2 then "yes" else "no"
-    echo("count={count} stop={stop}")
-}
-echo("final count={count} stop={stop}")

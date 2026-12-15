@@ -1,4 +1,0 @@
-trust $ echo \$'tab\\there\\nnewline' $
-trust $ printf '%s\\n' \$'single\\'quote' $
-trust $ echo \$'\\x41\\x42' $
-exit(status())

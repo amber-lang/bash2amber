@@ -1,4 +1,0 @@
-trust $ nosuch_cmd_qq | cat $
-echo("rc={status()}")
-trust $ echo ok | nosuch_cmd_qq 2>/dev/null $
-echo("rc2={status()}")

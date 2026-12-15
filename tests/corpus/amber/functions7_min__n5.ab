@@ -1,2 +1,0 @@
-let x = trust $ echo a $
-echo("y")

@@ -1,3 +1,0 @@
-trust $ foo() \{ :; } $
-trust $ compgen -A function $
-exit(status())

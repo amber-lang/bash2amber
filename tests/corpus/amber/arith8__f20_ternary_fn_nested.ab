@@ -1,7 +1,0 @@
-fun pick(arg1: Int, arg2: Int): Int {
-    return arg1 > arg2 then arg1 else arg2
-}
-let m = pick(4, 9)
-let n = pick(m, 6)
-echo("m={m} n={n}")
-echo(n > 5 then (n - 5) * 2 else -1)

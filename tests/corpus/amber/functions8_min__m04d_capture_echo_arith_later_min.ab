@@ -1,3 +1,0 @@
-trust $ f() \{ local n=1; echo \$(( n + 1 )); echo done; } $
-let v = trust $ f $
-echo("v={v}")

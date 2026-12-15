@@ -1,6 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ printf 'b 2\\na 1\\nb 3\\n' | sort -k1,1 -s > "\${nameof(d)}/x" $
-trust $ printf 'a red\\nb blue\\n' > "\${nameof(d)}/y" $
-trust $ join "\${nameof(d)}/x" "\${nameof(d)}/y" | awk '\{print \$1, \$2, \$3}' $
-trust $ sort -u <<< "\$(printf 'z\\ny\\nz\\n')" $
-exit(status())

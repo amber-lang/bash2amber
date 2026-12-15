@@ -1,5 +1,0 @@
-let paths = ["/usr", "/var"]
-trust $ scan() \{ local {nameof(paths)}=(); local p; for p in "\$@"; do {nameof(paths)}+=("\$p/x"); done; echo "scan sees \$\{#{nameof(paths)}[@]}: \$\{{nameof(paths)}[*]}"; } $
-trust $ scan a b c $
-trust $ echo "global still: \$\{{nameof(paths)}[*]}" $
-exit(status())

@@ -1,8 +1,0 @@
-fun f(arg1: Text): Text {
-    if arg1 == "a" {
-        return "x"
-    }
-    return ""
-}
-let r = f("a")
-echo("[{r}]")

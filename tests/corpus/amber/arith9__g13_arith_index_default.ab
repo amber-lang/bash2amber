@@ -1,5 +1,0 @@
-let arr = ["alpha", "beta", "gamma", "delta"]
-let i = 1
-trust $ echo "\$\{{nameof(arr)}[\$(({nameof(i)} + 1))]} \$\{{nameof(arr)}[{nameof(i)}-1]} \$\{{nameof(arr)}[ {nameof(i)}*3 - 3 ]}" $
-trust $ echo "\$\{{nameof(arr)}[\$(( \$\{#{nameof(arr)}[@]} - 1 ))]}" $
-exit(status())

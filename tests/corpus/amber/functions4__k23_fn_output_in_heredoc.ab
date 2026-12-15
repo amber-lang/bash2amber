@@ -1,4 +1,0 @@
-trust $ banner() \{ echo "== \$1 =="; } $
-trust $ cat <<<"\$(banner Title)
-body \$(banner Inner)" $
-exit(status())

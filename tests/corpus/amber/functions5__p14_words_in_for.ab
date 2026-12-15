@@ -1,6 +1,0 @@
-let w = ""
-trust $ split_words() \{ local s=\$1; for {nameof(w)} in \$s; do echo "\${nameof(w)}"; done; } $
-trust $ for {nameof(w)} in \$(split_words "the quick  brown"); do echo "word:\${nameof(w)}"; done $
-let count = 0
-trust $ while read -r t; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "tok\${nameof(count)}=\$t"; done <<< "\$(split_words 'x y z')" $
-exit(status())

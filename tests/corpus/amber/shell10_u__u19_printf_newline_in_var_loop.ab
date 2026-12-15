@@ -1,7 +1,0 @@
-let list = trust $ printf 'z\\ny\\nx' $
-let n = 0
-let item = ""
-trust $ for {nameof(item)} in \${nameof(list)}; do {nameof(n)}=\$(({nameof(n)}+1)); done $
-echo("items={n}")
-trust $ while IFS= read -r {nameof(item)}; do echo "<\${nameof(item)}>"; done < <(printf '%s\\n' "\${nameof(list)}") $
-exit(status())

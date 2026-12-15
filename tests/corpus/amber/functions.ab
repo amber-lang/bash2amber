@@ -1,0 +1,3469 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/functions.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === functions10__x01_join_subshell_ifs ===
+trust $ join() \{ ( IFS=,; echo "\$*" ); } $
+let out = trust $ join a b "c d" e $
+echo(out)
+trust $ echo "\$(join x)" $
+exit(status())
+
+// === functions10__x02_test_last_status_fn ===
+trust $ is_admin() \{ [[ \$1 == root ]]; } $
+trust $ is_admin "\$1" $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no")
+}
+trust $ is_admin bob $
+echo("rc={status()}")
+trust $ is_admin root $
+echo("rc={status()}")
+
+// === functions10__x03_case_multi_pattern_return ===
+fun kind(arg1: Text): Null? {
+    if {
+        arg1 == "-h" or arg1 == "--help" {
+            return null
+        }
+        arg1 == "-v" or arg1 == "--verbose" or arg1 == "--debug" {
+            fail 3
+        }
+        else {
+            fail 1
+        }
+    }
+}
+for a in ["-h", "--debug", "foo"] {
+    trust kind(a)
+    echo("{a} -> {status()}")
+}
+
+// === functions10__x04_lowercase_init_reverse ===
+fun reverse(arg1: Text) {
+    let s = arg1
+    let out = ""
+    let i = ""
+    trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(out)}+=\$\{{nameof(s)}:{nameof(i)}:1}; done $
+    trust $ printf '%s\\n' "\${nameof(out)}" $
+}
+fun capitalize(w: Text) {
+    trust $ echo "\$\{{nameof(w)}^}" $
+}
+reverse("hello")
+capitalize("world")
+
+// === functions10__x05_argcount_guard ===
+trust $ copy_file() \{ (( \$# < 2 )) && \{ echo "usage: copy_file SRC DST" >&2; return 1; }; local src=\$1 dst=\$2; echo "copying \$src to \$dst"; } $
+trust $ copy_file a.txt $
+echo("rc={status()}")
+trust $ copy_file a.txt b.txt $
+echo("rc={status()}")
+
+// === functions10__x06_glob_nullglob_count ===
+trust $ count_files() \{ shopt -s nullglob; local files=("\$1"/*); shopt -u nullglob; echo "\$\{#files[@]}"; } $
+trust $ mkdir -p d1 && touch d1/a d1/b $
+trust $ echo "d1: \$(count_files d1)" $
+trust $ mkdir -p d2 $
+trust $ echo "d2: \$(count_files d2)" $
+exit(status())
+
+// === functions10__x07_cstyle_loop_local_i ===
+let i = "100"
+fun triangle(arg1: Int) {
+    let i_2 = ""
+    let n = arg1
+    let total = 0
+    i_2 = "1"
+    while (i_2 as Int) <= n {
+        total = total + (i_2 as Int)
+        i_2 = "{(i_2 as Int) + 1}"
+    }
+    echo(total)
+}
+triangle(4)
+echo("i after: {i}")
+
+// === functions10__x08_read_d_heredoc_fn ===
+trust $ read_block() \{ local line block=""; while IFS= read -r line; do block+="[\$line]"; done; printf '%s' "\$block"; } $
+let result = trust $ read_block <<<'first line
+second line' $
+echo(result)
+
+// === functions10__x09_sanitize_digits ===
+trust $ digits_only() \{ local v=\$\{1//[^0-9]/}; echo "\$\{v:-0}"; } $
+trust $ echo "\$(digits_only 'abc-12-3x')" $
+trust $ echo "\$(digits_only 'none')" $
+let port = trust $ digits_only " 8080 " $
+echo("port={port}")
+
+// === functions10__x10_alt_value_expansion ===
+trust $ flags() \{ local verbose=\$1; echo "cmd\$\{verbose:+ -v}\$\{2:+ --name=\$2} end"; } $
+trust $ flags "" $
+trust $ flags 1 $
+trust $ flags "" bob $
+trust $ flags 1 bob $
+exit(status())
+
+// === functions10__x11_array_joined_star_fn ===
+let items = [Text]
+trust $ list_items() \{ local IFS=' | '; echo "items: \$\{*}"; echo "arr: \$\{{nameof(items)}[*]}"; } $
+items = ["one", "two three", "four"]
+trust $ list_items "\$\{{nameof(items)}[@]}" $
+exit(status())
+
+// === functions10__x12_sort_pipeline_in_fn ===
+trust $ sorted_unique() \{ printf '%s\\n' "\$@" | sort -u; } $
+let names = ["pear", "apple", "pear", "banana", "apple"]
+trust $ sorted_unique "\$\{{nameof(names)}[@]}" $
+trust $ echo "count: \$(sorted_unique "\$\{{nameof(names)}[@]}" | wc -l)" $
+exit(status())
+
+// === functions10__x13_fn_bool_in_while ===
+trust $ has_more() \{ (( \$1 > 0 )); } $
+let n = 3
+while true {
+    trust $ has_more "\${nameof(n)}" $
+    if status() != 0 { break }
+    echo("n={n}")
+    n = n - 1
+}
+echo("done n={n}")
+
+// === functions10__x14_return_from_for_in_pipeline_status ===
+trust $ find_first_even() \{ local x; for x in "\$@"; do if (( x % 2 == 0 )); then echo "\$x"; return 0; fi; done; return 1; } $
+trust $ find_first_even 1 3 6 8 $
+echo("rc={status()}")
+trust $ find_first_even 1 3 5 || echo "none found" $
+exit(status())
+
+// === functions10__x15_underscore_names ===
+trust $ _log() \{ echo "[log] \$*"; } $
+trust $ _fmt2() \{ printf '%02d' "\$1"; } $
+trust $ fn2() \{ _log "fn2 got \$(_fmt2 "\$1")"; } $
+trust $ fn2 7 $
+trust $ fn2 12 $
+exit(status())
+
+// === functions10__x16_nested_local_arrays_defaults ===
+trust $ outer() \{ local -a items=("\$@"); inner "\$\{items[@]}"; echo "outer has \$\{#items[@]} items"; } $
+trust $ inner() \{ local -a items=(); local x; for x in "\$@"; do items+=("<\$x>"); done; echo "inner: \$\{items[*]}"; } $
+trust $ outer a b c $
+exit(status())
+
+// === functions10__x17_set_u_optional_args ===
+trust $ set -u $
+trust $ greet() \{ local name=\$\{1-world}; local suffix=\$\{2-}; echo "hello \$name\$suffix"; } $
+trust $ greet $
+trust $ greet bob $
+trust $ greet bob "!" $
+exit(status())
+
+// === functions10__x18_heredoc_usage_return_stderr ===
+trust $ usage() \{ cat <<<"Usage: tool [-f] FILE
+  -f  force"; } $
+trust $ main() \{ if [[ \$# -eq 0 ]]; then usage >&2; return 2; fi; echo "file=\$1"; } $
+trust $ main $
+echo("rc={status()}")
+trust $ main x.txt $
+exit(status())
+
+// === functions10__x19_while_read_fn_stdin_status ===
+trust $ check_line() \{ [[ \$1 == ok* ]]; } $
+trust $ printf '%s\\n' ok1 bad ok2 | while IFS= read -r line; do if check_line "\$line"; then echo "pass \$line"; else echo "fail \$line"; fi; done $
+echo("end")
+
+// === functions10__x20_fn_export_and_child_call ===
+trust $ greet() \{ echo "hi \$1"; } $
+trust $ export -f greet $
+trust $ bash -c 'greet child' $
+exit(status())
+
+// === functions10__x21_counter_global_via_helper_set_e ===
+let errors = 0
+trust $ note_error() \{ {nameof(errors)}=\$(({nameof(errors)} + 1)); echo "error #\${nameof(errors)}: \$*" >&2; } $
+fun check(arg1: Text) {
+    if not (arg1 != "") {
+        $ set -e; note_error "empty value"; set +e $ failed(code) { exit(code) }
+    }
+}
+check("a")
+check("")
+check("")
+echo("total errors: {errors}")
+
+// === functions10__x22_string_builder_local_ifs_echo ===
+trust $ csv_row() \{ local out="" field; for field in "\$@"; do out+="\$\{out:+,}\$field"; done; printf '%s\\n' "\$out"; } $
+trust $ csv_row name "age" "city, state" 42 $
+trust $ csv_row $
+exit(status())
+
+// === functions10__x23_function_ternary_status_var ===
+fun ok(arg1: Int): Null? {
+    fail arg1 > 5 then 0 else 1
+}
+trust ok(9)
+echo("a={status()}")
+trust ok(2)
+echo("b={status()}")
+
+// === functions10__x24_mapfile_from_fn_nul ===
+trust $ emit() \{ printf '%s\\0' "one" "two words" "three"; } $
+let parts = [Text]
+trust $ mapfile -d '' -t {nameof(parts)} < <(emit) $
+echo("n={len(parts)}")
+for p in parts {
+    echo("[{p}]")
+}
+
+// === functions10_min__m20a_export_only ===
+trust $ greet() \{ echo "hi \$1"; } $
+trust $ export -f greet $
+echo("done")
+
+// === functions10_min__m20b_export_only_unused_fn ===
+trust $ greet() \{ echo "hi"; } $
+trust $ export -f greet $
+exit(status())
+
+// === functions10_min__m20c_declare_fx ===
+trust $ greet() \{ echo "hi"; } $
+trust $ declare -fx greet $
+echo("done")
+
+// === functions10_min__m20d_export_fn_also_called ===
+trust $ greet() \{ echo "hi"; } $
+trust $ greet $
+trust $ export -f greet $
+exit(status())
+
+// === functions2__g01_capture_early_return ===
+trust $ pick() \{ if [ "\$1" = "a" ]; then echo "alpha"; return 0; fi; echo "other"; return 1; } $
+let x = trust $ pick a $
+echo("x={x}")
+let y = trust $ pick b $
+echo("y={y} status={status()}")
+
+// === functions2__g02_case_return ===
+trust $ kind() \{ case "\$1" in *.txt) echo "text"; return 0 ;; *.sh) echo "script"; return 0 ;; [0-9]*) echo "numeric" ;; *) echo "unknown"; return 2 ;; esac; } $
+for f in ["notes.txt", "run.sh", "42x", "data.bin"] {
+    let k = trust $ kind "\${nameof(f)}" $
+    let rc = status()
+    echo("{f} -> {k} ({rc})")
+}
+
+// === functions2__g03_elif_else_return ===
+trust $ grade() \{ local n=\$1; if (( n >= 90 )); then echo A; else if (( n >= 80 )); then echo B; else if (( n >= 70 )); then return 3; else echo F; return 9; fi; fi; fi; } $
+for s in [95, 85, 75, 10] {
+    let g = trust $ grade \${nameof(s)} $
+    echo("score {s} grade=[{g}] rc={status()}")
+}
+trust $ grade 75 $
+echo("rc75={status()}")
+
+// === functions2__g04_loop_before_echo ===
+trust $ sum_upto() \{ local i total=0; for (( i = 1; i <= \$1; i++ )); do total=\$(( total + i )); done; echo "\$total"; } $
+trust $ echo "sum=\$(sum_upto 10)" $
+let r = 0
+trust $ {nameof(r)}=\$(sum_upto 4) $
+echo("r={r}")
+
+// === functions2__g05_nested_capture ===
+trust $ wrap() \{ echo "[\$1]"; } $
+trust $ inner() \{ echo "in-\$1"; } $
+let out = trust $ wrap "\$(inner x)" $
+echo(out)
+trust $ echo "\$(wrap "\$(wrap "\$(inner deep)")")" $
+exit(status())
+
+// === functions2__g06_capture_and_statement ===
+fun greet(arg1: Text): Text {
+    return "hello {arg1}"
+}
+echo(greet("one"))
+let v = greet("two")
+echo("captured: {v}")
+echo(greet("three"))
+echo("end")
+
+// === functions2__g07_while_not_status ===
+let n = 0
+trust $ ready() \{ {nameof(n)}=\$(({nameof(n)} + 1)); [ "\${nameof(n)}" -ge 3 ]; } $
+while true {
+    trust $ ready $
+    if status() == 0 { break }
+    echo("not yet n={n}")
+}
+echo("ready at n={n}")
+
+// === functions2__g08_return_dollar_question ===
+trust $ check() \{ grep -q "\$2" <<< "\$1"; } $
+fun wrapper(arg1: Text, arg2: Text): Null? {
+    trust $ check "\$1" "\$2" $
+    let rc = status()
+    echo("checked rc={rc}")
+    fail rc
+}
+trust wrapper("hello world", "world")
+echo("a={status()}")
+trust wrapper("hello world", "xyz")
+echo("b={status()}")
+
+// === functions2__g09_return_arith ===
+fun code(x: Int): Null? {
+    fail x * 2 + 1
+}
+trust code(0)
+echo("c0={status()}")
+trust code(3)
+echo("c3={status()}")
+trust code(10)
+echo("c10={status()}")
+
+// === functions2__g10_global_counter_array ===
+let count = 0
+let items = [Text]
+fun add_item(arg1: Text) {
+    items += [arg1]
+    count = count + 1
+}
+add_item("apple")
+add_item("red pear")
+add_item("cherry")
+echo("count={count}")
+echo("n={len(items)}")
+for it in items {
+    echo("- {it}")
+}
+
+// === functions2__g11_local_shadow_global ===
+let name = "global"
+trust $ show() \{ local {nameof(name)}="local"; echo "inside: \${nameof(name)}"; inner; } $
+trust $ inner() \{ echo "inner sees: \${nameof(name)}"; } $
+trust $ show $
+echo("outside: {name}")
+
+// === functions2__g12_default_and_required ===
+trust $ greet() \{ local who=\$\{1:-world}; local greeting=\$\{2:-Hello}; echo "\$greeting, \$who"; } $
+trust $ greet $
+trust $ greet Ann $
+trust $ greet Bo Hi $
+trust $ need() \{ echo "first=\$\{1:?first arg required}"; } $
+trust $ need yes $
+echo("done")
+
+// === functions2__g13_required_missing ===
+trust $ must() \{ echo "a=\$\{1:?missing a}"; echo "b=\$\{2:?missing b}"; } $
+trust $ must x y $
+trust $ must x $
+echo("unreachable")
+
+// === functions2__g14_forward_all_args ===
+let a = ""
+trust $ target() \{ echo "count=\$#"; for {nameof(a)} in "\$@"; do echo "<\${nameof(a)}>"; done; } $
+trust $ forward() \{ echo "forwarding \$#"; target "\$@"; target "x" "\$@"; } $
+trust $ forward "a b" c "" d $
+exit(status())
+
+// === functions2__g15_hanoi ===
+let moves = 0
+fun hanoi(arg1: Int, arg2: Text, arg3: Text, arg4: Text) {
+    let n = arg1
+    let from_var = arg2
+    let to = arg3
+    let via = arg4
+    if n == 0 {
+        return null
+    }
+    hanoi(n - 1, from_var, via, to)
+    moves = moves + 1
+    if n == 3 {
+        echo("move disk {n} {from_var}->{to}")
+    }
+    hanoi(n - 1, via, to, from_var)
+}
+hanoi(3, "A", "C", "B")
+echo("total moves: {moves}")
+
+// === functions2__g16_permutations ===
+trust $ permute() \{ local prefix=\$1 rest=\$2; if [ -z "\$rest" ]; then echo "\$prefix"; return; fi; local i c; for (( i = 0; i < \$\{#rest}; i++ )); do c=\$\{rest:i:1}; permute "\$prefix\$c" "\$\{rest:0:i}\$\{rest:i+1}"; done; } $
+trust $ permute "" abc $
+exit(status())
+
+// === functions2__g17_binary_search ===
+trust $ bsearch() \{ local -a arr=(1 3 5 7 9 11 13); local target=\$1 lo=0 hi=\$(( \$\{#arr[@]} - 1 )) mid; while (( lo <= hi )); do mid=\$(( (lo + hi) / 2 )); if (( arr[mid] == target )); then echo "\$mid"; return 0; else if (( arr[mid] < target )); then lo=\$(( mid + 1 )); else hi=\$(( mid - 1 )); fi; fi; done; echo "-1"; return 1; } $
+for t in [7, 4, 13] {
+    let idx = trust $ bsearch "\${nameof(t)}" $
+    echo("search {t} -> {idx}")
+}
+
+// === functions2__g18_nested_definition ===
+if "1" == "1" {
+    trust $ early() \{ echo "early defined"; } $
+}
+trust $ early $
+fun outer() {
+    trust $ inner_fn() \{ echo "inner from outer"; } $
+    trust $ inner_fn $
+}
+outer()
+trust $ inner_fn $
+exit(status())
+
+// === functions2__g19_subshell_pipeline_bg ===
+trust $ gen() \{ echo "\$1-1"; echo "\$1-2"; } $
+trust $ ( gen sub ) $
+trust $ gen pipe | tr a-z A-Z | sort -r $
+trust $ gen bg & $
+trust $ wait $
+echo("done")
+
+// === functions2__g20_exit_inside_fn ===
+trust $ die() \{ echo "fatal: \$1" >&2; exit "\$\{2:-4}"; } $
+fun check_val(arg1: Int) {
+    if not (arg1 > 0) {
+        trust $ die "value \$1 not positive" 7 $
+    }
+    echo("ok {arg1}")
+}
+check_val(3)
+check_val(0)
+echo("never")
+
+// === functions2__g21_exit_in_capture ===
+trust $ fail_out() \{ echo "partial"; exit 5; } $
+let out = trust $ fail_out $
+echo("got [{out}] rc={status()}")
+echo("after")
+
+// === functions2__g22_counter_while_status ===
+let tries = 0
+fun attempt(): Null? {
+    tries = tries + 1
+    fail tries < 4 then 1 else 0
+}
+while true {
+    trust attempt()
+    if status() == 0 { break }
+    echo("try {tries} failed")
+}
+echo("succeeded after {tries}")
+
+// === functions2__g23_dollar_at_wrapper_capture ===
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out="\$out\$sep\$x"; fi; done; printf '%s' "\$out"; } $
+let line = trust $ join ", " alpha beta "gamma delta" $
+echo("[{line}]")
+trust $ echo "[\$(join - 1 2 3)]" $
+exit(status())
+
+// === functions2__g24_recursive_local_scope ===
+fun depth_report(depth: Int) {
+    let label = "d{depth}"
+    if depth < 3 {
+        depth_report(depth + 1)
+    }
+    echo("{label} after child, depth={depth}")
+}
+let label = "top"
+depth_report(0)
+echo("label={label}")
+
+// === functions2_min__m07a_negated_status_loop ===
+while not (false) {
+    echo("in loop")
+    trust $ break $
+}
+echo("end")
+
+// === functions2_min__m07b_while_not_fn ===
+fun f(): Null? {
+    fail 1
+}
+while true {
+    trust f()
+    if status() == 0 { break }
+    echo("in loop")
+    trust $ break $
+}
+echo("end")
+
+// === functions2_min__m07c_if_not_fn ===
+fun f(): Null? {
+    fail 1
+}
+trust f()
+if status() != 0 {
+    echo("negated true")
+}
+
+// === functions2_min__m07d_while_not_cmd ===
+while true {
+    trust $ grep -q zzz /dev/null $
+    if status() == 0 { break }
+    echo("in loop")
+    trust $ break $
+}
+echo("end")
+
+// === functions2_min__m07e_while_not_fn_rc0 ===
+trust $ f() \{ return 0; } $
+while true {
+    trust $ f $
+    if status() == 0 { break }
+    echo("should not run")
+    trust $ break $
+}
+echo("end")
+
+// === functions2_min__m11_local_dynamic ===
+let x = "global"
+trust $ show() \{ local {nameof(x)}=local; inner; } $
+trust $ inner() \{ echo "\${nameof(x)}"; } $
+trust $ show $
+exit(status())
+
+// === functions2_min__m18_fn_in_if ===
+if true {
+    trust $ f() \{ echo x; } $
+}
+trust $ f $
+exit(status())
+
+// === functions2_min__m18b_fn_in_fn ===
+fun outer() {
+    trust $ inner_fn() \{ echo "inner"; } $
+    trust $ inner_fn $
+}
+outer()
+
+// === functions3__h01_interp_capture ===
+trust $ greet() \{ echo "hello \$1"; } $
+trust $ echo "result: \$(greet bob)" $
+let msg = ""
+trust $ {nameof(msg)}="out=\$(greet amy)!" $
+echo(msg)
+
+// === functions3__h02_local_array ===
+trust $ build() \{ local -a items=("\$@"); local i; for i in "\$\{!items[@]}"; do echo "\$i:\$\{items[\$i]}"; done; echo "count=\$\{#items[@]}"; } $
+trust $ build apple "big pear" cherry $
+exit(status())
+
+// === functions3__h03_noparen_function ===
+trust $ show() \{ echo "args=\$#"; echo "first=\$1"; } $
+trust $ other() \{ show "\$@" extra; } $
+trust $ other one two $
+exit(status())
+
+// === functions3__h04_dollar_star_ifs ===
+trust $ join() \{ local IFS=,; echo "\$*"; echo "\$@"; } $
+trust $ join a b "c d" $
+exit(status())
+
+// === functions3__h05_shift_loop ===
+trust $ sum_all() \{ local total=0; while [ \$# -gt 0 ]; do total=\$((total + \$1)); shift; done; echo "\$total"; } $
+let x = 0
+trust $ {nameof(x)}=\$(sum_all 1 2 3 4) $
+echo("sum: {x}")
+trust $ echo "direct: \$(sum_all 10 20)" $
+exit(status())
+
+// === functions3__h06_fn_in_pipeline_right ===
+trust $ upper() \{ tr 'a-z' 'A-Z'; } $
+trust $ count_lines() \{ wc -l | tr -d ' '; } $
+trust $ printf 'one\\ntwo\\nthree\\n' | upper | count_lines $
+trust $ printf 'abc\\n' | upper $
+exit(status())
+
+// === functions3__h07_fn_output_while_read ===
+trust $ list_items() \{ echo "red"; echo "green"; echo "blue"; } $
+let n = 0
+trust $ list_items | while read -r item; do {nameof(n)}=\$(({nameof(n)} + 1)); echo "\${nameof(n)}: \$item"; done $
+echo("done")
+
+// === functions3__h08_nested_capture_args ===
+trust $ double() \{ echo \$(( \$1 * 2 )); } $
+trust $ add() \{ echo \$(( \$1 + \$2 )); } $
+let r = 0
+trust $ {nameof(r)}=\$(add "\$(double 3)" "\$(double 4)") $
+echo("r={r}")
+trust $ echo "chain: \$(double \$(add 1 2))" $
+exit(status())
+
+// === functions3__h09_local_capture_status ===
+trust $ check() \{ if [ "\$1" -gt 5 ]; then echo "big"; return 0; fi; echo "small"; return 3; } $
+fun f(arg1: Int): Null? {
+    let out = ""
+    out = trust $ check "\$1" $
+    let rc = status()
+    echo("out={out} rc={rc}")
+    fail rc
+}
+trust f(2)
+trust f(9)
+echo("last={status()}")
+
+// === functions3__h10_set_inside_fn ===
+trust $ show_pos() \{ echo "before: \$# [\$*]"; set -- x y z; echo "after: \$# [\$*]"; } $
+trust $ set -- outer1 outer2 $
+trust $ show_pos a b c $
+trust $ echo "global: \$# [\$*]" $
+exit(status())
+
+// === functions3__h11_default_args ===
+trust $ connect() \{ local host=\$\{1:-localhost}; local port=\$\{2:-8080}; local mode=\$\{3:-"tcp mode"}; echo "\$host:\$port (\$mode)"; } $
+trust $ connect $
+trust $ connect example.org $
+trust $ connect "" 443 $
+trust $ connect a b c $
+let name = trust $ connect dev $
+echo("[{name}]")
+
+// === functions3__h12_recursion_array_global ===
+let result = [Text]
+fun walk(depth: Int) {
+    if depth == 0 {
+        return null
+    }
+    result += ["d{depth}"]
+    walk(depth - 1)
+    result += ["u{depth}"]
+}
+walk(3)
+trust $ echo "\$\{{nameof(result)}[*]}" $
+echo("n={len(result)}")
+
+// === functions3__h13_fn_in_condition_loop ===
+let counter = 0
+trust $ more() \{ {nameof(counter)}=\$(({nameof(counter)} + 1)); [ "\${nameof(counter)}" -le 3 ]; } $
+while true {
+    trust $ more $
+    if status() != 0 { break }
+    echo("iter {counter}")
+}
+trust $ more $
+if status() != 0 {
+    echo("stopped at {counter}")
+}
+
+// === functions3__h14_case_on_capture ===
+trust $ kind() \{ case "\$1" in *.txt) echo text ;; *.sh) echo script ;; *) echo other ;; esac; } $
+for f in ["notes.txt", "run.sh", "img.png"] {
+    trust $ case "\$(kind "\${nameof(f)}")" in text) echo "\${nameof(f)} is text" ;; script) echo "\${nameof(f)} is script" ;; *) echo "\${nameof(f)} unknown" ;; esac $
+}
+
+// === functions3__h15_arith_on_capture ===
+trust $ get_count() \{ echo 7; } $
+let n = 0
+trust $ {nameof(n)}=\$(get_count) $
+echo(n * 6)
+trust $ echo "\$(( \$(get_count) + 1 ))" $
+trust $ \{ (( \$(get_count) > 5 )); } $
+if status() == 0 {
+    echo("big")
+}
+
+// === functions3__h16_fn_or_fallback ===
+trust $ find_key() \{ case "\$1" in a) echo "alpha" ;; *) return 1 ;; esac; } $
+let val = ""
+trust $ {nameof(val)}=\$(find_key z) || {nameof(val)}="default" $
+echo("val={val}")
+trust $ find_key a || echo "missing a" $
+trust $ find_key q || echo "missing q" $
+exit(status())
+
+// === functions3__h17_array_arg_passing ===
+let item = ""
+trust $ show_all() \{ echo "n=\$#"; for {nameof(item)} in "\$@"; do echo "[\${nameof(item)}]"; done; } $
+let fruits = ["apple pie", "banana", "cherry"]
+trust $ show_all "\$\{{nameof(fruits)}[@]}" $
+trust $ show_all "\$\{{nameof(fruits)}[@]:1}" $
+trust $ show_all \$\{{nameof(fruits)}[@]} $
+exit(status())
+
+// === functions3__h18_stdin_heredoc_fn ===
+trust $ emit() \{ cat; echo "end of input"; } $
+trust $ emit <<<'line one
+line two' $
+let x = trust $ emit <<<"inline \$HOME_NOT_SET_X" $
+echo(x)
+
+// === functions3__h19_fn_name_dynamic_call ===
+trust $ alpha() \{ echo "A:\$1"; } $
+trust $ beta() \{ echo "B:\$1"; } $
+for name in ["alpha", "beta"] {
+    trust $ \${nameof(name)} "item" $
+}
+let out = ""
+trust $ {nameof(out)}=\$(alpha x)\$(beta y) $
+echo(out)
+
+// === functions3__h20_return_count ===
+trust $ count_matches() \{ local pat=\$1; shift; local n=0 w; for w in "\$@"; do [[ \$w == \$pat ]] && n=\$((n + 1)); done; return \$n; } $
+trust $ count_matches "a*" apple avocado berry $
+echo("rc={status()}")
+trust $ count_matches "z*" apple $
+echo("rc={status()}")
+
+// === functions3__h21_exit_in_subshell_fn ===
+trust $ risky() \{ echo "partial"; exit 4; } $
+let out = trust $ risky $
+echo("captured=[{out}] status={status()}")
+trust $ \{ risky | cat; echo "pipeline status=\$\{PIPESTATUS[0]}"; } $
+exit(status())
+
+// === functions3__h22_unset_local_scope ===
+let val = "global"
+trust $ outer() \{ local {nameof(val)}=outer; inner; echo "outer sees: \${nameof(val)}"; } $
+trust $ inner() \{ echo "inner sees: \${nameof(val)}"; {nameof(val)}=changed; } $
+trust $ outer $
+echo("global now: {val}")
+
+// === functions3__h23_fn_echo_and_status ===
+trust $ validate() \{ if [[ -z "\$1" ]]; then echo "error: empty" >&2; return 2; fi; echo "ok:\$1"; } $
+for v in ["", "hi"] {
+    let res = trust $ validate "\${nameof(v)}" 2>&1 $
+    echo("res={res} code={status()}")
+}
+trust $ validate "" 2>/dev/null $
+echo("code={status()}")
+
+// === functions3__h24_fn_shift_default ===
+trust $ parse() \{ local cmd=\$\{1:-help}; shift 2>/dev/null || true; echo "cmd=\$cmd rest=\$#"; echo "rest=\$\{*:-none}"; } $
+trust $ parse $
+trust $ parse run a b $
+exit(status())
+
+// === functions3__h25_fn_pipe_status_exit ===
+trust $ f() \{ echo x; return 5; } $
+trust $ f | cat $
+echo("rc={status()}")
+
+// === functions3__m21a_pipestatus_min ===
+trust $ \{ false | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+exit(status())
+
+// === functions3__m21b_pipestatus_fn ===
+trust $ f() \{ return 4; } $
+trust $ \{ f | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+exit(status())
+
+// === functions4__k01_capture_sets_global ===
+let counter = 0
+trust $ bump() \{ {nameof(counter)}=\$(({nameof(counter)} + 1)); echo "value-\${nameof(counter)}"; } $
+let out = trust $ bump $
+echo("out={out} counter={counter}")
+trust $ bump >/dev/null $
+echo("counter={counter}")
+
+// === functions4__k02_mutual_recursion ===
+trust $ is_even() \{ if [ "\$1" -eq 0 ]; then echo yes; return 0; fi; is_odd \$(( \$1 - 1 )); } $
+trust $ is_odd() \{ if [ "\$1" -eq 0 ]; then echo no; return 1; fi; is_even \$(( \$1 - 1 )); } $
+for n in [0, 3, 4, 7, 10] {
+    trust $ printf '%s: %s\\n' "\${nameof(n)}" "\$(is_even "\${nameof(n)}")" $
+}
+
+// === functions4__k03_many_args ===
+trust $ show() \{ echo "count=\$#"; echo "first=\$1 tenth=\$\{10} last=\$\{!#}"; echo "all=\$*"; } $
+trust $ show a b c d e f g h i j k l $
+trust $ show "x y" "" z $
+exit(status())
+
+// === functions4__k04_shift_n_forward ===
+trust $ skip_and_join() \{ shift 3; local IFS=,; echo "rest=\$*"; echo "left=\$#"; } $
+trust $ skip_and_join one two three four five $
+trust $ skip_and_join 1 2 $
+echo("status={status()}")
+
+// === functions4__k05_array_via_echo_read ===
+trust $ words() \{ echo "alpha beta gamma delta"; } $
+let parts = [Text]
+trust $ read -ra {nameof(parts)} <<< "\$(words)" $
+echo("count={len(parts)}")
+for p in parts {
+    echo("[{p}]")
+}
+
+// === functions4__k06_array_via_global ===
+let RESULT = [Text]
+trust $ collect() \{ {nameof(RESULT)}=(); local i; for i in "\$@"; do if [ \$((i % 2)) -eq 0 ]; then {nameof(RESULT)}+=("even:\$i"); fi; done; } $
+trust $ collect 1 2 3 4 5 6 $
+echo("n={len(RESULT)}")
+trust $ printf '%s\\n' "\$\{{nameof(RESULT)}[@]}" $
+exit(status())
+
+// === functions4__k07_callback_by_name ===
+let item = ""
+trust $ apply_each() \{ local fn=\$1; shift; for {nameof(item)} in "\$@"; do "\$fn" "\${nameof(item)}"; done; } $
+trust $ double() \{ echo \$(( \$1 * 2 )); } $
+trust $ shout() \{ echo "\$\{1^^}!"; } $
+trust $ apply_each double 1 2 3 $
+trust $ apply_each shout hello world $
+exit(status())
+
+// === functions4__k08_hook_variable ===
+let hook_done = ""
+let hook_start = ""
+trust $ on_start() \{ echo "start: \$1"; } $
+trust $ on_done() \{ echo "done: \$1 after \$\{2:-?}s"; } $
+hook_start = "on_start"
+hook_done = "on_done"
+trust $ run_job() \{ \${nameof(hook_start)} "\$1"; sleep 0; \${nameof(hook_done)} "\$1" 3; } $
+trust $ run_job build $
+hook_done = "missing_hook"
+trust $ run_job test 2>/dev/null $
+echo("status={status()}")
+
+// === functions4__k09_conditional_definition ===
+trust $ [ "\$\{MODE:-fast}" = fast ] $
+if status() == 0 {
+    trust $ helper() \{ echo "fast helper \$1"; } $
+} else {
+    trust $ helper() \{ echo "slow helper \$1"; } $
+}
+trust $ helper one $
+let MODE = "slow"
+if MODE == "slow" {
+    trust $ helper() \{ echo "slow helper \$1"; } $
+}
+trust $ helper two $
+exit(status())
+
+// === functions4__k10_return_from_loop ===
+let item = ""
+trust $ find_index() \{ local target=\$1 i=0; for {nameof(item)} in apple banana cherry date; do if [ "\${nameof(item)}" = "\$target" ]; then echo "\$i"; return 0; fi; i=\$((i + 1)); done; echo "none"; return 1; } $
+let idx = trust $ find_index cherry $
+echo("cherry->{idx}")
+idx = trust $ find_index fig $
+let st = status()
+echo("fig->{idx} st={st}")
+
+// === functions4__k11_return_in_case_in_while ===
+trust $ classify() \{ local n=0 item; for item in "\$@"; do n=\$((n + 1)); case "\$item" in stop*) echo "stopped at \$n"; return 3 ;; skip*) continue ;; *) break ;; esac; done; echo "plain \$item after \$n"; return 0; } $
+trust $ classify skip_a skip_b stop_now $
+echo("rc={status()}")
+trust $ classify skip_me word $
+echo("rc={status()}")
+trust $ classify word $
+echo("rc={status()}")
+
+// === functions4__k12_pipe_into_while_read ===
+trust $ emit() \{ printf '%s\\n' one two three; } $
+let count = 0
+trust $ emit | while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "saw \$w"; done $
+echo("count={count}")
+
+// === functions4__k13_fn_in_arith ===
+trust $ square() \{ echo \$(( \$1 * \$1 )); } $
+trust $ offset() \{ echo 10; } $
+let total = 0
+trust $ {nameof(total)}=\$(( \$(square 4) + \$(offset) * 2 )) $
+echo("total={total}")
+trust $ echo \$(( \$(square 3) - \$(square 2) )) $
+exit(status())
+
+// === functions4__k14_fn_in_double_bracket ===
+trust $ status_of() \{ echo "\$1" | tr a-z A-Z; } $
+trust $ [[ \$(status_of ok) == OK ]] $
+if status() == 0 {
+    echo("match")
+}
+trust $ [[ \$(status_of no) != OK* ]] $
+if status() == 0 {
+    echo("nomatch")
+}
+trust $ [[ -n \$(status_of "") ]] || echo empty $
+exit(status())
+
+// === functions4__k15_for_in_capture ===
+trust $ list_files() \{ echo "red green"; echo "blue"; } $
+trust $ for color in \$(list_files); do echo "color:\$color"; done $
+trust $ for word in \$(list_files | tr ' ' '\\n' | sort -r); do printf '<%s>' "\$word"; done $
+echo("")
+
+// === functions4__k16_default_optional_params ===
+trust $ greet() \{ local name=\$\{1:-world}; local punct=\$\{2:-!}; local greeting="\$\{GREETING-Hello}"; echo "\$greeting, \$name\$punct"; } $
+trust $ greet $
+trust $ greet Ann $
+trust $ greet Bob ? $
+let name_from_env = "x"
+trust $ greet "" . $
+exit(status())
+
+// === functions4__k17_funcname_stack ===
+trust $ inner() \{ echo "inner called by \$\{FUNCNAME[1]} (depth \$\{#FUNCNAME[@]})"; } $
+trust $ outer() \{ echo "in \$\{FUNCNAME[0]}"; inner; } $
+trust $ outer $
+trust $ inner $
+exit(status())
+
+// === functions4__k18_local_readonly ===
+fun show_const() {
+    trust $ local -r limit=5 $
+    trust $ echo "limit=\$limit" $
+    trust $ ( limit=9 ) 2>/dev/null $
+    echo("after subshell try: {status()}")
+    trust $ local -r -a fruits=(apple pear) $
+    trust $ echo "fruits=\$\{fruits[*]} n=\$\{#fruits[@]}" $
+}
+show_const()
+trust $ echo "outside limit='\$\{limit-unset}'" $
+exit(status())
+
+// === functions4__k19_wrapper_forward_args ===
+trust $ log_run() \{ echo "[run] \$*"; "\$@"; local rc=\$?; echo "[rc=\$rc]"; return \$rc; } $
+trust $ log_run printf '%s|' "a b" "c" $
+echo("")
+trust $ log_run ls /nonexistent_dir_xyz_42 2>/dev/null $
+trust $ log_run echo "quoted  spaces" "  end" $
+exit(status())
+
+// === functions4__k20_nested_wrapper_capture ===
+trust $ inner_val() \{ echo "inner:\$*"; } $
+trust $ wrap() \{ inner_val "\$@" | tr ':' '='; } $
+let res = trust $ wrap x "y z" $
+echo("res={res}")
+trust $ outer() \{ local v; v=\$(wrap "\$@"); echo "outer got [\$v]"; } $
+trust $ outer 1 2 $
+exit(status())
+
+// === functions4__k21_return_count_and_global_list ===
+let FOUND = [Text]
+trust $ scan() \{ {nameof(FOUND)}=(); local f; for f in "\$@"; do case \$f in *.txt) {nameof(FOUND)}+=("\$f") ;; esac; done; return \$\{#{nameof(FOUND)}[@]}; } $
+trust $ scan a.txt b.md c.txt d $
+trust $ echo "rc={status()} found=\$\{{nameof(FOUND)}[*]}" $
+trust $ scan $
+echo("rc={status()} found={len(FOUND)}")
+
+// === functions4__k22_recursive_tree_depth ===
+trust $ walk() \{ local depth=\$1; shift; local node; for node in "\$@"; do printf '%*s%s\\n' \$((depth * 2)) '' "\$node"; done; if (( depth < 2 )); then walk \$((depth + 1)) "\$\{node}_a" "\$\{node}_b"; fi; } $
+trust $ walk 0 root $
+exit(status())
+
+// === functions4__k23_fn_output_in_heredoc ===
+trust $ banner() \{ echo "== \$1 =="; } $
+trust $ cat <<<"\$(banner Title)
+body \$(banner Inner)" $
+exit(status())
+
+// === functions4__k24_fn_consumes_stdin ===
+trust $ sum_lines() \{ local total=0 line; while IFS= read -r line; do total=\$((total + line)); done; echo "total=\$total"; } $
+trust $ sum_lines <<<'10
+20
+12' $
+trust $ printf '5\\n6\\n' | sum_lines $
+exit(status())
+
+// === functions4__k25_cmd_in_var_dispatch ===
+trust $ cmd_add() \{ echo \$(( \$1 + \$2 )); } $
+trust $ cmd_mul() \{ echo \$(( \$1 * \$2 )); } $
+trust $ dispatch() \{ local op=\$1; shift; if declare -F "cmd_\$op" >/dev/null; then "cmd_\$op" "\$@"; else echo "unknown op: \$op" >&2; return 2; fi; } $
+trust $ dispatch add 2 3 $
+trust $ dispatch mul 4 5 $
+trust $ dispatch pow 2 3 $
+echo("rc={status()}")
+
+// === functions4__m09b_cond_def_test ===
+let MODE = "fast"
+if MODE == "fast" {
+    trust $ helper() \{ echo "fast"; } $
+}
+trust $ helper $
+exit(status())
+
+// === functions4__m09c_cond_def_else ===
+if true {
+    trust $ helper() \{ echo "fast"; } $
+} else {
+    trust $ helper() \{ echo "slow"; } $
+}
+trust $ helper $
+exit(status())
+
+// === functions4__m09d_cond_def_inside_test ===
+let x = 1
+if x == 1 {
+    trust $ helper() \{ echo "one"; } $
+}
+trust $ helper $
+exit(status())
+
+// === functions4__m09e_else_branch_fn ===
+if "1" == "1" {
+    echo("a")
+} else {
+    trust $ helper() \{ echo "slow"; } $
+}
+trust $ helper $
+exit(status())
+
+// === functions4__m09f_else_only_fn ===
+if "1" == "2" {
+    echo("a")
+} else {
+    trust $ helper() \{ echo "slow"; } $
+}
+trust $ helper $
+exit(status())
+
+// === functions4__m17a_funcname_min ===
+trust $ outer() \{ echo "in \$\{FUNCNAME[0]}"; } $
+trust $ outer $
+exit(status())
+
+// === functions4__m18a_local_r_subshell_min ===
+fun f() {
+    trust $ local -r x=5 $
+    trust $ ( x=9 ) 2>/dev/null $
+    echo("rc={status()}")
+}
+f()
+
+// === functions4__m18b_readonly_subshell_min ===
+trust $ readonly x=5 $
+trust $ ( x=9 ) 2>/dev/null $
+echo("rc={status()}")
+
+// === functions4__m25a_declare_f_min ===
+trust $ cmd_add() \{ echo \$(( \$1 + \$2 )); } $
+trust $ declare -F cmd_add >/dev/null $
+if status() == 0 {
+    echo("found")
+} else {
+    echo("missing")
+}
+
+// === functions4__m25b_dyn_name_min ===
+trust $ cmd_add() \{ echo "added"; } $
+let op = "add"
+trust $ "cmd_\${nameof(op)}" $
+exit(status())
+
+// === functions4__m25c_declare_f_in_fn ===
+trust $ cmd_add() \{ echo "added"; } $
+fun check(arg1: Text) {
+    trust $ declare -F "cmd_\$1" >/dev/null $
+    if status() == 0 {
+        echo("found")
+    } else {
+        echo("missing")
+    }
+}
+check("add")
+
+// === functions4__m26_unused_fn_by_name ===
+trust $ hello() \{ echo "hi from hello"; } $
+let name = "hello"
+trust $ "\${nameof(name)}" $
+exit(status())
+
+// === functions4__m27_unused_fn_declare ===
+trust $ hello() \{ echo "hi from hello"; } $
+trust $ declare -F hello >/dev/null $
+if status() == 0 {
+    echo("yes")
+}
+
+// === functions4__m28_name_built_from_parts ===
+trust $ cmd_add() \{ echo "added"; } $
+let p = "cmd"
+trust $ "\$\{{nameof(p)}}_add" $
+exit(status())
+
+// === functions4__m29_name_built_from_parts_in_fn ===
+trust $ cmd_add() \{ echo "added"; } $
+fun run_op(arg1: Text) {
+    trust $ "cmd_\$1" $
+}
+run_op("add")
+
+// === functions4__m30_dispatch_names_in_array ===
+trust $ greet_en() \{ echo "hello"; } $
+trust $ greet_fr() \{ echo "bonjour"; } $
+for lang in ["en", "fr"] {
+    trust $ "greet_\${nameof(lang)}" $
+}
+
+// === functions5__m01_status_in_cmdsub ===
+trust $ echo \$(false; echo \$?) $
+exit(status())
+
+// === functions5__m02_status_in_cmdsub_fn ===
+trust $ f() \{ return 3; } $
+trust $ echo "got \$(f; echo \$?)" $
+exit(status())
+
+// === functions5__m03_heredoc_cmdsub_dquote ===
+trust $ cat <<<"\$(echo "hi")" $
+exit(status())
+
+// === functions5__m04_heredoc_cmdsub_var_dquote ===
+let x = "hi"
+trust $ cat <<<"\$(echo "\${nameof(x)}")" $
+exit(status())
+
+// === functions5__m05_heredoc_cmdsub_plain ===
+let x = "hi"
+trust $ cat <<<"\$(echo x)" $
+exit(status())
+
+// === functions5__m06_while_compound_min ===
+while true {
+    trust $ \{ true; [ 1 -eq 0 ]; } $
+    if status() != 0 { break }
+    echo("x")
+}
+echo("ok")
+
+// === functions5__m07_for_noin_top ===
+trust $ for v in "\$@"; do echo "\$v"; done $
+exit(status())
+
+// === functions5__p01_log_levels ===
+let LOG_LEVEL = 2
+fun declare_levels() {
+    trust $ : $
+}
+trust $ log() \{ local lvl=\$1; shift; local num=0; case \$lvl in DEBUG) num=0 ;; INFO) num=1 ;; WARN) num=2 ;; ERROR) num=3 ;; esac; if (( num >= {nameof(LOG_LEVEL)} )); then printf '[%-5s] %s\\n' "\$lvl" "\$*"; fi; } $
+trust $ log DEBUG "hidden" $
+trust $ log INFO "also hidden" $
+trust $ log WARN "shown \${nameof(LOG_LEVEL)}" $
+trust $ log ERROR "boom: \$(echo nested)" $
+LOG_LEVEL = 0
+trust $ log DEBUG "now visible" $
+exit(status())
+
+// === functions5__p02_validate_status ===
+trust $ is_number() \{ case \$1 in ''|*[!0-9]*) return 1 ;; esac; return 0; } $
+trust $ is_in_range() \{ is_number "\$1" || return 2; [ "\$1" -ge "\$2" ] && [ "\$1" -le "\$3" ]; } $
+for v in ["5", "abc", "42", "-1", "99"] {
+    trust $ is_in_range "\${nameof(v)}" 1 50 $
+    if status() == 0 {
+        echo("{v}: in range")
+    } else {
+        echo("{v}: rc={status()}")
+    }
+}
+
+// === functions5__p03_format_text_cond ===
+trust $ fmt_money() \{ local cents=\$1; printf '\$%d.%02d' \$((cents / 100)) \$((cents % 100)); } $
+trust $ fmt_pad() \{ printf '%-8s|' "\$1"; } $
+let total = 0
+for amt in [250, 1999, 5] {
+    total = total + amt
+    trust $ [ "\$(fmt_money "\${nameof(amt)}")" = '\$2.50' ] $
+    if status() == 0 {
+        echo("exact match for 250")
+    }
+}
+trust $ echo "total: \$(fmt_money \${nameof(total)})" $
+trust $ [ -n "\$(fmt_pad x)" ] && echo "padded: \$(fmt_pad ab)" $
+exit(status())
+
+// === functions5__p04_capture_or_handle ===
+trust $ handle() \{ echo "handler got status \$1" >&2; echo "fallback"; } $
+trust $ lookup() \{ case \$1 in alpha) echo "A1" ;; beta) echo "B2" ;; *) return 4 ;; esac; } $
+let out = ""
+for k in ["alpha", "gamma", "beta"] {
+    trust $ {nameof(out)}=\$(lookup "\${nameof(k)}") || {nameof(out)}=\$(handle \$?) $
+    echo("{k} => {out}")
+}
+let val = ""
+trust $ {nameof(val)}=\$(lookup zeta) || echo "failed with \$?" $
+echo("val='{val}'")
+
+// === functions5__p05_capture_rc_both ===
+trust $ count_files() \{ local n=0 f; for f in "\$@"; do [ -e "\$f" ] && n=\$((n + 1)); done; echo "\$n"; [ "\$n" -gt 0 ]; } $
+let out = trust $ count_files /nonexistent_a /nonexistent_b $
+let rc = status()
+echo("out=[{out}] rc={rc}")
+out = trust $ count_files /bin/sh /nonexistent_b / $
+rc = status()
+echo("out=[{out}] rc={rc}")
+trust $ {nameof(out)}=\$(count_files /tmp /etc/hostname_nope) $
+if status() == 0 {
+    echo("yes {out}")
+} else {
+    echo("no {out}")
+}
+
+// === functions5__p06_global_in_loop ===
+let total = 0
+let count = 0
+let last = ""
+fun bump(arg1: Int) {
+    total = total + arg1
+    count = count + 1
+    last = "item{arg1}"
+}
+let n = 0
+for n_item in [3, 4, 5] {
+    n = n_item
+    bump(n)
+    echo("after {n}: total={total} count={count} last={last}")
+}
+for n_2 in [10, 20] {
+    bump(n_2)
+}
+echo("final {total} {count} {last}")
+
+// === functions5__p07_arith_args ===
+let result = 0
+fun square(arg1: Text) {
+    result = (arg1 as Int) * (arg1 as Int)
+}
+trust $ add3() \{ local a=\$1 b=\$2 c=\$3; echo \$((a + b + c)); } $
+for i in [1, 2, 3] {
+    square("{i + 1}")
+    echo("square of {i + 1} = {result}")
+}
+let x = 7
+trust $ echo "add3: \$(add3 \$(({nameof(x)} * 2)) \$(({nameof(x)} - 10)) \$(({nameof(x)} % 4)))" $
+let neg = -x
+echo("neg={neg}")
+square("{neg}")
+echo("result={result}")
+
+// === functions5__p08_self_recursion_args ===
+trust $ sum_to() \{ local n=\$1 acc=\$\{2:-0}; if [ "\$n" -le 0 ]; then echo "\$acc"; return; fi; sum_to \$((n - 1)) \$((acc + n)); } $
+trust $ sum_to 5 $
+trust $ sum_to 10 $
+trust $ digits() \{ local n=\$1 out=\$2; if (( n < 10 )); then echo "\$n\$out"; else digits "\$((n / 10))" "\$((n % 10))\$out"; fi; } $
+trust $ digits 90817 $
+trust $ digits 7 $
+exit(status())
+
+// === functions5__p09_heredoc_usage ===
+let PROG = "tool"
+fun usage() {
+    trust $ cat <<<"Usage: \${nameof(PROG)} [options] <file>
+  -v    verbose (level \$\{LEVEL:-1})
+  -h    show help" $
+}
+trust $ show() \{ local label=\$1; cat <<<"== \$label ==
+value: \$\{2:-none}"; } $
+usage()
+trust $ show first $
+trust $ show second "given value" $
+exit(status())
+
+// === functions5__p10_heredoc_write_read ===
+fun write_conf(arg1: Text, arg2: Int, arg3: Text) {
+    let name = arg1
+    let port = arg2
+    trust $ cat > "\$3" <<<"[server]
+name = \${nameof(name)}
+port = \$(({nameof(port)} + 1))
+path = /fixed" $
+}
+let tmp = trust $ mktemp -d $
+write_conf("alpha", 8000, "{tmp}/a.conf")
+for line in trust lines("{tmp}/a.conf") {
+    trust $ echo "conf: \${nameof(line)}" | sed "s#\${nameof(tmp)}#TMP#" $
+}
+trust rm(tmp, true, true)
+
+// === functions5__p11_exit_die_or ===
+trust $ die() \{ echo "fatal: \$*" >&2; exit 3; } $
+fun need(arg1: Text, arg2: Text) {
+    if not (arg1 != "") {
+        trust $ die "missing value for \$2" $
+    }
+    echo("ok {arg2}={arg1}")
+}
+need("hello", "greeting")
+need("", "name")
+echo("not reached")
+
+// === functions5__p12_name_log_var ===
+let log_2 = "/dev/null"
+let v = ""
+trust $ log() \{ echo "LOG: \$*"; } $
+trust $ log "one" $
+echo("var log is {log_2}")
+log_2 = "5"
+trust $ log "two \${nameof(log_2)}" $
+let cnt = 0
+trust $ max() \{ local best=\$1; shift; for {nameof(v)} in "\$@"; do if [ "\${nameof(v)}" -gt "\$best" ]; then best=\${nameof(v)}; fi; done; echo "\$best"; } $
+let nums = [4, 19, 7]
+trust $ echo "max=\$(max "\$\{{nameof(nums)}[@]}")" $
+trust $ echo "max2=\$(max 2 3)" $
+exit(status())
+
+// === functions5__p13_name_test_fn ===
+trust $ test() \{ echo "my test called with \$# args: \$1"; return 0; } $
+trust $ test alpha $
+if 1 == 1 {
+    echo("builtin still works")
+}
+trust $ test beta $
+echo("rc={status()}")
+
+// === functions5__p14_words_in_for ===
+let w = ""
+trust $ split_words() \{ local s=\$1; for {nameof(w)} in \$s; do echo "\${nameof(w)}"; done; } $
+trust $ for {nameof(w)} in \$(split_words "the quick  brown"); do echo "word:\${nameof(w)}"; done $
+let count = 0
+trust $ while read -r t; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "tok\${nameof(count)}=\$t"; done <<< "\$(split_words 'x y z')" $
+exit(status())
+
+// === functions5__p15_text_while_cond ===
+let tokens = ["one", "two", "END", "three"]
+let pos = 0
+let tok = ""
+trust $ next_token() \{ {nameof(tok)}=\$\{{nameof(tokens)}[\${nameof(pos)}]}; {nameof(pos)}=\$(({nameof(pos)} + 1)); } $
+while true {
+    trust $ \{ next_token; [ "\${nameof(tok)}" != END ]; } $
+    if status() != 0 { break }
+    echo("seen {tok} at pos {pos}")
+    if pos > 10 {
+        trust $ break $
+    }
+}
+echo("stopped at {pos}")
+
+// === functions5__p16_status_case_helper ===
+import { ends_with } from "std/text"
+
+fun classify(arg1: Text): Null? {
+    if {
+        ends_with(arg1, ".txt") or ends_with(arg1, ".md") {
+            return null
+        }
+        ends_with(arg1, ".sh") {
+            fail 1
+        }
+        else {
+            fail 2
+        }
+    }
+}
+for f in ["notes.txt", "run.sh", "image.png", "readme.md"] {
+    trust classify(f)
+    let rc = status()
+    if {
+        "{rc}" == "0" {
+            echo("{f}: text")
+        }
+        "{rc}" == "1" {
+            echo("{f}: script")
+        }
+        else {
+            echo("{f}: other ({rc})")
+        }
+    }
+}
+
+// === functions5__p17_helper_library ===
+trust $ trim() \{ local s=\$1; s=\$\{s#"\$\{s%%[![:space:]]*}"}; s=\$\{s%"\$\{s##*[![:space:]]}"}; printf '%s' "\$s"; } $
+trust $ upper() \{ printf '%s' "\$1" | tr '[:lower:]' '[:upper:]'; } $
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 item; for item in "\$@"; do if (( first )); then out=\$item; first=0; else out+="\$sep\$item"; fi; done; printf '%s' "\$out"; } $
+let name = trust $ trim "   alice smith  " $
+trust $ echo "[\$(upper "\${nameof(name)}")]" $
+trust $ echo "[\$(join ', ' "\${nameof(name)}" bob "\$(trim ' carol ')")]" $
+trust $ echo "[\$(join '-')]" $
+exit(status())
+
+// === functions5__p18_fn_output_array ===
+trust $ list_items() \{ echo "red"; echo "green"; echo "blue"; } $
+let items = [Text]
+trust $ {nameof(items)}=(\$(list_items)) $
+echo("count={len(items)}")
+trust $ echo "second=\$\{{nameof(items)}[1]}" $
+let lines_var = [Text]
+trust $ while IFS= read -r l; do {nameof(lines_var)}+=("\$l:\$\{#l}"); done < <(list_items) $
+trust $ printf '%s\\n' "\$\{{nameof(lines_var)}[@]}" $
+exit(status())
+
+// === functions5__p19_fn_default_pad ===
+trust $ pad() \{ local width=\$\{2:-4} val=\$1; printf '%0*d\\n' "\$width" "\$val"; } $
+trust $ pad 7 $
+trust $ pad \$((6 * 7)) $
+trust $ pad \$((2 ** 3)) 6 $
+let w = 3
+trust $ pad "\$(({nameof(w)} * 2))" "\$(({nameof(w)} + 1))" $
+exit(status())
+
+// === functions5__p20_counter_subshell ===
+let n = 0
+trust $ bump() \{ {nameof(n)}=\$(({nameof(n)} + 1)); echo "\${nameof(n)}"; } $
+let a = 0
+trust $ {nameof(a)}=\$(bump) $
+echo("a={a} n={n}")
+trust $ bump >/dev/null $
+echo("n={n}")
+for i in [1, 2] {
+    trust $ bump > /dev/null $
+}
+echo("after loop n={n}")
+trust $ \{ bump; bump; } | cat $
+echo("after pipe n={n}")
+
+// === functions5__p21_predicate_chain ===
+trust $ is_num() \{ [[ \$1 =~ ^-?[0-9]+\$ ]]; } $
+trust $ is_pos() \{ (( \$1 > 0 )); } $
+for x in ["4", "-2", "zz"] {
+    trust $ is_num "\${nameof(x)}" && is_pos "\${nameof(x)}" && echo "\${nameof(x)} positive" || echo "\${nameof(x)} not positive" $
+}
+trust $ check_all() \{ local v; for v in "\$@"; do is_num "\$v" || \{ echo "bad: \$v"; return 1; }; done; echo "all good"; } $
+trust $ check_all 1 2 3 $
+echo("rc={status()}")
+trust $ check_all 1 x 3 $
+echo("rc={status()}")
+
+// === functions5__p22_first_match_return ===
+trust $ find_first() \{ local needle=\$1; shift; local i=0 x; for x in "\$@"; do i=\$((i + 1)); if [[ \$x == "\$needle"* ]]; then echo "\$i:\$x"; return 0; fi; done; return 1; } $
+trust $ hit=\$(find_first ap apple banana apricot) && echo "hit \$hit" $
+let miss = ""
+trust $ {nameof(miss)}=\$(find_first zz apple) || echo "miss rc=\$?" $
+echo("miss=[{miss}]")
+
+// === functions5__p23_recursive_array_arg ===
+trust $ depth_sum() \{ local total=0 item; for item in "\$@"; do if [[ \$item == *,* ]]; then IFS=, read -ra parts <<< "\$item"; total=\$((total + \$(depth_sum "\$\{parts[@]}"))); else total=\$((total + item)); fi; done; echo "\$total"; } $
+trust $ echo "flat: \$(depth_sum 1 2 3)" $
+trust $ echo "nested: \$(depth_sum 1 4,5 2)" $
+exit(status())
+
+// === functions5__p24_message_fmt_args ===
+trust $ log() \{ local lvl=\$1; shift; printf '%s %s\\n' "\$lvl" "\$*"; } $
+let x = "a b"
+trust $ log INFO "x=\${nameof(x)}" 'q"uote' "tab	here" $
+trust $ log WARN "pct 100% \\\$HOME" $
+trust $ log ERROR $
+exit(status())
+
+// === functions5__p25_log_with_stdout_stderr ===
+trust $ info() \{ echo "info: \$*"; } $
+trust $ warn() \{ echo "warn: \$*" >&2; } $
+trust $ run_step() \{ local name=\$1; info "start \$name"; if [ "\$name" = bad ]; then warn "step \$name failed"; return 1; fi; info "done \$name"; } $
+trust $ run_step good $
+trust $ run_step bad 2>/dev/null $
+echo("rc={status()}")
+trust $ run_step bad 2>&1 | sed 's/^/> /' $
+exit(status())
+
+// === functions5__p26_heredoc_fn_body_pipe ===
+trust $ emit_csv() \{ local rows=\$1; cat <<<"id,name,score
+\$(for i in \$(seq 1 "\$rows"); do echo "\$i,item\$i,\$((i * 10))"; done)"; } $
+trust $ emit_csv 3 | awk -F, 'NR>1 \{ s += \$3 } END \{ print "total", s }' $
+trust $ emit_csv 2 | head -n 2 $
+exit(status())
+
+// === functions5__p27_fn_exit_in_capture ===
+trust $ parse() \{ case \$1 in [0-9]*) echo "\$(( \$1 * 2 ))" ;; *) echo "bad input: \$1" >&2; exit 5 ;; esac; } $
+let v = trust $ parse 21 $
+echo("v={v}")
+let w = trust $ parse x $
+echo("w={w}")
+echo("not reached")
+
+// === functions5__p28_fn_name_shadow_cmd ===
+trust $ printf() \{ echo "custom printf: \$*"; } $
+trust $ printf "hello %s" world $
+echo("still echo")
+fun cd_fn(arg1: Text) {
+    echo("cd is {arg1}")
+}
+cd_fn("/tmp")
+trust $ unset -f printf $
+trust $ printf "%s\\n" "back to builtin" $
+exit(status())
+
+// === functions5__p29_fn_counter_arith_global ===
+trust $ declare -i hits=0 $
+trust $ mark() \{ hits+=\$1; } $
+trust $ for n in 2 5 1; do mark "\$n"; echo "hits=\$hits"; done $
+trust $ mark \$((hits * 2)) $
+trust $ echo "final=\$hits" $
+exit(status())
+
+// === functions5__p30_fn_returns_empty_string ===
+trust $ maybe() \{ if [ "\$1" = yes ]; then echo "value"; fi; } $
+let r = trust $ maybe no $
+if r == "" {
+    echo("empty result")
+}
+trust $ [ -n "\$(maybe yes)" ] $
+if status() == 0 {
+    echo("nonempty result")
+}
+trust $ for t in \$(maybe no) \$(maybe yes); do echo "tok=\$t"; done $
+exit(status())
+
+// === functions5__p31_fn_status_in_arith ===
+trust $ check() \{ [ "\$1" -gt 3 ]; } $
+let score = 0
+for i in [1, 5, 7] {
+    trust $ check \${nameof(i)} && {nameof(score)}=\$(({nameof(score)} + {nameof(i)})) $
+    echo("i={i} score={score}")
+}
+trust $ echo \$(( \$(check 2; echo \$?) + 10 )) $
+exit(status())
+
+// === functions5__p32_fn_dollar_at_join ===
+trust $ show() \{ echo "n=\$# all=[\$*]"; printf '<%s>' "\$@"; echo; } $
+trust $ show "a b" c $
+trust $ show $
+let args = ["x y", "z"]
+trust $ show "\$\{{nameof(args)}[@]}" $
+trust $ show \$\{{nameof(args)}[@]} $
+exit(status())
+
+// === functions5__q01_for_no_in ===
+let v = ""
+trust $ f() \{ for {nameof(v)} in "\$@"; do echo "\${nameof(v)}"; done; } $
+trust $ f a b $
+exit(status())
+
+// === functions5__q02_min_test_for_noin ===
+let x = ""
+trust $ g() \{ for {nameof(x)} in "\$@"; do echo "item \${nameof(x)}"; done; } $
+trust $ g one two $
+exit(status())
+
+// === functions5__q03_shift_no_arg_loop ===
+let n = ""
+trust $ sum() \{ local t=0; for {nameof(n)} in "\$@"; do t=\$((t + {nameof(n)})); done; echo "\$t"; } $
+trust $ sum 1 2 3 $
+trust $ sum $
+exit(status())
+
+// === functions5__r02_for_noin_in_fn_args ===
+let a = ""
+trust $ show() \{ for {nameof(a)} in "\$@"; do echo "[\${nameof(a)}]"; done; } $
+trust $ show x y $
+exit(status())
+
+// === functions5__r03_while_compound_cond ===
+let n = 0
+trust $ step() \{ {nameof(n)}=\$(({nameof(n)} + 1)); } $
+while true {
+    trust $ \{ step; [ "\${nameof(n)}" -lt 3 ]; } $
+    if status() != 0 { break }
+    echo("n={n}")
+}
+echo("end {n}")
+
+// === functions5__r04_cmdsub_rc_in_arith ===
+trust $ check() \{ [ "\$1" -gt 3 ]; } $
+trust $ echo \$(( \$(check 2; echo \$?) + 10 )) $
+let x = trust $ check 9; echo \$? $
+echo("x={x}")
+
+// === functions5__r05_heredoc_cmdsub_fnarg ===
+fun gen(rows: Int) {
+    trust $ cat <<<"\$(for i in \$(seq 1 "\${nameof(rows)}"); do echo "\$i"; done)" $
+}
+gen(3)
+
+// === functions5__r06_heredoc_cmdsub_plain ===
+let n = 2
+trust $ cat <<<"\$(echo "v=\${nameof(n)}")" $
+exit(status())
+
+// === functions5__r07_seq_quoted_arg ===
+let rows = 3
+trust $ for i in \$(seq 1 "\${nameof(rows)}"); do echo "\$i"; done $
+exit(status())
+
+// === functions6__s01_local_multi_decl ===
+fun f() {
+    trust $ local a=1 $
+    trust $ local b="two words" $
+    trust $ local c $
+    trust $ local -i n=5*2 $
+    trust $ c="\$a-\$b-\$n" $
+    trust $ echo "\$c" $
+}
+f()
+f()
+
+// === functions6__s02_printf_v_outvar ===
+fun mkresult(arg1: Text, arg2: Text, arg3: Text) {
+    trust $ printf -v "\$1" '%s-%s' "\$2" "\$3" $
+}
+mkresult("res", "alpha", "beta")
+trust $ echo "res=\$res" $
+mkresult("other", "x", "y")
+trust $ echo "other=\$other" $
+exit(status())
+
+// === functions6__s03_outvar_chain ===
+fun upper(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "\$\{1^^}" $
+}
+fun wrap(arg1: Text, arg2: Text) {
+    trust $ local tmp $
+    upper(arg1, "tmp")
+    trust $ printf -v "\$2" '[%s]' "\$tmp" $
+}
+wrap("hello", "out")
+trust $ echo "\$out" $
+exit(status())
+
+// === functions6__s04_chain_pass_output ===
+fun double(arg1: Int): Int {
+    return arg1 * 2
+}
+fun addone(arg1: Text): Int {
+    return (arg1 as Int) + 1
+}
+fun pipeline(arg1: Int) {
+    let v = ""
+    v = "{double(arg1)}"
+    v = "{addone(v)}"
+    echo("final: {v}")
+}
+pipeline(5)
+pipeline(10)
+
+// === functions6__s05_recursive_reverse ===
+trust $ rev() \{ local s=\$1; if [ \$\{#s} -le 1 ]; then echo "\$s"; return; fi; local rest=\$\{s:1}; echo "\$(rev "\$rest")\$\{s:0:1}"; } $
+trust $ rev "abcdef" $
+trust $ rev "x" $
+trust $ rev "" $
+exit(status())
+
+// === functions6__s06_tree_depth ===
+trust $ declare -A kids $
+trust $ kids[root]="a b" $
+trust $ kids[a]="c" $
+trust $ kids[b]="" $
+trust $ kids[c]="d" $
+trust $ kids[d]="" $
+trust $ depth() \{ local node=\$1 max=0 child d; for child in \$\{kids[\$node]}; do d=\$(depth "\$child"); (( d > max )) && max=\$d; done; return \$(( max + 1 )); } $
+trust $ depth root $
+echo("depth={status()}")
+
+// === functions6__s07_return_arith ===
+fun sq(arg1: Int): Null? {
+    fail arg1 * arg1
+}
+trust sq(3)
+echo("rc={status()}")
+trust sq(12)
+echo("rc={status()}")
+
+// === functions6__s08_function_keyword_brace ===
+fun greet(arg1: Text) {
+    echo("hi {arg1}")
+}
+fun shout(arg1: Text) {
+    echo("HI {arg1}")
+}
+greet("bob")
+shout("bob")
+
+// === functions6__s09_shadow_builtin_echo ===
+fun cd_fn(arg1: Text) {
+    echo("fake cd to {arg1}")
+}
+trust $ printf() \{ echo "fake printf: \$*"; } $
+cd_fn("/tmp")
+trust $ printf "%s\\n" hi $
+trust $ builtin printf "%s\\n" real $
+exit(status())
+
+// === functions6__s10_shadow_test ===
+trust $ test() \{ echo "my test \$*"; return 0; } $
+trust $ test -f /nonexistent $
+echo("rc={status()}")
+trust $ [ 1 -eq 2 ] $
+echo("bracket rc={status()}")
+
+// === functions6__s11_stdout_stderr_mix ===
+trust $ log_err() \{ echo "ERROR: \$*" >&2; } $
+fun check(arg1: Int): Null? {
+    if arg1 < 0 {
+        trust $ log_err "negative: \$1" $
+        echo("bad")
+        fail 1
+    }
+    echo("good {arg1}")
+}
+trust check(4)
+trust check(-2)
+echo("rc={status()}")
+
+// === functions6__s13_call_before_define ===
+fun outer(arg1: Int) {
+    echo("outer start")
+    inner(arg1)
+    echo("outer end")
+}
+fun inner(arg1: Int) {
+    echo("inner got {arg1}")
+}
+outer(7)
+
+// === functions6__s14_main_call_before_helpers ===
+trust $ main() \{ local x; x=\$(compute 6); show "\$x"; } $
+trust $ compute() \{ echo \$(( \$1 * 7 )); } $
+trust $ show() \{ printf 'value=%s\\n' "\$1"; } $
+trust $ main "\$@" $
+exit(status())
+
+// === functions6__s15_fn_name_logging ===
+trust $ log() \{ local level=\$1; shift; printf '[%s] %s\\n' "\$level" "\$*"; } $
+fun step_one(arg1: Int) {
+    trust $ log INFO "starting" $
+    trust $ log WARN "careful \$1" $
+}
+step_one(42)
+trust $ log DEBUG "done" $
+exit(status())
+
+// === functions6__s16_arith_return_expr ===
+fun score(arg1: Int, arg2: Int): Null? {
+    let a = arg1
+    let b = arg2
+    fail (a + b) % 256
+}
+trust score(100, 200)
+echo("rc={status()}")
+trust score(1, 2)
+echo("rc={status()}")
+
+// === functions6__s17_local_mixed_array ===
+fun collect() {
+    let items = [Text]
+    let label = ""
+    let count = ""
+    trust $ local -a {nameof(items)}=(one two) && local {nameof(label)}="set" {nameof(count)}=\$\{#{nameof(items)}[@]} $
+    items += ["three"]
+    trust $ echo "\${nameof(label)}:\$\{#{nameof(items)}[@]}:\$\{{nameof(items)}[*]}" $
+    echo("count={count}")
+}
+collect()
+
+// === functions6__s18_outvar_array ===
+fun split_into(arg1: Text, arg2: Text) {
+    trust $ local IFS=, $
+    trust $ read -ra "\$1" <<< "\$2" $
+}
+split_into("parts", "a,b,c")
+trust $ echo "\$\{#parts[@]} \$\{parts[1]}" $
+exit(status())
+
+// === functions6__s19_outvar_default_name ===
+trust $ get_val() \{ local __out=\$\{1:-RESULT}; printf -v "\$__out" '%s' "computed"; } $
+trust $ get_val $
+trust $ echo "RESULT=\$RESULT" $
+trust $ get_val MYVAR $
+trust $ echo "MYVAR=\$MYVAR" $
+exit(status())
+
+// === functions6__s20_recursive_collect_stdout ===
+trust $ perms() \{ local prefix=\$1 rest=\$2; if [ -z "\$rest" ]; then echo "\$prefix"; return; fi; local i; for (( i = 0; i < \$\{#rest}; i++ )); do perms "\$prefix\$\{rest:i:1}" "\$\{rest:0:i}\$\{rest:i+1}"; done; } $
+trust $ perms "" "abc" | paste -sd' ' $
+exit(status())
+
+// === functions6__s21_fn_echo_then_stderr_status ===
+trust $ fetch() \{ if [[ "\$1" == bad ]]; then echo "fail: \$1" >&2; return 3; fi; echo "data:\$1"; } $
+let out = trust $ fetch good $
+echo("got {out} rc={status()}")
+out = trust $ fetch bad 2>/dev/null $
+echo("got '{out}' rc={status()}")
+trust $ fetch bad $
+echo("last rc={status()}")
+
+// === functions6__s22_nested_fn_def_in_main ===
+trust $ main() \{ helper() \{ echo "helper \$1"; }; helper one; helper two; } $
+trust $ main $
+exit(status())
+
+// === functions6__s23_return_from_nested_loops ===
+fun find_pair(arg1: Int): Null? {
+    let target = arg1
+    let i = ""
+    let j = ""
+    for i_2 in 1..=5 {
+        j = "{i_2}"
+        while (j as Int) <= 5 {
+            if i_2 * (j as Int) == target {
+                echo("{i_2} {j}")
+                return null
+            }
+            j = "{(j as Int) + 1}"
+        }
+    }
+    fail 1
+}
+trust find_pair(12)
+trust find_pair(49)
+if status() != 0 {
+    echo("none")
+}
+
+// === functions6__s24_outvar_in_loop_accumulate ===
+trust $ add_item() \{ printf -v "\$1" '%s%s;' "\$\{!1}" "\$2"; } $
+trust $ acc="" $
+trust $ for w in x y z; do add_item acc "\$w"; done $
+trust $ echo "\$acc" $
+exit(status())
+
+// === functions6_min__m03a_upper_direct ===
+fun upper(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "\$\{1^^}" $
+}
+upper("hello", "out")
+trust $ echo "\$out" $
+exit(status())
+
+// === functions6_min__m03b_outvar_pass_local_name ===
+fun set_it(arg1: Text) {
+    trust $ printf -v "\$1" '%s' "val" $
+}
+fun relay(arg1: Text) {
+    trust $ local tmp $
+    set_it(arg1)
+    trust $ echo "tmp=[\$tmp]" $
+}
+relay("tmp")
+trust $ echo "[\$tmp]" $
+exit(status())
+
+// === functions6_min__m03c_outvar_fwd ===
+fun set_it(arg1: Text) {
+    trust $ printf -v "\$1" '%s' "val" $
+}
+fun relay(arg1: Text) {
+    set_it(arg1)
+}
+relay("out")
+trust $ echo "[\$out]" $
+exit(status())
+
+// === functions6_min__m03d_outvar_fwd_local ===
+fun set_it(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "val" $
+}
+fun relay(arg1: Text, arg2: Text) {
+    trust $ local tmp $
+    set_it("x", "tmp")
+    trust $ printf -v "\$2" '<%s>' "\$tmp" $
+}
+relay("", "out")
+trust $ echo "[\$out]" $
+exit(status())
+
+// === functions6_min__m03e_printf_local_same_fn ===
+fun f() {
+    let t = ""
+    trust $ printf -v {nameof(t)} '%s' "val" $
+    echo("[{t}]")
+}
+f()
+
+// === functions6_min__m03f_printf_local_then_callee ===
+fun set_it(arg1: Text) {
+    trust $ printf -v "\$1" '%s' "val" $
+}
+fun f() {
+    trust $ local t $
+    set_it("t")
+    trust $ echo "[\$t]" $
+}
+f()
+
+// === functions6_min__m03g_printf_global_callee_local_reader ===
+fun set_it(arg1: Text) {
+    trust $ printf -v "\$1" '%s' "val" $
+}
+fun f() {
+    trust $ local t=old $
+    set_it("t")
+    trust $ echo "[\$t]" $
+}
+f()
+
+// === functions6_min__m17a_local_arr_and ===
+fun f() {
+    let items = [Text]
+    trust $ local -a {nameof(items)}=(one two) && echo "\$\{#{nameof(items)}[@]}" $
+    items += ["three"]
+    echo(len(items))
+}
+f()
+
+// === functions6_min__m17b_local_arr_plain ===
+fun f() {
+    let items = ["one", "two"]
+    items += ["three"]
+    echo(len(items))
+}
+f()
+
+// === functions6_min__m17c_global_arr_and ===
+let items = [Text]
+trust $ {nameof(items)}=(one two) && echo "\$\{#{nameof(items)}[@]}" $
+items += ["three"]
+echo(len(items))
+
+// === functions6_min__m17d_local_and_nonarr ===
+fun f() {
+    let x = 0
+    trust $ local {nameof(x)}=1 && echo "x=\${nameof(x)}" $
+    echo(x)
+}
+f()
+
+// === functions6_min__m17f_local_arr_semicolon ===
+fun f() {
+    let items = ["one", "two"]
+    echo(len(items))
+}
+f()
+
+// === functions7__t01_progress_and_global ===
+let RESULT = ""
+trust $ process() \{ local item; for item in "\$@"; do echo "processing \$item..."; {nameof(RESULT)}+="[\$item]"; done; echo "done"; } $
+trust $ process a b c $
+echo("result={RESULT}")
+
+// === functions7__t02_array_by_name_push ===
+fun push(arg1: Text, arg2: Text) {
+    trust $ local -n _arr=\$1 $
+    trust $ _arr+=("\$2") $
+}
+trust $ fruits=(apple) $
+push("fruits", "banana")
+push("fruits", "cherry pie")
+trust $ echo "\$\{#fruits[@]}" $
+trust $ printf '<%s>\\n' "\$\{fruits[@]}" $
+exit(status())
+
+// === functions7__t03_here_string_arg_read ===
+fun split_pair(arg1: Text) {
+    let first = ""
+    let second = ""
+    trust $ read -r {nameof(first)} {nameof(second)} <<< "\$1" $
+    echo("first={first} second={second}")
+}
+split_pair("key   value with spaces")
+split_pair("single")
+split_pair("  lead trail  ")
+
+// === functions7__t04_arith_helper ===
+trust $ square() \{ echo \$(( \$1 * \$1 )); } $
+let offset = 0
+trust $ {nameof(offset)}=\$(( \$(square 3) + 1 )) $
+echo("offset={offset}")
+let total = 0
+for i in [1, 2, 3] {
+    trust $ {nameof(total)}=\$(( {nameof(total)} + \$(square "\${nameof(i)}") )) $
+}
+echo("total={total}")
+
+// === functions7__t05_helper_in_dbl_bracket ===
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s' "\$s"; } $
+for v in ["  abc  ", "x", "  "] {
+    trust $ [[ \$(trim "\${nameof(v)}") == abc ]] $
+    if status() == 0 {
+        echo("match: [{v}]")
+    } else {
+        trust $ [[ -n \$(trim "\${nameof(v)}") ]] $
+        if status() == 0 {
+            echo("other: [{v}]")
+        } else {
+            echo("blank")
+        }
+    }
+}
+
+// === functions7__t06_case_on_helper ===
+trust $ kind_of() \{ case "\$1" in *.sh) echo script ;; *.txt|*.md) echo text ;; *) echo unknown ;; esac; } $
+for f in ["run.sh", "notes.md", "photo.png"] {
+    trust $ case \$(kind_of "\${nameof(f)}") in script) echo "\${nameof(f)}: run it" ;; text) echo "\${nameof(f)}: read it" ;; *) echo "\${nameof(f)}: skip" ;; esac $
+}
+
+// === functions7__t07_for_list_from_helper ===
+trust $ words() \{ local IFS=,; echo \$1; } $
+trust $ for w in \$(words "x,y,z") tail; do echo "w=\$w"; done $
+exit(status())
+
+// === functions7__t08_multi_return_read ===
+trust $ minmax() \{ local min=\$1 max=\$1 v; for v in "\$@"; do (( v < min )) && min=\$v; (( v > max )) && max=\$v; done; echo "\$min \$max"; } $
+let lo = ""
+let hi = ""
+trust $ read -r {nameof(lo)} {nameof(hi)} <<< "\$(minmax 7 3 9 4)" $
+echo("lo={lo} hi={hi}")
+trust $ read -r {nameof(lo)} {nameof(hi)} <<< "\$(minmax 1)" $
+echo("lo={lo} hi={hi}")
+
+// === functions7__t09_library_order ===
+let NAMES = [Text]
+trust $ main() \{ greet_all "\$@"; log "finished with \$\{#{nameof(NAMES)}[@]} names"; } $
+trust $ greet_all() \{ {nameof(NAMES)}=("\$@"); local n; for n in "\$\{{nameof(NAMES)}[@]}"; do greet "\$n"; done; } $
+trust $ greet() \{ log "hello \$(upper "\$1")"; } $
+trust $ upper() \{ echo "\$\{1^^}"; } $
+trust $ log() \{ echo "[log] \$*"; } $
+trust $ main ann bob $
+exit(status())
+
+// === functions7__t10_eval_push_by_name ===
+fun add_to(arg1: Text, arg2: Text) {
+    trust $ eval "\$1+=(\\"\\\$2\\")" $
+}
+trust $ items=() $
+add_to("items", "one")
+add_to("items", "two words")
+trust $ for i in "\$\{!items[@]}"; do echo "\$i:\$\{items[i]}"; done $
+exit(status())
+
+// === functions7__t11_split_into_array_by_name ===
+fun split_csv(arg1: Text, arg2: Text) {
+    trust $ local -n _out=\$2 $
+    trust $ IFS=, read -r -a _out <<< "\$1" $
+}
+split_csv("alpha,beta,,gamma", "parts")
+trust $ echo "n=\$\{#parts[@]}" $
+trust $ for p in "\$\{parts[@]}"; do echo "[\$p]"; done $
+exit(status())
+
+// === functions7__t12_predicate_in_arith_cond ===
+trust $ is_even() \{ (( \$1 % 2 == 0 )); } $
+let count = 0
+for n in [1, 2, 3, 4, 5, 6] {
+    trust $ is_even "\${nameof(n)}" $
+    if status() == 0 {
+        count = count + 1
+    }
+}
+echo("evens={count}")
+while true {
+    trust $ is_even "\${nameof(count)}" $
+    if status() == 0 { break }
+    count = count + 1
+}
+echo("final={count}")
+
+// === functions7__t13_set_positional_in_fn ===
+trust $ reset_args() \{ set -- x y z; echo "inside: \$# \$*"; } $
+trust $ set -- a b $
+trust $ reset_args $
+trust $ echo "outside: \$# \$*" $
+exit(status())
+
+// === functions7__t14_option_parser_shift ===
+let verbose = 0
+let out = ""
+let rest = [Text]
+trust $ parse() \{ {nameof(verbose)}=0; {nameof(out)}=""; {nameof(rest)}=(); while [[ \$# -gt 0 ]]; do case \$1 in -v|--verbose) {nameof(verbose)}=1; shift ;; -o) {nameof(out)}=\$2; shift 2 ;; --) shift; {nameof(rest)}+=("\$@"); break ;; -*) echo "unknown: \$1"; return 2 ;; *) {nameof(rest)}+=("\$1"); shift ;; esac; done; } $
+trust $ parse -v -o file.txt one -- -two three $
+trust $ echo "verbose=\${nameof(verbose)} out=\${nameof(out)} rest=\$\{{nameof(rest)}[*]}" $
+trust $ parse -x $
+echo("status={status()}")
+
+// === functions7__t15_progress_stdout_capture ===
+let COUNT = 0
+trust $ count_lines() \{ local line; while IFS= read -r line; do {nameof(COUNT)}=\$(({nameof(COUNT)} + 1)); echo "seen \${nameof(COUNT)}"; done; echo "total \${nameof(COUNT)}"; } $
+trust $ printf 'a\\nb\\n' | count_lines $
+let out = trust $ printf 'x\\ny\\nz\\n' | count_lines $
+echo("captured: {out}")
+echo("global={COUNT}")
+
+// === functions7__t16_stdin_consumer_fn_heredoc ===
+trust $ read_config() \{ local key val; while read -r key val; do [[ -z \$key || \$key == \\#* ]] && continue; printf '%s=%s\\n' "\$\{key,,}" "\$val"; done; } $
+trust $ read_config <<<'# comment
+NAME Alice
+  AGE 30' $
+exit(status())
+
+// === functions7__t17_fn_word_list_in_case ===
+trust $ classify() \{ local w; for w in "\$@"; do case \$w in [0-9]*) echo "num:\$w" ;; -*) echo "flag:\$w" ;; *) echo "word:\$w" ;; esac; done; } $
+trust $ classify 42 -v hello 7x $
+exit(status())
+
+// === functions7__t18_nested_capture_arith_args ===
+trust $ inc() \{ echo \$(( \$1 + 1 )); } $
+trust $ double() \{ echo \$(( \$1 * 2 )); } $
+let v = 0
+trust $ {nameof(v)}=\$(double "\$(inc 4)") $
+echo("v={v}")
+trust $ echo "w=\$(( \$(double 3) + \$(inc \$(double 2)) ))" $
+exit(status())
+
+// === functions7__t19_return_status_helper_in_loop_cond ===
+let LIST = ""
+trust $ has_entry() \{ [[ " \${nameof(LIST)} " == *" \$1 "* ]]; } $
+LIST = "red green blue"
+for c in ["green", "pink", "blue"] {
+    trust $ has_entry "\${nameof(c)}" $
+    if status() == 0 {
+        echo("{c} yes")
+    } else {
+        echo("{c} no")
+    }
+}
+while true {
+    trust $ has_entry "pink" $
+    if status() == 0 { break }
+    LIST = LIST + " pink"
+    echo("added")
+}
+echo(LIST)
+
+// === functions7__t20_fn_output_mapfile ===
+trust $ list() \{ local i; for i in 3 1 2; do echo "item-\$i"; done; } $
+let items = [Text]
+trust $ mapfile -t {nameof(items)} < <(list) $
+echo("count={len(items)}")
+let sorted = trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" | sort $
+echo(sorted)
+
+// === functions7__t21_read_default_ifs_here ===
+fun first_and_rest(arg1: Text) {
+    let first = ""
+    let rest = ""
+    trust $ read -r {nameof(first)} {nameof(rest)} <<< "\$1" $
+    trust $ printf 'first=[%s] rest=[%s]\\n' "\${nameof(first)}" "\${nameof(rest)}" $
+}
+first_and_rest("  one   two  three ")
+first_and_rest("")
+first_and_rest("solo")
+
+// === functions7__t22_fn_name_in_dollar_at ===
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out+="\$sep\$x"; fi; done; printf '%s' "\$out"; } $
+trust $ echo "\$(join ', ' a 'b c' d)" $
+trust $ echo "\$(join - \$(join : 1 2 3) end)" $
+exit(status())
+
+// === functions7__t23_outvar_status_pipeline ===
+fun parse_num(arg1: Text, arg2: Text): Null? {
+    trust $ local -n _res=\$2 $
+    trust $ [[ \$1 =~ ^[0-9]+\$ ]] $
+    if status() == 0 {
+        trust $ _res=\$(( \$1 * 10 )) $
+        return null
+    }
+    trust $ _res=-1 $
+    fail 1
+}
+trust parse_num("12", "a")
+if status() == 0 {
+    trust $ echo "a=\$a" $
+}
+trust parse_num("x", "b")
+if status() != 0 {
+    trust $ echo "b=\$b" $
+}
+
+// === functions7__t24_fn_in_case_pattern_dispatch ===
+trust $ suffix() \{ echo "\$\{1##*.}"; } $
+fun handle(arg1: Text) {
+    trust $ case "\$(suffix "\$1")" in tar|gz) echo "archive \$1" ;; jpg|png) echo "image \$1" ;; *) echo "plain \$1" ;; esac $
+}
+for f in ["a.tar.gz", "pic.png", "notes"] {
+    handle(f)
+}
+
+// === functions7__t25_helper_pipeline_read_loop ===
+trust $ emit() \{ printf '%s\\n' "\$@"; } $
+trust $ upcase() \{ tr '[:lower:]' '[:upper:]'; } $
+let count = 0
+trust $ emit alpha beta | upcase | while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}:\$w"; done $
+echo("count={count}")
+
+// === functions7_min__case_subst_space_min ===
+trust $ case \$(echo a) in *) echo y ;; esac $
+exit(status())
+
+// === functions7_min__m1 ===
+trust $ f() \{ echo x; } $
+trust $ case \$(f) in x) echo yes ;; esac $
+exit(status())
+
+// === functions7_min__m2 ===
+trust $ case \$(echo a) in a) echo yes ;; esac $
+exit(status())
+
+// === functions7_min__m3 ===
+trust $ k() \{ case "\$1" in *.sh) echo script ;; *) echo unknown ;; esac; } $
+trust $ echo "\$(k a)" $
+exit(status())
+
+// === functions7_min__m4 ===
+trust $ f() \{ echo x; } $
+trust $ case \$(f "\$1") in x) echo yes ;; esac $
+exit(status())
+
+// === functions7_min__m5 ===
+trust $ f() \{ echo x; } $
+trust $ case \$(f) in x) echo yes ;; *) echo no ;; esac $
+exit(status())
+
+// === functions7_min__n1 ===
+trust $ case \$(echo a b) in *) echo y ;; esac $
+exit(status())
+
+// === functions7_min__n3 ===
+trust $ case \$(echo a)x in *) echo y ;; esac $
+exit(status())
+
+// === functions7_min__n4 ===
+trust $ case "\$(echo a b)" in *) echo y ;; esac $
+exit(status())
+
+// === functions7_min__n5 ===
+let x = trust $ echo a $
+echo("y")
+
+// === functions7_min__n6 ===
+trust $ case \$(echo a) in a) echo y ;; esac $
+exit(status())
+
+// === functions8__u03_bool_predicates_if_not ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+trust $ is_even() \{ (( \$1 % 2 == 0 )); } $
+fun is_word(arg1: Text): Null? {
+    if {
+        bash_glob_match(arg1, "*[!a-zA-Z]*") or arg1 == "" {
+            fail 1
+        }
+        else {
+            return null
+        }
+    }
+}
+trust $ has_prefix() \{ [[ \$1 == "\$2"* ]]; } $
+for v in [4, 7, 10] {
+    trust $ is_even "\${nameof(v)}" $
+    if status() != 0 {
+        echo("{v} is odd")
+    } else {
+        echo("{v} is even")
+    }
+}
+for w in ["abc", "a1", ""] {
+    trust is_word(w)
+    if status() == 0 {
+        echo("word:{w}")
+    } else {
+        echo("nonword:[{w}]")
+    }
+}
+trust $ ! has_prefix hello he && has_prefix hello hel $
+if status() == 0 {
+    echo("prefix ok")
+}
+
+// === functions8__u04_pure_fn_pipeline ===
+trust $ trim() \{ local s="\$*"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s\\n' "\$s"; } $
+trust $ upper() \{ tr 'a-z' 'A-Z'; } $
+trust $ strip_dups() \{ awk '!seen[\$0]++'; } $
+trust $ printf '  apple \\n  apple\\n banana  \\n' | while IFS= read -r l; do trim "\$l"; done | strip_dups | upper $
+echo("---")
+trust $ trim "   spaced out   " | upper $
+exit(status())
+
+// === functions8__u05_capture_many_times ===
+let counter = 0
+trust $ next_id() \{ {nameof(counter)}=\$(({nameof(counter)} + 1)); echo "id\${nameof(counter)}"; } $
+trust $ wrap() \{ echo "[\$1]"; } $
+let line = ""
+trust $ {nameof(line)}="\$(next_id)-\$(next_id)-\$(wrap "\$(next_id)")" $
+echo(line)
+echo("counter={counter}")
+let joined = ""
+trust $ {nameof(joined)}="\$(wrap "\$(wrap x)")\$(next_id)" $
+echo(joined)
+echo("counter={counter}")
+
+// === functions8__u06_global_config_top ===
+let PREFIX = "app"
+let SEP = ":"
+let LEVEL = 2
+let TAGS = ["alpha", "beta"]
+fun make_key(name: Text): Text {
+    return "{PREFIX}{SEP}{name}{SEP}{LEVEL}"
+}
+trust $ tag_list() \{ local IFS=,; echo "\$\{{nameof(TAGS)}[*]}"; } $
+fun show(arg1: Text) {
+    let k = ""
+    k = make_key(arg1)
+    trust $ echo "key=\${nameof(k)} tags=\$(tag_list)" $
+}
+show("users")
+LEVEL = 5
+show("orders")
+
+// === functions8__u07_strict_mode_predicates ===
+trust $ set -uo pipefail $
+trust $ is_ready() \{ [[ -f "\$1" ]]; } $
+trust $ check_all() \{ local f; for f in "\$@"; do if is_ready "\$f"; then echo "ready"; else echo "not ready"; fi; done; } $
+$ tmpf="\$(mktemp)" $ failed(code) { exit(code) }
+$ trap 'rm -f "\$tmpf"' EXIT $ failed(code) { exit(code) }
+$ set -e; check_all "\$tmpf" /nonexistent/zzz; set +e $ failed(code) { exit(code) }
+echo("done")
+
+// === functions8__u08_strict_capture_rc ===
+trust $ set -uo pipefail $
+trust $ probe() \{ echo "probe:\$1"; return "\$2"; } $
+let value = ""
+$ {nameof(value)}="\$(probe a 0)" $ failed(code) { exit(code) }
+echo("value={value}")
+let rc = 0
+let out = ""
+trust $ {nameof(out)}="\$(probe b 3)" || {nameof(rc)}=\$? $
+echo("out={out} rc={rc}")
+trust $ probe c 1 >/dev/null $
+if status() == 0 {
+    echo("unexpected")
+} else {
+    echo("c failed as expected")
+}
+$ set -e; probe d 0; set +e $ failed(code) { exit(code) }
+echo("after d")
+
+// === functions8__u09_err_exit_main ===
+trust $ err() \{ printf 'error: %s\\n' "\$*" >&2; } $
+trust $ die() \{ err "\$@"; exit 3; } $
+trust $ parse() \{ local arg; for arg in "\$@"; do case \$arg in --fail) return 4 ;; --die) die "fatal flag seen" ;; *) echo "arg=\$arg" ;; esac; done; } $
+trust $ main() \{ parse a b; parse --fail; echo "unreachable?"; } $
+trust $ main "\$@" $
+echo("exit should not print")
+
+// === functions8__u10_required_param_expansion ===
+trust $ need_file() \{ local path=\$\{1:?"need a path argument"}; echo "path=\$path"; } $
+trust $ need_file /etc/hostname-ish $
+trust $ need_file "" $
+echo("after")
+
+// === functions8__u11_defaults_shift_fn ===
+trust $ connect() \{ local host=\$\{1:-localhost}; local port=\$\{2:-8080}; shift 2 2>/dev/null || shift \$#; echo "host=\$host port=\$port extra=\$#:\$*"; } $
+trust $ connect $
+trust $ connect example.org $
+trust $ connect example.org 443 x y z $
+trust $ connect a b $
+exit(status())
+
+// === functions8__u12_arith_return_predicate ===
+trust $ bigger() \{ return \$(( \$1 > \$2 ? 0 : 1 )); } $
+trust $ max_of() \{ local best=\$1 x; shift; for x in "\$@"; do if bigger "\$x" "\$best"; then best=\$x; fi; done; echo "\$best"; } $
+let m = trust $ max_of 3 9 4 7 $
+echo("max={m}")
+trust $ bigger 2 5 $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no {status()}")
+}
+
+// === functions8__u13_multi_local_with_subst ===
+trust $ host_name() \{ echo "node-7"; } $
+trust $ uptime_label() \{ echo "up"; } $
+fun report() {
+    let host = ""
+    trust $ local {nameof(host)}="\$(host_name)" $
+    let label = ""
+    trust $ local {nameof(label)}="\$(uptime_label)" $
+    let both = ""
+    trust $ local {nameof(both)}="\$(host_name)/\$(uptime_label)" $
+    echo("{host}|{label}|{both}")
+}
+report()
+report()
+
+// === functions8__u14_global_array_readonly_cfg ===
+trust $ readonly -a EXCLUDES=(".git" "tmp" "build") $
+let MAX_DEPTH = 3
+trust $ is_excluded() \{ local item=\$1 e; for e in "\$\{EXCLUDES[@]}"; do [[ \$item == "\$e" ]] && return 0; done; return 1; } $
+trust $ walk() \{ local depth=\$1 item; shift; for item in "\$@"; do if is_excluded "\$item"; then echo "skip \$item"; else if (( depth < {nameof(MAX_DEPTH)} )); then echo "visit \$item at \$depth"; fi; fi; done; } $
+trust $ walk 1 src .git build docs tmp $
+trust $ walk 3 x y $
+exit(status())
+
+// === functions8__u15_pipefail_fn_middle ===
+trust $ set -o pipefail $
+trust $ emit() \{ echo "one"; echo "two"; } $
+trust $ fail_mid() \{ cat >/dev/null; return 5; } $
+trust $ emit | fail_mid $
+echo("status={status()}")
+trust $ emit | sed 's/o/0/g' | tr a-z A-Z $
+echo("status={status()}")
+
+// === functions8__u16_usage_heredoc_stderr_exit ===
+let verbose = 0
+let count = ""
+trust $ usage() \{ cat >&2 <<<"usage: \$(basename "\$0") [-v] [-n count] NAME"; exit 2; } $
+count = "1"
+verbose = 0
+trust $ parse_opts() \{ local opt; while getopts ":vn:" opt; do case \$opt in v) {nameof(verbose)}=1 ;; n) {nameof(count)}=\$OPTARG ;; *) usage ;; esac; done; shift \$((OPTIND - 1)); echo "verbose=\${nameof(verbose)} count=\${nameof(count)} rest=\$*"; } $
+trust $ parse_opts -v -n 4 bob $
+trust $ parse_opts -n 2 -q $
+echo("not reached")
+
+// === functions8__u17_cond_on_capture_glob ===
+trust $ banner() \{ echo "build-2026-release-candidate"; } $
+trust $ status_word() \{ echo "pending"; } $
+trust $ [[ \$(banner) == *release* ]] $
+if status() == 0 {
+    echo("release build")
+}
+trust $ [ "\$(status_word)" = pending ] && [[ -n \$(banner) ]] $
+if status() == 0 {
+    echo("waiting")
+}
+trust $ case "\$(status_word)" in pen*) echo "glob-case hit" ;; *) echo "miss" ;; esac $
+exit(status())
+
+// === functions8__u18_recursive_lists_local ===
+trust $ flatten() \{ local item; local -a out=(); for item in "\$@"; do if [[ \$item == \\(* ]]; then echo "group"; else out+=("\$item"); fi; done; printf '%s ' "\$\{out[@]}"; echo; } $
+trust $ range_list() \{ local n=\$1; if (( n == 0 )); then return 0; fi; range_list \$((n - 1)); printf '%d\\n' "\$n"; } $
+trust $ flatten a '(b' c $
+trust $ range_list 3 | paste -sd+ - $
+exit(status())
+
+// === functions8__u19_nameref_helper ===
+fun set_result(arg1: Text, arg2: Text) {
+    trust $ local -n target=\$1 $
+    trust $ target="value-from-\$2" $
+}
+set_result("RES", "alpha")
+trust $ echo "RES=\$RES" $
+fun caller() {
+    trust $ local out $
+    set_result("out", "beta")
+    trust $ echo "out=\$out" $
+}
+caller()
+
+// === functions8__u20_read_split_fn_output ===
+trust $ fields() \{ echo "10 20 30"; } $
+trust $ sum_args() \{ local total=0 x; for x in "\$@"; do total=\$((total + x)); done; echo "\$total"; } $
+let parts = [Text]
+trust $ read -ra {nameof(parts)} <<< "\$(fields)" $
+trust $ echo "n=\$\{#{nameof(parts)}[@]} first=\$\{{nameof(parts)}[0]}" $
+trust $ echo "sum=\$(sum_args "\$\{{nameof(parts)}[@]}")" $
+let total = 0
+trust $ {nameof(total)}=\$(sum_args \$\{{nameof(parts)}[*]} 5) $
+echo("total={total}")
+
+// === functions8__u21_lazy_default_fn ===
+trust $ fallback() \{ echo "computed"; } $
+fun note() {
+    trust $ echo "note-called" >&2 $
+}
+let val = ""
+trust $ {nameof(val)}=\$\{OVERRIDE:-\$(fallback)} $
+echo("val={val}")
+let OVERRIDE = "given"
+trust $ {nameof(val)}=\$\{{nameof(OVERRIDE)}:-\$(fallback)} $
+echo("val={val}")
+
+// === functions8__u22_trap_exit_cleanup_fn ===
+let WORK = ""
+trust $ cleanup() \{ local rc=\$?; echo "cleanup rc=\$rc"; [ -n "\${nameof(WORK)}" ] && echo "work=\${nameof(WORK)}"; return 0; } $
+$ trap cleanup EXIT $ failed(code) { exit(code) }
+fun make_work() {
+    WORK = "scratch-dir"
+    echo("making {WORK}")
+}
+fun run() {
+    make_work()
+    trust $ false_cmd() \{ return 1; } $
+    $ set -e; false_cmd; set +e $ failed(code) { exit(code) }
+    echo("never")
+}
+run()
+
+// === functions8__u23_counter_in_set_e ===
+trust $ set -uo pipefail $
+let count = 0
+trust $ bump() \{ {nameof(count)}=\$(({nameof(count)} + 1)); [[ \${nameof(count)} -lt 3 ]]; } $
+while true {
+    trust $ bump $
+    if status() != 0 { break }
+    echo("tick {count}")
+}
+echo("final {count}")
+
+// === functions8__v01_status_named_fn ===
+trust $ status() \{ echo "status: \$1"; return "\$\{2:-0}"; } $
+trust $ status ok $
+trust $ status bad 7 $
+let rc = status()
+echo("rc={rc}")
+
+// === functions8__v02_usage_guard_and_or ===
+trust $ need_args() \{ [ \$# -lt 1 ] && \{ echo "need args" >&2; return 2; }; echo "got \$# args: \$*"; } $
+trust $ need_args || echo "rc=\$?" $
+trust $ need_args x y || echo "rc=\$?" $
+exit(status())
+
+// === functions8__v03_set_e_inside_fn_in_if ===
+trust $ check_inner() \{ set -e; false; echo "inner continued"; return 0; } $
+trust $ check_inner $
+if status() == 0 {
+    echo("if-branch taken")
+}
+trust $ check_inner || echo "fallback" $
+echo("end")
+
+// === functions8__v04_return_inside_for_cmdsub ===
+trust $ first_even() \{ local n; for n in \$(seq 1 9); do if (( n % 2 == 0 )); then echo "\$n"; return 0; fi; done; return 1; } $
+let hit = trust $ first_even $
+echo("hit={hit}")
+trust $ first_even >/dev/null && echo "found" $
+exit(status())
+
+// === functions8__v05_local_then_default_echo ===
+fun lookup(arg1: Text): Text {
+    if {
+        arg1 == "red" {
+            return "#f00"
+        }
+    }
+    return ""
+}
+fun show(arg1: Text) {
+    let color = ""
+    color = lookup(arg1)
+    trust $ echo "\$\{{nameof(color)}:-none}" $
+    let other = ""
+    trust $ local {nameof(other)}="\$\{{nameof(color)}:+set}" $
+    trust $ echo "other=\$\{{nameof(other)}:-unset}" $
+}
+show("red")
+show("blue")
+
+// === functions8__v06_array_nonempty_predicate ===
+let ITEMS = [Text]
+trust $ has_items() \{ [ "\$\{#{nameof(ITEMS)}[@]}" -gt 0 ]; } $
+fun report() {
+    trust $ has_items $
+    if status() == 0 {
+        echo("have {len(ITEMS)}")
+    } else {
+        echo("empty")
+    }
+}
+report()
+ITEMS += ["one", "two"]
+report()
+
+// === functions8__v07_bash_source_guard ===
+trust $ main() \{ local name=\$\{1:-world}; echo "hello \$name"; helper_done; } $
+trust $ helper_done() \{ echo "helper done"; } $
+trust $ [[ "\$\{BASH_SOURCE[0]}" == "\$0" ]] $
+if status() == 0 {
+    trust $ main "\$@" $
+}
+
+// === functions8__v08_source_lib_in_cwd ===
+trust $ cat > lib_strings.sh <<<'shout() \{ printf '\\''%s!\\n'\\'' "\$\{1^^}"; }
+pad() \{ printf '\\''[%-6s]\\n'\\'' "\$1"; }' $
+trust $ . ./lib_strings.sh $
+trust $ shout hey $
+trust $ pad ab $
+trust rm("lib_strings.sh", false, true)
+
+// === functions8__v09_local_array_name_shadows_arg ===
+trust $ second() \{ set -- x y z; local 1st=\$1; echo "2nd=\$2 n=\$#"; echo "first=\$1"; } $
+trust $ second a b $
+exit(status())
+
+// === functions8__v10_local_A_assoc ===
+trust $ count_words() \{ local -A seen=(); local w; for w in "\$@"; do seen[\$w]=\$(( \$\{seen[\$w]:-0} + 1 )); done; for w in "\$\{!seen[@]}"; do echo "\$w=\$\{seen[\$w]}"; done | sort; } $
+trust $ count_words a b a c a $
+exit(status())
+
+// === functions8__v11_arith_leading_zero_cap ===
+fun read_num(): Text {
+    return "009"
+}
+fun next_val(): Int {
+    let n = ""
+    n = read_num()
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = next_val()
+echo("v={v}")
+
+// === functions8__v12_printf_q_args_capture ===
+trust $ quote_all() \{ printf '%q ' "\$@"; } $
+trust $ line=\$(quote_all "a b" 'c\$d' "e'f") $
+trust $ echo "[\$line]" $
+trust $ eval "set -- \$line" $
+trust $ echo "count=\$#" $
+trust $ echo "2nd=\$2" $
+exit(status())
+
+// === functions8__v13_command_v_dispatch ===
+trust $ hello() \{ echo "hello from fn"; } $
+fun run_if_exists(arg1: Text): Null? {
+    trust $ command -v "\$1" >/dev/null 2>&1 $
+    if status() == 0 {
+        trust $ "\$@" $
+    } else {
+        echo("no {arg1}")
+        fail 127
+    }
+}
+trust run_if_exists("hello")
+trust run_if_exists("nosuchthing_xyz")
+echo("rc={status()}")
+
+// === functions8__v14_fn_redirect_stderr_call ===
+trust $ noisy() \{ echo "to out"; echo "to err" >&2; return 0; } $
+trust $ noisy 2>/dev/null $
+echo("---")
+let out = trust $ noisy 2>&1 $
+echo("captured=[{out}]")
+trust $ noisy >/dev/null $
+exit(status())
+
+// === functions8__v15_fn_reads_file_arg_loop ===
+trust $ printf 'alpha 1\\nbeta 2\\n' > data.txt $
+fun sum_file(arg1: Text) {
+    let name = ""
+    let val = ""
+    let total = 0
+    trust $ while read -r {nameof(name)} {nameof(val)}; do echo "row \${nameof(name)}"; {nameof(total)}=\$(({nameof(total)} + {nameof(val)})); done < "\$1" $
+    echo("total={total}")
+}
+sum_file("data.txt")
+trust rm("data.txt", false, true)
+
+// === functions8__v16_set_e_local_cmdsub ===
+fun grab() {
+    let x = trust $ echo ok; false $
+    echo("x={x}")
+}
+grab()
+echo("after grab")
+
+// === functions8__v17_fn_negated_pipeline ===
+trust $ gen() \{ printf '%s\\n' a b c; } $
+trust $ has_b() \{ grep -q b; } $
+trust $ ! gen | has_b $
+if status() == 0 {
+    echo("no b")
+} else {
+    echo("has b")
+}
+trust $ ! gen | has_b && echo "bang-ok" $
+exit(status())
+
+// === functions8__v18_function_keyword_brace_newline ===
+fun greet_user(who: Text) {
+    echo("hi {who}")
+}
+fun farewell(arg1: Text) {
+    echo("bye {arg1}")
+}
+greet_user("kim")
+farewell("kim")
+
+// === functions8__v19_stdin_loop_in_fn_file_arg ===
+fun read_config(arg1: Text) {
+    let key = ""
+    let value = ""
+    trust $ while IFS='=' read -r {nameof(key)} {nameof(value)}; do case \${nameof(key)} in ''|\\#*) continue ;; esac; printf '%s -> %s\\n' "\${nameof(key)}" "\${nameof(value)}"; done < "\$1" $
+}
+trust $ cat > cfg.ini <<<'# comment
+host=example
+port=8080
+' $
+read_config("cfg.ini")
+trust rm("cfg.ini", false, true)
+
+// === functions8__v20_collect_failures_then_exit ===
+trust $ step_a() \{ echo "a"; } $
+trust $ step_b() \{ echo "b" >&2; return 1; } $
+trust $ step_c() \{ echo "c"; return 1; } $
+let failures = [Text]
+for step in ["step_a", "step_b", "step_c"] {
+    trust $ "\${nameof(step)}" || {nameof(failures)}+=("\${nameof(step)}") $
+}
+trust $ echo "failed: \$\{{nameof(failures)}[*]:-none}" $
+trust $ (( \$\{#{nameof(failures)}[@]} == 0 )) $
+echo("exit follows")
+
+// === functions8__v21_forward_double_dash ===
+trust $ run_tool() \{ shift; printf 'arg:[%s]\\n' "\$@"; } $
+trust $ wrapper() \{ run_tool "\$@" -- --literal; } $
+trust $ wrapper -x "a b" c $
+exit(status())
+
+// === functions8__v22_set_e_pipefail_status_fn ===
+trust $ set -uo pipefail $
+trust $ producer() \{ printf 'x\\ny\\n'; return 3; } $
+trust $ consume() \{ wc -l; } $
+let n = $ producer | consume $ failed(code) { exit(code) }
+echo("n={n}")
+echo("unreachable")
+
+// === functions8_min__m01_setpos_min ===
+trust $ f() \{ set -- x y; echo "\$1"; } $
+trust $ f a $
+exit(status())
+
+// === functions8_min__m01b_setpos_local_min ===
+trust $ f() \{ set -- x y; local z=\$1; echo "\$z"; } $
+trust $ f a $
+exit(status())
+
+// === functions8_min__m02_arith_nameof_min ===
+fun g(): Text {
+    return "009"
+}
+fun f() {
+    let n = ""
+    n = g()
+    trust $ echo \$(( 10#\${nameof(n)} + 1 )) $
+}
+f()
+
+// === functions8_min__m02b_arith_plain_min ===
+fun f() {
+    let n = 5
+    echo(n + 1)
+}
+f()
+
+// === functions8_min__m02c_arith_dollar_min ===
+fun f() {
+    let n = 5
+    echo(n + 1)
+}
+f()
+
+// === functions8_min__m03_local_masks_set_e_min ===
+fun f() {
+    let x = trust $ false $
+    echo("x=[{x}]")
+}
+f()
+echo("after")
+
+// === functions8_min__m03b_plain_assign_set_e_min ===
+fun f() {
+    let x = $ false $ failed(code) { exit(code) }
+    echo("x=[{x}]")
+}
+f()
+echo("after")
+
+// === functions8_min__m03c_local_masks_no_fn_min ===
+fun local_top() {
+    let x = ""
+    x = $ false $ failed(code) { exit(code) }
+    echo("x=[{x}]")
+}
+local_top()
+echo("after")
+
+// === functions8_min__m04_capture_arith_echo_min ===
+fun f(): Int {
+    return 1 + 1
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m04b_capture_arith_echo_dq_min ===
+fun f(): Text {
+    return "{1 + 1}"
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m04c_capture_arith_var_min ===
+fun f(): Int {
+    let n = 1
+    return n + 1
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m04d_capture_echo_arith_later_min ===
+trust $ f() \{ local n=1; echo \$(( n + 1 )); echo done; } $
+let v = trust $ f $
+echo("v={v}")
+
+// === functions8_min__m05_setpos_then_dollar_min ===
+trust $ f() \{ set -- x; echo "\$1"; } $
+trust $ f $
+exit(status())
+
+// === functions8_min__m05b_setpos_top_min ===
+trust $ set -- x $
+trust $ echo "\$1" $
+exit(status())
+
+// === functions8_min__m07_capture_nameof_min ===
+fun g(): Text {
+    return "009"
+}
+fun f(): Int {
+    let n = ""
+    n = g()
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m07b_capture_nameof_plain_min ===
+fun f(): Int {
+    let n = 9
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m07c_capture_nameof_local_min ===
+fun f(): Int {
+    let n = 9
+    return n + 1
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m07d_capture_nameof_nonlocal_min ===
+fun g(): Text {
+    return "009"
+}
+fun f(): Int {
+    let n = g()
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m08_base_literal_min ===
+fun f(): Int {
+    return trust $ echo \$(( 10#1 + 1 )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m08b_base_var_min ===
+fun f(): Int {
+    let n = 9
+    return trust $ echo \$(( 10#\${nameof(n)} )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m08c_base_only_min ===
+fun f(): Int {
+    return trust $ echo \$(( 10#9 )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m08d_base_global_min ===
+let n = 9
+fun f(): Int {
+    return trust $ echo \$(( 10#\${nameof(n)} )) $ as Int
+}
+let v = f()
+echo("v={v}")
+
+// === functions8_min__m08e_base_var_nocapture_min ===
+fun f() {
+    let n = 9
+    trust $ echo \$(( 10#\${nameof(n)} )) $
+}
+f()
+
+// === functions9__w01_subshell_body ===
+let x = 0
+trust $ inc() \{ ( {nameof(x)}=\$1; echo \$(({nameof(x)}+1)) ); } $
+let y = trust $ inc 4 $
+echo("y={y}")
+x = 10
+trust $ inc 1 $
+echo("x={x}")
+
+// === functions9__w02_unset_f ===
+trust $ greet() \{ echo "hello \$1"; } $
+trust $ greet one $
+trust $ unset -f greet $
+trust $ greet two 2>/dev/null $
+if status() == 0 {
+    echo("still there")
+} else {
+    echo("gone")
+}
+trust $ greet() \{ echo "redefined \$1"; } $
+trust $ greet three $
+exit(status())
+
+// === functions9__w03_trap_return ===
+trust $ work() \{ trap 'echo "leaving work"' RETURN; echo "inside work \$1"; return 3; } $
+trust $ work a $
+echo("rc={status()}")
+
+// === functions9__w04_last_arg_forms ===
+trust $ show() \{ echo "last=\$\{!#}"; echo "tail1=\$\{@: -1}"; echo "second=\$\{@:2:1}"; echo "count=\$\{#}"; } $
+trust $ show alpha beta gamma $
+exit(status())
+
+// === functions9__w05_shift_too_far ===
+trust $ f() \{ shift 3; echo "rest=\$# first=\$1"; } $
+trust $ f a b $
+echo("rc={status()}")
+trust $ f a b c d $
+echo("rc={status()}")
+
+// === functions9__w06_break_n_in_fn ===
+fun find_pair(arg1: Int) {
+    let i = ""
+    let j = ""
+    for i_2 in [1, 2, 3, 4] {
+        for j_2 in [1, 2, 3, 4] {
+            if i_2 * j_2 == arg1 {
+                echo("found {i_2} x {j_2}")
+                trust $ break 2 $
+            }
+            if j_2 > i_2 {
+                trust $ continue 2 $
+            }
+        }
+    }
+    echo("end")
+}
+find_pair(6)
+find_pair(12)
+
+// === functions9__w07_return_large_values ===
+fun big(): Null? {
+    fail 300
+}
+fun neg(): Null? {
+    fail 255
+}
+trust big()
+echo("big={status()}")
+trust neg()
+echo("neg={status()}")
+
+// === functions9__w08_command_prefix_wrapper ===
+let D = trust $ mktemp -d $
+trust cd(D)
+trust $ touch b.txt a.txt c.log $
+trust $ ls() \{ command ls -1 "\$@"; } $
+trust $ ls $
+echo("---")
+trust $ ls *.txt $
+exit(status())
+
+// === functions9__w09_read_into_local_array ===
+fun split_csv(arg1: Text) {
+    let parts = [Int]
+    trust $ IFS=, read -ra {nameof(parts)} <<< "\$1" $
+    trust $ echo "n=\$\{#{nameof(parts)}[@]} second=\$\{{nameof(parts)}[1]}" $
+}
+split_csv("x,y,z")
+split_csv("one")
+
+// === functions9__w10_exec_fd_in_fn ===
+trust $ exec 3>&1 $
+trust $ log() \{ echo "[log] \$*" >&3; } $
+trust $ report() \{ log "start"; echo "plain \$1"; log "end"; } $
+trust $ report 42 | cat $
+trust $ exec 3>&- $
+exit(status())
+
+// === functions9__w11_array_slice_args ===
+trust $ sum() \{ local t=0 n; for n in "\$@"; do (( t += n )); done; echo "\$t"; } $
+let arr = [1, 2, 3, 4, 5]
+trust $ sum "\$\{{nameof(arr)}[@]:1:3}" $
+trust $ sum "\$\{{nameof(arr)}[@]: -2}" $
+exit(status())
+
+// === functions9__w12_ternary_idiom ===
+trust $ pick() \{ [[ \$1 ]] && echo "\$2" || echo "\$3"; } $
+let x = trust $ pick "" yes no $
+let y = trust $ pick "set" yes no $
+echo("{x} {y}")
+
+// === functions9__w13_declare_F ===
+trust $ helper() \{ echo h; } $
+trust $ declare -F helper $
+trust $ declare -F nope || echo "no such" $
+exit(status())
+
+// === functions9__w14_redefine_fn ===
+trust $ step() \{ echo "version one"; } $
+trust $ step $
+trust $ step() \{ echo "version two \$1"; } $
+trust $ step 2 $
+exit(status())
+
+// === functions9__w15_default_array_param ===
+trust $ f() \{ local -a items=("\$\{@:-none}"); printf '%s\\n' "\$\{items[@]}"; echo "n=\$\{#items[@]}"; } $
+trust $ f $
+trust $ f a "b c" $
+exit(status())
+
+// === functions9__w16_palindrome_recursion ===
+trust $ is_pal() \{ local s=\$1; if (( \$\{#s} < 2 )); then return 0; fi; if [ "\$\{s:0:1}" != "\$\{s: -1}" ]; then return 1; fi; is_pal "\$\{s:1:\$\{#s}-2}"; } $
+for w in ["racecar", "hello", "abba", "x", ""] {
+    trust $ is_pal "\${nameof(w)}" $
+    if status() == 0 {
+        echo("{w}: yes")
+    } else {
+        echo("{w}: no")
+    }
+}
+
+// === functions9__w17_gcd_local_loop ===
+trust $ gcd() \{ local a=\$1 b=\$2 t; while (( b != 0 )); do t=\$(( a % b )); a=\$b; b=\$t; done; echo "\$a"; } $
+trust $ echo "\$(gcd 48 18) \$(gcd 17 5) \$(gcd 0 9)" $
+exit(status())
+
+// === functions9__w18_or_chain_status ===
+trust $ try_a() \{ echo "a"; return 1; } $
+trust $ try_b() \{ echo "b"; return 0; } $
+trust $ try_c() \{ echo "c"; return 5; } $
+trust $ try_a || try_b || try_c $
+echo("status={status()}")
+trust $ try_a || try_c || try_b $
+echo("status={status()}")
+
+// === functions9__w19_fn_def_with_redirect ===
+trust $ noisy() \{ \{ echo "out"; echo "err" >&2; } 2>/dev/null; } $
+trust $ noisy $
+echo("rc={status()}")
+
+// === functions9__w20_bg_subshell_wait ===
+trust $ worker() \{ echo "worker \$1 done"; } $
+trust $ \{ ( worker 1 > o1.txt ) & } $
+trust $ \{ ( worker 2 > o2.txt ) & } $
+trust $ wait $
+trust $ cat o1.txt o2.txt $
+echo("all done")
+
+// === functions9__w21_set_u_in_fn ===
+trust $ set -u $
+fun show(arg1: Text) {
+    echo("val={arg1}")
+    trust $ echo "opt=\$opt" $
+}
+show("x")
+echo("after")
+
+// === functions9__w22_hyphen_fn_name ===
+trust $ log-msg() \{ echo "LOG: \$*"; } $
+trust $ log-msg hello world $
+exit(status())
+
+// === functions9__w23_ns_fn_name ===
+trust $ util::join() \{ local IFS=\$1; shift; echo "\$*"; } $
+trust $ util::join - a b c $
+exit(status())
+
+// === functions9__w24_empty_string_args ===
+trust $ count() \{ echo "argc=\$# [\$1][\$2]"; } $
+trust $ count "" "" $
+trust $ count $
+trust $ count "" x $
+exit(status())
+
+// === functions9__w25_fn_pipe_status_wrap ===
+trust $ gen() \{ echo "x"; return 4; } $
+trust $ wrap() \{ gen | tr x y; return "\$\{PIPESTATUS[0]}"; } $
+trust $ wrap $
+echo("rc={status()}")
+
+// === functions9_min2__m23f_plain_name_dash_min ===
+trust $ join() \{ local IFS=\$1; shift; echo "\$*"; } $
+trust $ join - a b c $
+exit(status())
+
+// === functions9_min2__m23g_colon_name_noargs_min ===
+trust $ util::join() \{ local IFS=-; echo "\$*"; } $
+trust $ util::join a b c $
+exit(status())
+
+// === functions9_min2__m23h_colon_name_shift_min ===
+trust $ util::join() \{ shift; echo "\$*"; } $
+trust $ util::join a b c $
+exit(status())
+
+// === functions9_min2__m23i_colon_dash_arg_min ===
+fun util__join(arg1: Text) {
+    echo(arg1)
+}
+util__join("-")
+
+// === functions9_min2__m23j_colon_name_ifs_min ===
+trust $ util::join() \{ local IFS=\$1; echo "\$*"; } $
+trust $ util::join - a b c $
+exit(status())
+
+// === functions9_min3__m07d_exit_neg_top_min ===
+echo("start")
+exit(-1)
+
+// === functions9_min3__m07e_return_neg_plain_min ===
+fun f(): Null? {
+    fail 254
+}
+trust f()
+echo("rc={status()}")
+
+// === functions9_min3__m19c_fn_stdout_redirect_empty_min ===
+fun f() {
+    trust $ \{ echo "lost"; } >/dev/null $
+}
+f()
+
+// === functions9_min3__m23k_colon_multiline_min ===
+fun util__hi() {
+    echo("hi")
+}
+util__hi()
+
+// === functions9_min3__m23l_colon_multiline_under_min ===
+fun util_hi() {
+    echo("hi")
+}
+util_hi()
+
+// === functions9_min__m01_subshell_min ===
+fun f() {
+    trust $ ( echo hi ) $
+}
+f()
+
+// === functions9_min__m01b_subshell_brace_min ===
+fun f() {
+    trust $ ( x=1; echo \$x ) $
+}
+f()
+
+// === functions9_min__m07c_exit_neg_min ===
+fun neg(): Null? {
+    fail 255
+}
+trust neg()
+echo("neg={status()}")
+
+// === functions9_min__m19a_fn_redirect_min ===
+fun noisy() {
+    trust $ \{ echo "err" >&2; } 2>/dev/null $
+}
+noisy()
+echo("done")
+
+// === functions9_min__m19b_fn_redirect_out_min ===
+fun noisy() {
+    trust $ \{ echo "out"; } >/dev/null $
+}
+noisy()
+echo("done")
+
+// === functions9_min__m23a_colon_name_min ===
+trust $ util::join() \{ echo "\$*"; } $
+trust $ util::join a b $
+exit(status())
+
+// === functions9_min__m23c_local_ifs_shift_min ===
+trust $ join() \{ local IFS=-; echo "\$*"; } $
+trust $ join a b c $
+exit(status())
+
+// === functions9_min__m23d_ifs_arg_min ===
+trust $ join() \{ local IFS=\$1; echo "\$*"; } $
+trust $ join - a b c $
+exit(status())
+
+// === functions__f01_basic_paren ===
+fun greet(arg1: Text) {
+    echo("Hello, {arg1}!")
+}
+greet("World")
+greet("Amber")
+
+// === functions__f02_function_keyword ===
+fun add(arg1: Int, arg2: Int) {
+    echo(arg1 + arg2)
+}
+add(3, 4)
+add(10, -2)
+
+// === functions__f03_positional_many ===
+trust $ show() \{ echo "count=\$#"; echo "1=\$1 2=\$2 3=\$3"; echo "all=\$*"; } $
+trust $ show a b c $
+trust $ show x $
+trust $ show $
+exit(status())
+
+// === functions__f04_dollar_at_loop ===
+let item = ""
+trust $ list_items() \{ for {nameof(item)} in "\$@"; do echo "item: \${nameof(item)}"; done; } $
+trust $ list_items apple banana "cherry pie" $
+exit(status())
+
+// === functions__f05_shift ===
+trust $ consume() \{ while [ \$# -gt 0 ]; do echo "arg: \$1"; shift; done; echo "left: \$#"; } $
+trust $ consume one two three $
+exit(status())
+
+// === functions__f06_default_values ===
+trust $ hello() \{ local name=\$\{1:-stranger}; local punct=\$\{2:-!}; echo "hi \$name\$punct"; } $
+trust $ hello $
+trust $ hello Bob $
+trust $ hello Eve ? $
+exit(status())
+
+// === functions__f07_local_vars ===
+let x = "outer"
+fun f() {
+    let x_2 = "inner"
+    echo("in f: {x_2}")
+}
+f()
+echo("after f: {x}")
+
+// === functions__f08_global_modified ===
+let counter = 0
+fun bump() {
+    counter = counter + 1
+}
+bump()
+bump()
+bump()
+echo("counter={counter}")
+
+// === functions__f09_return_codes ===
+fun is_even(arg1: Int): Null? {
+    if arg1 % 2 == 0 {
+        return null
+    }
+    fail 1
+}
+trust is_even(4)
+if status() == 0 {
+    echo("4 even")
+}
+trust is_even(5)
+if status() != 0 {
+    echo("5 odd")
+}
+trust is_even(8)
+if status() == 0 {
+    echo("8 ok")
+}
+trust is_even(7)
+if status() != 0 {
+    echo("7 not even")
+}
+
+// === functions__f10_capture_output ===
+trust $ make_name() \{ echo "user_\$1"; } $
+let name = trust $ make_name 42 $
+echo("got: {name}")
+trust $ echo "inline: \$(make_name 7)" $
+exit(status())
+
+// === functions__f11_multiline_output ===
+trust $ report() \{ echo "line one"; echo "line two"; printf '%s\\n' "line three"; } $
+trust $ report $
+let out = trust $ report $
+trust $ echo "captured lines: \$(echo "\${nameof(out)}" | wc -l)" $
+exit(status())
+
+// === functions__f12_recursive_factorial ===
+trust $ fact() \{ if [ "\$1" -le 1 ]; then echo 1; return; fi; local prev; prev=\$(fact \$(( \$1 - 1 ))); echo \$(( \$1 * prev )); } $
+trust $ echo "5! = \$(fact 5)" $
+trust $ echo "6! = \$(fact 6)" $
+exit(status())
+
+// === functions__f13_recursive_fib ===
+trust $ fib() \{ local n=\$1; if (( n < 2 )); then echo "\$n"; return 0; fi; echo \$(( \$(fib \$((n-1))) + \$(fib \$((n-2))) )); } $
+for i in [0, 1, 2, 3, 7, 10] {
+    trust $ echo "fib(\${nameof(i)})=\$(fib \${nameof(i)})" $
+}
+
+// === functions__f14_countdown ===
+fun countdown(arg1: Int) {
+    echo(arg1)
+    if arg1 > 0 {
+        countdown(arg1 - 1)
+    }
+}
+countdown(4)
+
+// === functions__f15_call_other_fn ===
+trust $ double() \{ echo \$(( \$1 * 2 )); } $
+trust $ quad() \{ echo \$(( \$(double \$1) * 2 )); } $
+trust $ echo "quad 3 = \$(quad 3)" $
+trust $ double 21 $
+exit(status())
+
+// === functions__f16_forward_reference ===
+fun main_fn() {
+    helper("from main")
+    echo("main done")
+}
+fun helper(arg1: Text) {
+    echo("helper got: {arg1}")
+}
+main_fn()
+
+// === functions__f17_pipeline_fn ===
+trust $ upper() \{ tr 'a-z' 'A-Z'; } $
+trust $ emit() \{ echo "first"; echo "second"; } $
+trust $ emit | upper $
+trust $ printf 'abc\\n' | upper $
+exit(status())
+
+// === functions__f18_var_same_name ===
+let value_2 = 5
+fun value(arg1: Int) {
+    echo("function value called with {arg1}")
+}
+value(9)
+echo("variable value={value_2}")
+
+// === functions__f19_keyword_names ===
+fun len_fn(arg1: Text) {
+    trust $ echo "len of \$1 is \$\{#1}" $
+}
+fun status_fn(arg1: Text) {
+    echo("status: {arg1}")
+}
+trust $ echo_it() \{ echo "\$*"; } $
+len_fn("hello")
+status_fn("ok")
+trust $ echo_it a b c $
+exit(status())
+
+// === functions__f20_ls_pwd_names ===
+trust $ ls() \{ echo "fake ls: \$*"; } $
+fun pwd_fn() {
+    echo("/fake/path")
+}
+trust $ ls -la /tmp $
+pwd_fn()
+
+// === functions__f21_dollar_star_and_hash_mixed ===
+trust $ info() \{ echo "n=\$# first=\$1 last=\$\{!#}"; echo "joined=\$*"; } $
+trust $ info "a b" c "d e f" $
+exit(status())
+
+// === functions__f22_return_value_in_var_and_exit ===
+fun check(arg1: Text): Null? {
+    if not (arg1 != "") {
+        fail 3
+    }
+    echo("ok {arg1}")
+}
+trust check("x")
+trust check("")
+echo("status={status()}")
+
+// === functions__f23_function_in_condition_capture ===
+trust $ get_mode() \{ if [ "\$1" = "fast" ]; then echo "F"; return 0; fi; echo "S"; return 2; } $
+let mode = ""
+trust $ {nameof(mode)}=`get_mode slow` $
+let rc = status()
+echo("mode={mode} rc={rc}")
+trust $ while read -r l; do echo "read \$l"; done <<< "\$(get_mode fast)" $
+exit(status())
+
+// === functions__f24_global_array_fn ===
+let items = [Text]
+fun add_item(arg1: Text) {
+    items += [arg1]
+}
+add_item("one")
+add_item("two words")
+for it in items {
+    echo("[{it}]")
+}
+echo("count {len(items)}")
+
+// === functions_min__m18a_var_fn_same ===
+let v_2 = 5
+fun v() {
+    echo("hi")
+}
+v()
+echo(v_2)
+
+// === functions_min__m18e_control_diff_names ===
+let v = 5
+fun w() {
+    echo("hi")
+}
+echo(v)
+
+// === functions_min__m22a_return_plain ===
+fun f(): Null? {
+    fail 3
+}
+trust f()
+echo("status={status()}")
+
+// === functions_min__m22b_return_multiline ===
+fun f(): Null? {
+    fail 3
+}
+trust f()
+echo("status={status()}")
+
+// === functions_min__m22d_return_zero ===
+trust $ f() \{ return 0; } $
+trust $ f $
+echo("status={status()}")
+
+// === functions_min__m22e_or_return ===
+fun f(): Null? {
+    if not (false) {
+        fail 3
+    }
+}
+trust f()
+echo("status={status()}")
+
+// === functions_min__m22f_return_after_echo ===
+fun f(): Null? {
+    echo("hi")
+    fail 4
+}
+trust f()
+echo("status={status()}")
+
+// === functions_min__s1_builtin_status ===
+trust $ false $
+echo("status={status()}")
+
+// === functions_min__s2_fn_in_if ===
+fun f(): Null? {
+    fail 3
+}
+trust f()
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no {status()}")
+}
+
+// === functions_min__s3_fn_or ===
+fun f(): Null? {
+    fail 3
+}
+trust f()
+if status() != 0 {
+    echo("failed {status()}")
+}
+
+// === functions_min__s4_fn_rc_var ===
+fun f(): Null? {
+    fail 3
+}
+trust f()
+let rc = status()
+echo("rc={rc}")
+

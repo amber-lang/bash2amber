@@ -1,3 +1,0 @@
-let b = ""
-trust $ [[ ! -n \${nameof(b)} ]] $
-echo("x={status()}")

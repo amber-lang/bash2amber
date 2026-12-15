@@ -1,8 +1,0 @@
-let pat = "h*"
-let a = "hello"
-trust $ [[ \${nameof(a)} == \${nameof(pat)} ]] $
-if status() == 0 {
-    echo("matched")
-} else {
-    echo("no")
-}

@@ -1,7 +1,0 @@
-let n = 4
-echo(n + 1)
-if {
-    "{n + 1}" == "5" {
-        echo("five")
-    }
-}

@@ -1,5 +1,0 @@
-let last = ""
-let count = ""
-trust $ for it in "\$@"; do {nameof(last)}=\$it; {nameof(count)}=\$(( \$\{{nameof(count)}:-0} + 1 )); done $
-trust $ echo "count=\$\{{nameof(count)}:-0} last=\$\{{nameof(last)}:-none}" $
-exit(status())

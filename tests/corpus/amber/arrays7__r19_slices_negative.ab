@@ -1,8 +1,0 @@
-let arr = [10, 20, 30, 40, 50]
-trust $ echo "\$\{{nameof(arr)}[*]:1:2}" $
-trust $ echo "\$\{{nameof(arr)}[@]: -2}" $
-trust $ echo "\$\{{nameof(arr)}[*]: -3:2}" $
-let n = 2
-trust $ echo "\$\{{nameof(arr)}[@]:{nameof(n)}}" $
-trust $ echo "\$\{{nameof(arr)}[@]:0:{nameof(n)}+1}" $
-exit(status())

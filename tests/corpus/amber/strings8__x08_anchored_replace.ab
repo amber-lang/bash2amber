@@ -1,6 +1,0 @@
-let path = "/usr/local/bin/tool"
-trust $ echo "\$\{{nameof(path)}/#\\/usr/OPT}" $
-trust $ echo "\$\{{nameof(path)}/%tool/app}" $
-let s = "xx xx xx"
-trust $ echo "\$\{{nameof(s)}//x/y}" "\$\{{nameof(s)}/#xx/Q}" "\$\{{nameof(s)}/%xx/Z}" $
-exit(status())

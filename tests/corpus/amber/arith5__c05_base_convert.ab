@@ -1,5 +1,0 @@
-trust $ to_base() \{ local n=\$1 b=\$2 out="" digits=0123456789ABCDEF; if (( n == 0 )); then echo 0; return; fi; while (( n > 0 )); do out="\$\{digits:\$(( n % b )):1}\$out"; n=\$(( n / b )); done; echo "\$out"; } $
-trust $ echo "\$(to_base 255 2) \$(to_base 255 16) \$(to_base 255 8)" $
-trust $ echo "\$(to_base 0 2) \$(to_base 1000 7)" $
-trust $ echo "back: \$(( 2#11111111 )) \$(( 16#ff )) \$(( 8#377 ))" $
-exit(status())

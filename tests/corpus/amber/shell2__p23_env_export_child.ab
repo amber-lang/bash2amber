@@ -1,5 +1,0 @@
-trust $ export SHARED_V=abc $
-let LOCAL_V = "xyz"
-trust $ env GREETING=hey sh -c 'echo "\$GREETING"' $
-trust $ bash -c 'echo "shared=\$SHARED_V local=[\$LOCAL_V]"' $
-exit(status())

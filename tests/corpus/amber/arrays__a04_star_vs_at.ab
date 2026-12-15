@@ -1,7 +1,0 @@
-let items = ["a b", "c", "d e f"]
-let x = ""
-trust $ for {nameof(x)} in "\$\{{nameof(items)}[*]}"; do echo "star: <\${nameof(x)}>"; done $
-trust $ for {nameof(x)} in \$\{{nameof(items)}[@]}; do echo "unq: <\${nameof(x)}>"; done $
-trust $ echo "joined: \$\{{nameof(items)}[*]}" $
-trust $ echo "count: \$(echo \$\{#{nameof(items)}[*]})" $
-exit(status())

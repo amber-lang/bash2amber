@@ -1,3 +1,0 @@
-let s = "0123456789"
-trust $ echo "\$\{{nameof(s)}:3}" $
-exit(status())

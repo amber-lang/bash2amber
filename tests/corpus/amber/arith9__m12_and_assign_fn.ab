@@ -1,6 +1,0 @@
-fun mask(arg1: Int) {
-    let v = arg1
-    trust $ (( {nameof(v)} &= 0x7 )) $
-    echo(v)
-}
-mask(29)

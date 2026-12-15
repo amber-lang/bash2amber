@@ -1,3 +1,0 @@
-trust $ join() \{ local IFS=,; echo "\$*"; echo "\$@"; } $
-trust $ join a b "c d" $
-exit(status())

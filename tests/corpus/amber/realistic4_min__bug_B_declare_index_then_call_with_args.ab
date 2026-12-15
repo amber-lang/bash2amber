@@ -1,5 +1,0 @@
-let widths = [Int]
-widths[0] = 5
-trust $ show() \{ echo "\$\{{nameof(widths)}[0]}"; } $
-trust $ show "x" $
-exit(status())

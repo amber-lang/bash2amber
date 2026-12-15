@@ -1,9 +1,0 @@
-let w = ""
-trust $ words() \{ local text="\$1"; for {nameof(w)} in \$text; do echo "\${nameof(w)}"; done; } $
-let sample = "the quick  brown
-fox"
-trust $ words "\${nameof(sample)}" | sort | uniq -c | sed 's/^ *//' $
-let out = ""
-trust $ while IFS= read -r line; do {nameof(out)}="\${nameof(out)}<\$line>"; done <<<"one
-two words" $
-echo(out)

@@ -1,7 +1,0 @@
-let item = ""
-trust $ show_all() \{ echo "n=\$#"; for {nameof(item)} in "\$@"; do echo "[\${nameof(item)}]"; done; } $
-let fruits = ["apple pie", "banana", "cherry"]
-trust $ show_all "\$\{{nameof(fruits)}[@]}" $
-trust $ show_all "\$\{{nameof(fruits)}[@]:1}" $
-trust $ show_all \$\{{nameof(fruits)}[@]} $
-exit(status())

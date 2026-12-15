@@ -1,8 +1,0 @@
-let letters = ["a", "b", "c", "d", "e", "f", "g"]
-trust $ echo "\$\{{nameof(letters)}[@]:1:2}" $
-trust $ echo "\$\{{nameof(letters)}[@]:4}" $
-trust $ echo "\$\{{nameof(letters)}[@]: -2}" $
-let sub = [Text]
-trust $ {nameof(sub)}=("\$\{{nameof(letters)}[@]:2:3}") $
-trust $ echo "\$\{#{nameof(sub)}[@]} \$\{{nameof(sub)}[*]}" $
-exit(status())

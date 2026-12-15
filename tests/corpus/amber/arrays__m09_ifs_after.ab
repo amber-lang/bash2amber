@@ -1,4 +1,0 @@
-let x = "a;b"
-trust $ IFS=";" $
-trust $ for r in \${nameof(x)}; do echo "r=\$r"; done $
-exit(status())

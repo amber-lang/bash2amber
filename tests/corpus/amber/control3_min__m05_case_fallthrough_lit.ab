@@ -1,2 +1,0 @@
-trust $ case apple in apple) echo "A" ;& banana) echo "B" ;; esac $
-exit(status())

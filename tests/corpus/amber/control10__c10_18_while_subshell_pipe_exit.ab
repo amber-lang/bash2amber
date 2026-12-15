@@ -1,5 +1,0 @@
-let found = "none"
-trust $ printf 'x\\ny\\nz\\n' | while read -r v; do [ "\$v" = y ] && \{ echo "found \$v"; exit 5; }; done $
-echo("pipe rc={status()}")
-trust $ printf 'x\\ny\\n' | \{ while read -r v; do [ "\$v" = y ] && {nameof(found)}=\$v; done; echo "in group \${nameof(found)}"; } $
-echo("outer found={found}")

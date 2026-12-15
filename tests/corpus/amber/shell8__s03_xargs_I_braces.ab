@@ -1,8 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ printf 'alpha\\nbeta gamma\\n' > list.txt $
-trust $ xargs -I\{} echo "item: \{}" < list.txt $
-trust $ xargs -I\{} sh -c 'echo "len=\$\{#1}" ' _ \{} < list.txt $
-trust $ cat list.txt | xargs -I [] printf '[%s]\\n' [] $
-trust cd("/")
-trust rm(d, true, true)

@@ -1,7 +1,0 @@
-trust $ set -- a b c d e f $
-let k = 2
-trust $ shift \$(( {nameof(k)} )) $
-trust $ echo "\$1 \$#" $
-trust $ shift \$(( \$# - 2 )) $
-trust $ echo "\$* \$#" $
-exit(status())

@@ -1,5 +1,0 @@
-let words = trust $ printf 'b\\na\\nc\\n' $
-trust $ sort <<< "\${nameof(words)}" $
-trust $ wc -l <<< "\${nameof(words)}" $
-trust $ tr 'a-z' 'A-Z' <<< "hello there" $
-exit(status())

@@ -1,7 +1,0 @@
-trust $ \{ echo one; echo two; } > out.txt $
-trust $ \{ echo three; echo four; } >> out.txt $
-trust $ \{ read a; read b; echo "got \$a \$b"; } < out.txt $
-trust $ cat out.txt $
-trust $ \{ echo err1 >&2; echo out1; } 2>/dev/null $
-trust $ \{ echo "x"; echo "y" >&2; } 2>&1 | sort $
-exit(status())

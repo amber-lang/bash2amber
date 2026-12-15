@@ -1,7 +1,0 @@
-trust $ words() \{ echo "alpha beta gamma delta"; } $
-let parts = [Text]
-trust $ read -ra {nameof(parts)} <<< "\$(words)" $
-echo("count={len(parts)}")
-for p in parts {
-    echo("[{p}]")
-}

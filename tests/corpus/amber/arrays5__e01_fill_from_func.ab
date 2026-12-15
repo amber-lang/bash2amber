@@ -1,7 +1,0 @@
-trust $ list_files() \{ printf '%s\\n' alpha beta "gamma delta" epsilon; } $
-let lines_var = [Text]
-trust $ while IFS= read -r l; do {nameof(lines_var)}+=("\$l"); done < <(list_files) $
-echo("count={len(lines_var)}")
-for x in lines_var {
-    echo("[{x}]")
-}

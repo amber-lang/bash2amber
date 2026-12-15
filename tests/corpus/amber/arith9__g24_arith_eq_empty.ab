@@ -1,8 +1,0 @@
-let e = ""
-if (e as Int) == 0 {
-    echo("empty is 0")
-}
-echo((e as Int) + 5)
-if (e == "") or ((e as Int) > 3) {
-    echo("guard ok")
-}

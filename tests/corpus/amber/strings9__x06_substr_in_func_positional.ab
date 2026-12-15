@@ -1,4 +1,0 @@
-trust $ mid() \{ local s=\$1; echo "\$\{s:\$\{2}:\$\{3}}"; } $
-trust $ mid "abcdefghij" 2 3 $
-trust $ mid "abcdefghij" 7 $
-exit(status())

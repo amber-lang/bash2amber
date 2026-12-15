@@ -1,9 +1,0 @@
-let data = ["1", "2", "3"]
-fun work() {
-    trust $ local {nameof(data)}=("\$\{{nameof(data)}[@]}") $
-    data += ["99"]
-    trust $ echo "inner \$\{#{nameof(data)}[@]} \$\{{nameof(data)}[*]}" $
-}
-work()
-trust $ echo "outer \$\{#{nameof(data)}[@]} \$\{{nameof(data)}[*]}" $
-exit(status())

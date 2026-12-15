@@ -1,5 +1,0 @@
-let w = 6
-trust $ printf '[%*s]\\n' "\${nameof(w)}" abc $
-trust $ printf '[%-*s]\\n' 4 xy $
-trust $ printf '[%.*s]\\n' 2 hello $
-exit(status())

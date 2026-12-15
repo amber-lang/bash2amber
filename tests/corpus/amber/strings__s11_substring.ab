@@ -1,6 +1,0 @@
-let s = "abcdefgh"
-trust $ echo "\$\{{nameof(s)}:2}" $
-trust $ echo "\$\{{nameof(s)}:1:3}" $
-trust $ echo "\$\{{nameof(s)}: -3}" $
-trust $ echo "\$\{{nameof(s)}:0:-2}" $
-exit(status())

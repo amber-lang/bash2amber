@@ -1,4 +1,0 @@
-trust $ read_block() \{ local line block=""; while IFS= read -r line; do block+="[\$line]"; done; printf '%s' "\$block"; } $
-let result = trust $ read_block <<<'first line
-second line' $
-echo(result)

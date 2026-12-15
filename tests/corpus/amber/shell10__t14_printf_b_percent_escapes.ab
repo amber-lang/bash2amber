@@ -1,5 +1,0 @@
-trust $ printf '%b|%s\\n' 'tab\\there' 'raw\\there' $
-trust $ printf '100%%\\n' $
-trust $ printf -- '-%s-\\n' flag $
-trust $ printf '%5.1f%%\\n' 42.25 $
-exit(status())

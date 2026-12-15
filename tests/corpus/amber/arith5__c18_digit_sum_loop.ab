@@ -1,8 +1,0 @@
-trust $ digit_sum() \{ local s=\$1 total=0 i; for (( i = 0; i < \$\{#s}; i++ )); do total=\$(( total + \$\{s:i:1} )); done; echo \$total; } $
-trust $ echo "\$(digit_sum 98765)" $
-trust $ echo "\$(digit_sum 0009)" $
-let n = 2025
-while not (n < 10) {
-    trust $ {nameof(n)}=\$(digit_sum \${nameof(n)}) $
-}
-echo("root={n}")

@@ -1,8 +1,0 @@
-fun greet(arg1: Text): Text {
-    return "hello {arg1}"
-}
-echo(greet("one"))
-let v = greet("two")
-echo("captured: {v}")
-echo(greet("three"))
-echo("end")

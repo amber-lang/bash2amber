@@ -1,4 +1,0 @@
-let s = ""
-trust $ {nameof(s)}=\$'x\\\\y\\tz' $
-trust $ printf '%s|\\n' "\${nameof(s)}" $
-echo(s)

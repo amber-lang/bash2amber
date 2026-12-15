@@ -1,5 +1,0 @@
-let word = "abcdefgh"
-trust $ echo "\${nameof(word)}" | cut -c2-4 $
-trust $ echo "\${nameof(word)}" | cut -c1,8 $
-let x = trust $ echo "\${nameof(word)}" | cut -c3 $
-echo("got:{x}")

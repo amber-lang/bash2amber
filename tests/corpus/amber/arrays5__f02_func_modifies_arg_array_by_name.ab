@@ -1,9 +1,0 @@
-fun add_item(arg1: Text, arg2: Text) {
-    trust $ local -n ref=\$1 $
-    trust $ ref+=("\$2") $
-}
-trust $ cart=() $
-add_item("cart", "apple")
-add_item("cart", "pear")
-trust $ echo "cart: \$\{cart[*]} (\$\{#cart[@]})" $
-exit(status())

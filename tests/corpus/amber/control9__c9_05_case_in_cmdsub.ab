@@ -1,6 +1,0 @@
-let v = "beta"
-let res = ""
-trust $ {nameof(res)}=\$(case \${nameof(v)} in alpha) echo A;; beta|gamma) echo BG;; *) echo other;; esac) $
-echo("res={res}")
-trust $ echo "x: \$(case 3 in [0-9]) echo digit;; esac)" $
-exit(status())

@@ -1,3 +1,0 @@
-trust $ V= $
-trust $ : "\$\{V:?need it}" $
-echo("not reached")

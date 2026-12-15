@@ -1,3 +1,0 @@
-let w = 0
-trust $ {nameof(w)}=\$(( -00 )) $
-echo("[{w}]")

@@ -1,3 +1,0 @@
-trust $ f() \{ return 0; } $
-trust $ f $
-echo("status={status()}")

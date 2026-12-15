@@ -1,4 +1,0 @@
-trust $ need_args() \{ [ \$# -lt 1 ] && \{ echo "need args" >&2; return 2; }; echo "got \$# args: \$*"; } $
-trust $ need_args || echo "rc=\$?" $
-trust $ need_args x y || echo "rc=\$?" $
-exit(status())

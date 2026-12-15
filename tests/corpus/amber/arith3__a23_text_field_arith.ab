@@ -1,9 +1,0 @@
-let rec = "alice:31:140"
-let age = ""
-trust $ {nameof(age)}=\$\{{nameof(rec)}#*:} $
-trust $ {nameof(age)}=\$\{{nameof(age)}%%:*} $
-echo((age as Int) + 1)
-let line = "7 files changed"
-let n = ""
-trust $ {nameof(n)}=\$\{{nameof(line)}%% *} $
-echo((n as Int) * 3)

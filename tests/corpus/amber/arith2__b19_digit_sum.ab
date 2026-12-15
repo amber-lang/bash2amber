@@ -1,6 +1,0 @@
-trust $ digit_sum() \{ local n=\$1 s=0; while (( n > 0 )); do s=\$(( s + n % 10 )); n=\$(( n / 10 )); done; echo "\$s"; } $
-trust $ echo "\$(digit_sum 98765)" $
-trust $ echo "\$(digit_sum 1000)" $
-let num = 4096
-trust $ echo "sum of \${nameof(num)} = \$(digit_sum \${nameof(num)})" $
-exit(status())

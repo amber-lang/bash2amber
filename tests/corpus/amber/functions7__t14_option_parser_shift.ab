@@ -1,8 +1,0 @@
-let verbose = 0
-let out = ""
-let rest = [Text]
-trust $ parse() \{ {nameof(verbose)}=0; {nameof(out)}=""; {nameof(rest)}=(); while [[ \$# -gt 0 ]]; do case \$1 in -v|--verbose) {nameof(verbose)}=1; shift ;; -o) {nameof(out)}=\$2; shift 2 ;; --) shift; {nameof(rest)}+=("\$@"); break ;; -*) echo "unknown: \$1"; return 2 ;; *) {nameof(rest)}+=("\$1"); shift ;; esac; done; } $
-trust $ parse -v -o file.txt one -- -two three $
-trust $ echo "verbose=\${nameof(verbose)} out=\${nameof(out)} rest=\$\{{nameof(rest)}[*]}" $
-trust $ parse -x $
-echo("status={status()}")

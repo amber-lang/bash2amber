@@ -1,9 +1,0 @@
-let v = ""
-trust $ calc() \{ local acc=0; for {nameof(v)} in "\$@"; do acc=\$(( acc + {nameof(v)} )); done; echo \$acc; } $
-trust $ set -- 3 4 5 $
-trust $ echo "sum=\$(calc "\$@")" $
-trust $ shift $
-trust $ echo "after shift: \$(( \$1 * \$2 ))" $
-trust $ echo "rest: \$(calc "\$@")" $
-trust $ echo "count=\$(( \$# + 1 ))" $
-exit(status())

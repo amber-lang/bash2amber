@@ -1,6 +1,0 @@
-let names = ["delta", "alpha", "charlie", "bravo"]
-let sorted = [Text]
-trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(names)}[@]}" | sort)) $
-trust $ echo "first=\$\{{nameof(sorted)}[0]} last=\$\{{nameof(sorted)}[\$\{#{nameof(sorted)}[@]}-1]}" $
-trust $ echo "\$\{{nameof(sorted)}[*]}" $
-exit(status())

@@ -1,6 +1,0 @@
-let pats = "a* b?"
-for w in ["apple", "bx", "cat"] {
-    let p = ""
-    trust $ for {nameof(p)} in \${nameof(pats)}; do case \${nameof(w)} in \${nameof(p)}) echo "\${nameof(w)} matches \${nameof(p)}"; break ;; esac; done $
-    echo("checked {w} p={p}")
-}

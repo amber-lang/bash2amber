@@ -1,7 +1,0 @@
-let items = ["one", "two", "three"]
-trust $ ( IFS=', '; echo "joined: \$\{{nameof(items)}[*]}" ) $
-trust $ IFS=- $
-trust $ echo "after: \$\{{nameof(items)}[*]}" $
-trust $ unset IFS $
-trust $ echo "reset: \$\{{nameof(items)}[*]}" $
-exit(status())

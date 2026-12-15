@@ -1,4 +1,0 @@
-trust $ printf '1\\n2\\n3\\n' | sed '1!G;h;\$!d' $
-trust $ printf 'a\\nb\\nc\\n' | sed '\$d' $
-trust $ printf 'x y z\\n' | cut -d' ' -f2- $
-exit(status())

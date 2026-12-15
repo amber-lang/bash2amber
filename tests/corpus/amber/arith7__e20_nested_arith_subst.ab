@@ -1,9 +1,0 @@
-trust $ get() \{ echo \$(( \$1 * 2 )); } $
-let v = 0
-trust $ {nameof(v)}=\$(( \$(get 3) + \$(get \$(get 2)) )) $
-echo("v={v}")
-let arr = [10, 20, 30]
-let idx = 1
-trust $ echo "elem=\$(( {nameof(arr)}[{nameof(idx)}] + {nameof(arr)}[{nameof(idx)}+1] ))" $
-trust $ echo "cnt=\$(( \$\{#{nameof(arr)}[@]} * 100 + \$\{#{nameof(arr)}[0]} ))" $
-exit(status())

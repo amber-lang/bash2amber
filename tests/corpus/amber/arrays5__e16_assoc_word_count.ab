@@ -1,5 +1,0 @@
-let text = "the cat and the hat and the bat"
-trust $ declare -A count $
-trust $ for w in \${nameof(text)}; do (( count[\$w]++ )); done $
-trust $ for k in \$(printf '%s\\n' "\$\{!count[@]}" | sort); do echo "\$k=\$\{count[\$k]}"; done $
-exit(status())

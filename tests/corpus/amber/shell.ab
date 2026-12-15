@@ -1,0 +1,3497 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/shell.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === 01_bslash ===
+let v = "x"
+echo("\\")
+echo("\\{v}\\")
+
+// === 02_heredoc_q ===
+let name = "bob"
+trust $ cat <<<"say \\\\\\"hi\\\\\\" \${nameof(name)} \\\$HOME" $
+exit(status())
+
+// === 03_echo_opt ===
+let v = "-e"
+trust $ echo "\${nameof(v)}" $
+let w = "-n"
+trust $ echo "\${nameof(w)}" x $
+exit(status())
+
+// === 04_case_fn ===
+trust $ kind() \{ case "\$1" in *.txt) echo text ;; [0-9]*) echo num ;; *) echo other ;; esac; } $
+let r = trust $ kind a.txt $
+echo("got {r}")
+trust $ echo "got \$(kind 5x)" $
+exit(status())
+
+// === 05_trap ===
+trust $ cleanup() \{ echo "cleanup"; } $
+trust $ trap cleanup EXIT $
+echo("main")
+
+// === 06_while_not ===
+let n = 0
+while true {
+    trust $ [ -f done.flag ] $
+    if status() == 0 { break }
+    n = n + 1
+    if n >= 3 {
+        trust touch("done.flag")
+    }
+}
+echo(n)
+
+// === 07_local_dyn ===
+let x = 0
+trust $ inner() \{ echo "x=\${nameof(x)}"; } $
+trust $ outer() \{ local {nameof(x)}=5; inner; } $
+x = 1
+trust $ outer $
+echo("x={x}")
+
+// === 08_nested_fn ===
+if true {
+    trust $ greet() \{ echo "hi \$1"; } $
+}
+trust $ greet bob $
+fun setup() {
+    trust $ helper() \{ echo helper; } $
+}
+setup()
+trust $ helper $
+exit(status())
+
+// === 09_arr_star ===
+let r = 2
+trust $ arr[{nameof(r)} * 4]=x $
+trust $ arr[1]=y $
+trust $ echo "\$\{arr[8]} \$\{arr[1]} \$\{#arr[@]}" $
+exit(status())
+
+// === 10_semicolon ===
+trust $ mkdir d $
+trust $ touch d/a d/b $
+trust $ find d -type f -exec echo found \{} \\; | sort $
+echo("a;b")
+
+// === 11_procsub ===
+trust $ while read -r l; do echo "line \$l"; done < <(printf 'a\\nb\\n') $
+exit(status())
+
+// === 12_extglob ===
+trust $ shopt -s extglob $
+trust $ touch a.c b.h c.o $
+trust $ for f in *.@(c|h); do echo \$f; done $
+exit(status())
+
+// === 13_comment ===
+echo("hi")
+trust $ echo a\\ b \$'x\\'y' $
+exit(status())
+
+// === a1_readonly ===
+trust $ readonly OK=0 E_BAD=10 $
+trust $ readonly MAX=3 $
+trust $ f() \{ if [ "\$1" -gt \$MAX ]; then return \$E_BAD; fi; return \$OK; } $
+trust $ f 5 $
+echo("s={status()}")
+trust $ f 1 $
+echo("s={status()}")
+trust $ echo "\$MAX \$E_BAD" $
+exit(status())
+
+// === a2_return_in_or ===
+trust $ check() \{ [ "\$1" = ok ]; } $
+trust $ run() \{ check "\$1" || \{ echo "bad: \$1"; return 4; }; echo "good: \$1"; } $
+trust $ run ok $
+echo("s={status()}")
+trust $ run no $
+echo("s={status()}")
+
+// === a3_return_var ===
+let CODE = 7
+fun f(): Null? {
+    fail CODE
+}
+trust f()
+echo("s={status()}")
+
+// === b1 ===
+trust $ case apple in apple) echo "A" ;& banana) echo "B" ;; esac $
+let r = trust $ \{ ( echo hi ); } $
+echo("r={r}")
+
+// === c01_pipestatus ===
+trust $ \{ false | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+trust $ f() \{ return 4; } $
+trust $ \{ f | cat; echo "ps=\$\{PIPESTATUS[*]}"; } $
+exit(status())
+
+// === c02_sparse ===
+let a = ["p", "q", "r"]
+trust $ unset '{nameof(a)}[1]' $
+a += ["t"]
+trust $ echo "\$\{!{nameof(a)}[*]} \$\{{nameof(a)}[*]}" $
+let b = ["p", "q", "r"]
+b[7] = "x"
+b += ["t"]
+trust $ echo "\$\{!{nameof(b)}[*]}" $
+exit(status())
+
+// === c03_type ===
+trust $ f() \{ :; } $
+trust $ type -t f $
+trust $ command -v f $
+exit(status())
+
+// === c04_printf_arr ===
+let arr = [Text]
+trust $ printf -v {nameof(arr)}[0] "%s" zero $
+trust $ printf -v '{nameof(arr)}[1]' "%s" one $
+trust $ echo "\$\{{nameof(arr)}[0]} \$\{{nameof(arr)}[1]}" $
+exit(status())
+
+// === c05_tilde ===
+trust $ echo a=~/bin $
+trust $ echo x:~/y $
+exit(status())
+
+// === c06_status_compound ===
+if true {
+    echo("h")
+}
+echo("s={0}")
+if false {
+    echo("h")
+}
+echo("s={0}")
+while false {
+    trust $ : $
+}
+echo("s={0}")
+trust $ false && echo h $
+echo("s={status()}")
+let x = 1
+trust $ if [ \${nameof(x)} -eq 1 ]; then grep -q zz /dev/null; fi $
+echo("s={status()}")
+
+// === c07_subshell_sub ===
+let r = trust $ \{ ( echo hi ); } $
+echo("r={r}")
+
+// === c08_line ===
+let line = "42 apples"
+let count = ""
+trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
+trust $ echo "count=\${nameof(count)}" \$\{{nameof(line)}#* } $
+exit(status())
+
+// === c10_fn_by_name ===
+trust $ f() \{ echo hi; } $
+trust $ g() \{ "\$@"; } $
+trust $ g f $
+fun h() {
+    let fn = "f"
+    trust $ "\${nameof(fn)}" $
+}
+h()
+
+// === c11_trap_var ===
+trust $ work=abc $
+trust $ trap 'echo "bye \$work"' EXIT $
+echo("main")
+
+// === c12_case_fall ===
+for x in ["apple", "banana"] {
+    trust $ case \${nameof(x)} in apple) echo "A" ;& banana) echo "B" ;; esac $
+}
+
+// === commands__c01_grep_sort_uniq ===
+let d = trust $ mktemp -d $
+trust $ printf 'apple\\nbanana\\napple\\ncherry\\nbanana\\napple\\n' > "\${nameof(d)}/fruits.txt" $
+trust $ grep -v cherry "\${nameof(d)}/fruits.txt" | sort | uniq -c | sed 's/^ *//' $
+trust rm(d, true, true)
+
+// === commands__c02_wc_cut_tr ===
+let line = "alpha:beta:gamma:delta"
+trust $ echo "\${nameof(line)}" | cut -d: -f2 | tr a-z A-Z $
+trust $ echo "\${nameof(line)}" | tr ':' '\\n' | wc -l | tr -d ' ' $
+trust $ echo "\${nameof(line)}" | cut -d: -f1,3 $
+exit(status())
+
+// === commands__c03_awk_head_pipeline ===
+let data = trust $ printf '%s\\n' 5 3 9 1 7 2 $
+trust $ echo "\${nameof(data)}" | sort -n | head -n 3 | awk '\{ sum += \$1 } END \{ print "sum=" sum }' $
+exit(status())
+
+// === commands__c04_redirect_append ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo first > out.txt $
+trust $ echo second >> out.txt $
+trust $ echo third >>out.txt $
+trust $ cat out.txt $
+trust $ wc -l < out.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === commands__c05_stderr_redirect ===
+trust $ ls /definitely/not/here 2>/dev/null $
+echo("status={status()}")
+trust $ ls /definitely/not/here 2> err.log || true $
+trust $ cat err.log > /dev/null $
+trust $ echo "logged=\$(wc -c < err.log | tr -d ' ')" $
+trust rm("err.log", false, true)
+
+// === commands__c06_both_streams ===
+let f = trust $ mktemp $
+trust $ \{ echo out-line; echo err-line >&2; } > "\${nameof(f)}" 2>&1 $
+trust $ cat "\${nameof(f)}" $
+trust $ ls /nope_nope > "\${nameof(f)}" 2>&1 $
+echo("rc={status()}")
+trust $ grep -c nope "\${nameof(f)}" $
+trust rm(f, false, true)
+
+// === commands__c07_amp_redirect ===
+trust $ ls /nope_zzz &>/dev/null $
+echo("rc={status()}")
+trust $ echo visible &> /dev/null $
+echo("after")
+
+// === commands__c08_devnull_input ===
+let d = trust $ mktemp -d $
+trust $ printf 'b\\na\\nc\\n' > "\${nameof(d)}/in.txt" $
+trust $ sort < "\${nameof(d)}/in.txt" > "\${nameof(d)}/sorted.txt" $
+trust $ cat "\${nameof(d)}/sorted.txt" $
+let first = ""
+trust $ read -r {nameof(first)} < "\${nameof(d)}/in.txt" $
+echo("first={first}")
+trust rm(d, true, true)
+
+// === commands__c09_heredoc_unquoted ===
+let name = "World"
+let count = 3
+trust $ cat <<<"Hello, \${nameof(name)}!
+Count: \${nameof(count)}
+Literal: \\\$name" $
+exit(status())
+
+// === commands__c10_heredoc_quoted_tabs ===
+let name = "World"
+trust $ cat <<<'Raw \$name and \$(echo no)' $
+trust $ cat <<<"indented \${nameof(name)}
+second line" $
+exit(status())
+
+// === commands__c11_heredoc_pipe ===
+trust $ cat <<<"banana
+apple
+cherry" | tr a-z A-Z | sort $
+exit(status())
+
+// === commands__c12_cmdsubst_heredoc ===
+let text = trust $ cat <<<"line one
+line two" $
+echo("got: {text}")
+trust $ echo "lines: \$(echo "\${nameof(text)}" | wc -l | tr -d ' ')" $
+exit(status())
+
+// === commands__c13_herestring ===
+let a = ""
+let b = ""
+trust $ read -r {nameof(a)} {nameof(b)} <<< "hello world" $
+echo("{b} {a}")
+trust $ tr 'o' '0' <<< "foo boo" $
+exit(status())
+
+// === commands__c14_subshell_redirect ===
+let d = trust $ mktemp -d $
+trust $ ( cd "\${nameof(d)}"; echo "in subshell: \$(pwd | sed 's|.*/||' | wc -c)"; echo hello > greet.txt ) $
+trust $ echo "outer pwd is not changed: \$([ "\$PWD" = "\${nameof(d)}" ] && echo same || echo different)" $
+trust $ cat "\${nameof(d)}/greet.txt" $
+trust rm(d, true, true)
+
+// === commands__c15_group_redirect ===
+let d = trust $ mktemp -d $
+trust $ \{ echo alpha; echo beta; echo gamma; } > "\${nameof(d)}/group.txt" $
+trust $ \{ read -r x; read -r y; } < "\${nameof(d)}/group.txt" $
+trust $ echo "x=\$x y=\$y" $
+trust $ \{ echo to-stderr; } 1>&2 2>/dev/null $
+echo("done")
+trust rm(d, true, true)
+
+// === commands__c16_nested_cmdsubst ===
+let d = trust $ mktemp -d $
+trust $ touch "\${nameof(d)}/a.txt" "\${nameof(d)}/b.log" $
+trust $ echo "count: \$(ls "\${nameof(d)}" | grep "\$(echo txt)" | wc -l | tr -d ' ')" $
+trust $ echo "outer: \$(echo "inner: \$(echo deep)")" $
+trust rm(d, true, true)
+
+// === commands__c17_backticks ===
+let today_user = ""
+trust $ {nameof(today_user)}=`echo root-like` $
+echo("user={today_user}")
+let n = ""
+trust $ {nameof(n)}=`printf '%s' abc | wc -c | tr -d ' '` $
+echo("n={n}")
+
+// === commands__c18_set_e ===
+let d = $ mktemp -d $ failed(code) { exit(code) }
+cd(d) failed(code) { exit(code) }
+$ echo one > f.txt $ failed(code) { exit(code) }
+cp("f.txt", "g.txt") failed(code) { exit(code) }
+mv("g.txt", "h.txt") failed(code) { exit(code) }
+$ ls h.txt $ failed(code) { exit(code) }
+$ rm h.txt f.txt $ failed(code) { exit(code) }
+cd("/") failed(code) { exit(code) }
+$ rmdir "\${nameof(d)}" $ failed(code) { exit(code) }
+echo("end")
+$ false $ failed(code) { exit(code) }
+echo("never printed")
+
+// === commands__c19_pipefail ===
+trust $ set -o pipefail $
+trust $ echo "x" | grep -q nomatch | cat $
+echo("rc={status()}")
+trust $ set +o pipefail $
+trust $ echo "x" | grep -q nomatch | cat $
+echo("rc2={status()}")
+
+// === commands__c20_set_u ===
+trust $ set -u $
+let greeting = "hi"
+echo(greeting)
+trust $ echo "\$\{missing:-default}" $
+trust $ echo "\$undefined_var" $
+echo("not reached")
+
+// === commands__c21_exit_from_fn ===
+fun check(arg1: Int) {
+    if arg1 > 5 {
+        trust $ echo "too big: \$1" >&2 $
+        exit(3)
+    }
+    echo("ok: {arg1}")
+}
+check(2)
+check(9)
+echo("not reached")
+
+// === commands__c22_background_wait ===
+let d = trust $ mktemp -d $
+trust $ \{ ( sleep 0; echo job1 > "\${nameof(d)}/1.txt" ) & } $
+trust $ \{ ( sleep 0; echo job2 > "\${nameof(d)}/2.txt" ) & } $
+trust $ wait $
+trust $ cat "\${nameof(d)}/1.txt" "\${nameof(d)}/2.txt" $
+trust rm(d, true, true)
+echo("all done")
+
+// === commands__c23_dollar_question ===
+trust $ true $
+echo("a={0}")
+trust $ false $
+echo("b={status()}")
+trust $ grep -q zzz /dev/null $
+echo("c={status()}")
+trust $ ( exit 7 ) $
+echo("d={status()}")
+
+// === commands__c24_printf_formats ===
+trust $ printf '%s|%5s|%-5s|\\n' abc ab ab $
+trust $ printf '%d items at %.2f each\\n' 3 1.5 $
+trust $ printf '%x %o %c\\n' 255 8 65 $
+trust $ printf '%s\\n' one two $
+let msg = ""
+trust $ printf -v {nameof(msg)} 'val=%03d' 7 $
+echo(msg)
+
+// === commands__c25_command_v_type ===
+trust $ command -v ls >/dev/null $
+if status() == 0 {
+    echo("ls found")
+}
+trust $ command -v definitely_not_a_cmd_xyz >/dev/null 2>&1 $
+if status() != 0 {
+    echo("missing ok")
+}
+trust $ type -t cd $
+trust $ type -t ls $
+exit(status())
+
+// === commands__c26_tempdir_fileops ===
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+trust $ mkdir -p a/b/c $
+trust $ touch a/b/c/file1.txt a/file2.txt $
+trust cp("a/file2.txt", "a/copy.txt")
+trust mv("a/copy.txt", "a/moved.txt")
+trust $ ls a $
+trust $ ls a/b/c $
+trust rm("a", true, true)
+trust $ [ -e a ] && echo "still there" || echo "removed" $
+trust cd("/")
+trust rm(work, true, true)
+
+// === commands_min__m06_rmdir_var_noset ===
+let d = "/tmp"
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+
+// === commands_min__m07_rmdir_mktemp ===
+let d = trust $ mktemp -d $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust $ ls -d "\${nameof(d)}" 2>/dev/null || echo gone $
+exit(status())
+
+// === commands_min__m09_var_in_cmd_args ===
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/sub" $
+trust touch("{d}/sub/f")
+trust $ ls "\${nameof(d)}/sub" $
+trust rm(d, true, true)
+echo("done")
+
+// === commands_min__m10_rmdir_mktemp_sep ===
+let d = trust $ mktemp -d $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust rm(d, true, true)
+
+// === commands_min__m11_rmdir_mktemp_nodir ===
+let d = trust $ mktemp -d $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust rm(d, true, true)
+
+// === commands_min__m12_literal_var_mkdir ===
+let d = "/tmp/zz_r1_lit"
+trust $ mkdir "\${nameof(d)}" $
+trust $ ls -d "\${nameof(d)}" $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+
+// === commands_min__m13_literal_var_mkdir_only ===
+let d = "/tmp/zz_r1_lit2"
+trust $ mkdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust rm(d, true, true)
+
+// === shell10__t01_dollar_lt_cmdsubst_file ===
+let d = trust $ mktemp -d $
+trust $ printf 'hello\\nworld\\n' > "\${nameof(d)}/g.txt" $
+let content = trust $ < "\${nameof(d)}/g.txt" $
+echo("[{content}]")
+trust $ echo "\$\{{nameof(content)}//\$'\\n'/,}" $
+exit(status())
+
+// === shell10__t02_tac_sed_hold ===
+trust $ printf '1\\n2\\n3\\n' | sed '1!G;h;\$!d' $
+trust $ printf 'a\\nb\\nc\\n' | sed '\$d' $
+trust $ printf 'x y z\\n' | cut -d' ' -f2- $
+exit(status())
+
+// === shell10__t03_read_braced_group_file ===
+let d = trust $ mktemp -d $
+trust $ printf 'name=bob\\nage=7\\n' > "\${nameof(d)}/cfg" $
+trust $ \{ read -r k1; read -r k2; } < "\${nameof(d)}/cfg" $
+trust $ echo "\$k1 / \$k2" $
+exit(status())
+
+// === shell10__t04_ifs_newline_glob_star ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch 'a*b' ab $
+trust $ IFS=\$'\\n' $
+let files = trust $ printf '%s\\n' 'x y' 'z' $
+trust $ set -f $
+trust $ for f in \${nameof(files)}; do echo "<\$f>"; done $
+trust $ set +f $
+trust $ unset IFS $
+trust $ echo "\$\{{nameof(files)}//\$'\\n'/|}" $
+exit(status())
+
+// === shell10__t05_nullglob_loop ===
+trust $ shopt -s nullglob $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ for f in *.md; do echo "md \$f"; done $
+let arr = [Text]
+trust $ {nameof(arr)}=(*.md) $
+echo("n={len(arr)}")
+trust $ touch z.md y.md $
+trust $ {nameof(arr)}=(*.md) $
+trust $ echo "n=\$\{#{nameof(arr)}[@]} first=\$\{{nameof(arr)}[0]}" $
+exit(status())
+
+// === shell10__t06_star_vs_at_ifs ===
+trust $ show() \{ local IFS=-; echo "star: \$*"; echo "at: \$*"; } $
+trust $ show a b c $
+trust $ set -- "x y" z $
+trust $ IFS=: $
+trust $ echo "\$*" $
+trust $ echo "\$@" $
+exit(status())
+
+// === shell10__t07_trap_exit_output_status ===
+trust $ cleanup() \{ echo "cleanup rc=\$?"; } $
+trust $ trap cleanup EXIT $
+fun work(): Null? {
+    echo("working")
+    fail 3
+}
+trust work()
+echo("after work")
+exit(5)
+
+// === shell10__t08_last_arg_bang ===
+trust $ f() \{ echo "last=\$\{!#} count=\$#"; } $
+trust $ f one two "three four" $
+let args = ["a", "b", "c"]
+trust $ echo "\$\{{nameof(args)}[\$\{#{nameof(args)}[@]}-1]}" $
+exit(status())
+
+// === shell10__t09_read_n1_stdin_here ===
+let first = ""
+trust $ read -r -n 3 {nameof(first)} <<< "abcdef" $
+echo("first={first}")
+let second = ""
+trust $ read -r -n 2 {nameof(second)} <<< "xy" $
+echo("second={second}")
+
+// === shell10__t10_nl_cat_n_expand ===
+let d = trust $ mktemp -d $
+trust $ printf 'a\\tb\\nccc\\td\\n' > "\${nameof(d)}/t" $
+trust $ nl -ba "\${nameof(d)}/t" | sed 's/^ *//' $
+trust $ cat -n "\${nameof(d)}/t" | head -1 | tr -s ' ' $
+trust $ printf 'x\\ty\\n' | expand -t 4 | od -An -c | tr -s ' ' $
+exit(status())
+
+// === shell10__t11_mktemp_template_suffix ===
+import { ends_with } from "std/text"
+
+let f = trust $ mktemp "\$\{TMPDIR:-/tmp}/demo.XXXXXX.txt" $
+if {
+    ends_with(f, ".txt") {
+        echo("suffix ok")
+    }
+    else {
+        echo("bad")
+    }
+}
+trust rm(f, false, true)
+trust $ [ -e "\${nameof(f)}" ] && echo "still" || echo "gone" $
+exit(status())
+
+// === shell10__t12_while_pipeline_return ===
+let total = 0
+trust $ seq 1 4 | while read -r n; do [ "\$n" -eq 3 ] && break; {nameof(total)}=\$(({nameof(total)} + n)); done $
+echo("total={total}")
+trust $ printf 'b\\na\\n' | sort | \{ read -r first; echo "first=\$first"; } $
+exit(status())
+
+// === shell10__t13_heredoc_in_if_else ===
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-verbose} $
+if mode == "verbose" {
+    trust $ cat <<<"Mode: \${nameof(mode)}
+Args: \$#" $
+} else {
+    trust $ cat <<<'Mode: \$mode (literal \$#)' $
+}
+
+// === shell10__t14_printf_b_percent_escapes ===
+trust $ printf '%b|%s\\n' 'tab\\there' 'raw\\there' $
+trust $ printf '100%%\\n' $
+trust $ printf -- '-%s-\\n' flag $
+trust $ printf '%5.1f%%\\n' 42.25 $
+exit(status())
+
+// === shell10__t15_echo_dash_dash_and_options ===
+let msg = "-n is literal here"
+trust $ echo -- "\${nameof(msg)}" $
+trust $ echo "no newline" && echo "next" $
+trust $ echo -e "a\\tb" | od -An -c | tr -s ' ' $
+exit(status())
+
+// === shell10__t16_pipefail_while_exit ===
+trust $ set -o pipefail $
+let out = trust $ printf 'ok\\n' | grep ok | wc -l $
+echo("matched={out}")
+trust $ printf 'x\\n' | grep -q nomatch $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no match rc={status()}")
+}
+trust $ printf 'a\\n' | grep a | sort >/dev/null && echo "pipe ok" $
+exit(status())
+
+// === shell10__t17_fn_stdin_passthrough ===
+trust $ upper() \{ tr '[:lower:]' '[:upper:]'; } $
+trust $ prefix() \{ local p=\$1; while IFS= read -r line; do printf '%s%s\\n' "\$p" "\$line"; done; } $
+trust $ printf 'one\\ntwo\\n' | upper | prefix '> ' $
+trust $ echo "hi there" | prefix '# ' | upper $
+exit(status())
+
+// === shell10__t18_tee_multiple_fd ===
+let d = trust $ mktemp -d $
+trust $ \{ echo out1; echo err1 >&2; } 2> "\${nameof(d)}/err" | tee "\${nameof(d)}/out" >/dev/null $
+trust $ echo "out=\$(cat "\${nameof(d)}/out") err=\$(cat "\${nameof(d)}/err")" $
+exit(status())
+
+// === shell10__t19_while_read_sum_awk_fields ===
+let d = trust $ mktemp -d $
+trust $ printf 'sku1 4 2.50\\nsku2 1 10.00\\nsku3 3 0.75\\n' > "\${nameof(d)}/order" $
+let total = "0"
+trust $ while read -r sku qty price; do line=\$(awk -v q="\$qty" -v p="\$price" 'BEGIN \{ printf "%.2f", q * p }'); echo "\$sku \$line"; {nameof(total)}=\$(awk -v t="\${nameof(total)}" -v l="\$line" 'BEGIN \{ printf "%.2f", t + l }'); done < "\${nameof(d)}/order" $
+echo("total={total}")
+
+// === shell10__t20_sort_unique_join_multi ===
+let d = trust $ mktemp -d $
+trust $ printf 'b 2\\na 1\\nb 3\\n' | sort -k1,1 -s > "\${nameof(d)}/x" $
+trust $ printf 'a red\\nb blue\\n' > "\${nameof(d)}/y" $
+trust $ join "\${nameof(d)}/x" "\${nameof(d)}/y" | awk '\{print \$1, \$2, \$3}' $
+trust $ sort -u <<< "\$(printf 'z\\ny\\nz\\n')" $
+exit(status())
+
+// === shell10__t21_eval_builder_redirect ===
+trust $ d=\$(mktemp -d) $
+trust $ cmd="echo built > '\$d/b.txt'" $
+trust $ eval "\$cmd" $
+trust $ cat "\$d/b.txt" $
+trust $ run() \{ "\$@" 2>&1; } $
+trust $ run ls /nonexistent_dir_xyz_123 | grep -c 'No such' || true $
+exit(status())
+
+// === shell10__t22_dd_cmp_identical ===
+let d = trust $ mktemp -d $
+trust $ printf 'abcdefgh' > "\${nameof(d)}/src" $
+trust $ dd if="\${nameof(d)}/src" of="\${nameof(d)}/dst" bs=2 count=3 2>/dev/null $
+trust $ cat "\${nameof(d)}/dst" $
+echo("")
+trust $ cmp -s "\${nameof(d)}/src" "\${nameof(d)}/dst" && echo same || echo differ $
+trust $ cmp -s "\${nameof(d)}/src" <(printf 'abcdefgh') && echo proc-same $
+exit(status())
+
+// === shell10__t23_cd_pwd_logical_subshell ===
+let d = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(d)}/a/b" $
+trust $ ( cd "\${nameof(d)}/a" && cd b && basename "\$PWD" ) $
+trust $ basename "\$PWD" | grep -c . $
+trust $ cd "\${nameof(d)}/a" || exit 1 $
+trust $ basename "\$(pwd)" $
+exit(status())
+
+// === shell10__t24_here_string_while_array ===
+let stack = [Text]
+trust $ while IFS= read -r item; do {nameof(stack)}+=("\$item"); done <<< "\$(printf 'x\\n y \\n\\nz')" $
+echo("n={len(stack)}")
+trust $ printf '[%s]' "\$\{{nameof(stack)}[@]}" $
+echo("")
+
+// === shell10__t25_exit_status_from_read_pipeline ===
+let l = ""
+trust $ f() \{ printf 'a\\nb\\n' | while read -r {nameof(l)}; do [ "\${nameof(l)}" = b ] && return 4; done; return 0; } $
+trust $ f $
+echo("f={status()}")
+trust $ g() \{ false | true; } $
+trust $ g $
+echo("g={status()}")
+trust $ h() \{ ! grep -q z <<< abc; } $
+trust $ h $
+echo("h={status()}")
+
+// === shell10_u__u01_devstdin_cat ===
+trust $ echo "piped data" | cat /dev/stdin $
+trust $ echo "to stderr" > /dev/stderr $
+trust $ echo "to fd" >&2 $
+exit(status())
+
+// === shell10_u__u02_fd_variable_write ===
+let d = trust $ mktemp -d $
+trust $ exec 5>"\${nameof(d)}/v.txt" $
+let fd = 5
+trust $ printf 'via fd var\\n' >&"\${nameof(fd)}" $
+trust $ echo "second" 1>&\${nameof(fd)} $
+trust $ exec 5>&- $
+trust $ cat "\${nameof(d)}/v.txt" $
+exit(status())
+
+// === shell10_u__u05_cmd_v_or_brace_exit ===
+trust $ command -v definitely_not_a_cmd_zz >/dev/null || \{ echo "missing tool"; } $
+trust $ command -v sh >/dev/null && echo "have sh" $
+trust $ need() \{ command -v "\$1" >/dev/null 2>&1 || \{ echo "need \$1" >&2; return 1; }; } $
+trust $ need zz_nope $
+echo("rc={status()}")
+trust $ need printf $
+echo("rc={status()}")
+
+// === shell10_u__u06_cat_heredoc_pipe_grep ===
+trust $ cat <<<"apple
+banana
+cherry" | grep -n 'b' | sed 's/^/> /' $
+exit(status())
+
+// === shell10_u__u07_continue_outer_label ===
+for i in [1, 2, 3] {
+    for j in ["a", "b", "c"] {
+        if j == "b" {
+            trust $ continue 2 $
+        }
+        echo("{i}{j}")
+    }
+    echo("never")
+}
+
+// === shell10_u__u08_break_n_while ===
+let i = 0
+while true {
+    i = i + 1
+    for k in ["x", "y"] {
+        if i >= 2 {
+            trust $ break 2 $
+        }
+        echo("{i} {k}")
+    }
+}
+echo("i={i}")
+
+// === shell10_u__u09_process_sub_out_tee ===
+let d = trust $ mktemp -d $
+trust $ printf 'data\\n' | tee >(wc -c > "\${nameof(d)}/count") > "\${nameof(d)}/copy" $
+trust sleep(0)
+trust $ cat "\${nameof(d)}/copy" $
+trust $ cat "\${nameof(d)}/count" | tr -d ' ' $
+exit(status())
+
+// === shell10_u__u10_exec_log_redirect_all ===
+let d = trust $ mktemp -d $
+trust $ exec > "\${nameof(d)}/run.log" 2>&1 $
+echo("stdout line")
+trust $ echo "stderr line" >&2 $
+trust $ ls /definitely/not/here 2>/dev/null $
+trust $ exec >/dev/tty 2>/dev/null || true $
+trust $ cat "\${nameof(d)}/run.log" | sed 's/^/log: /' $
+exit(status())
+
+// === shell10_u__u11_printf_args_to_file_mapfile ===
+let d = trust $ mktemp -d $
+trust $ printf '%s\\n' "first arg" "second" "" "fourth" > "\${nameof(d)}/args" $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < "\${nameof(d)}/args" $
+echo("n={len(got)}")
+trust $ for (( i=0; i<\$\{#{nameof(got)}[@]}; i++ )); do echo "\$i:[\$\{{nameof(got)}[i]}]"; done $
+exit(status())
+
+// === shell10_u__u12_subshell_exit_vs_return ===
+fun f(): Null? {
+    trust $ ( exit 7 ) $
+    echo("in f: {status()}")
+    fail 2
+}
+trust f()
+echo("rc={status()}")
+let out = trust $ \{ ( echo partial; exit 3 ); } $
+echo("out={out} rc={status()}")
+
+// === shell10_u__u13_heredoc_var_quoting_mix ===
+let name = "World"
+let f = ""
+trust $ {nameof(f)}="\$\{TMPDIR:-/tmp}/x.\$\$" $
+trust $ cat > "\${nameof(f)}" <<<"Hello \${nameof(name)}
+Literal: \\\$name
+Cmd: \$(echo nested "\${nameof(name)}")" $
+trust $ cat "\${nameof(f)}" $
+trust rm(f, false, true)
+
+// === shell10_u__u14_wc_stdin_multiple_numbers ===
+let d = trust $ mktemp -d $
+trust $ printf 'a b\\nc\\n' > "\${nameof(d)}/one" $
+trust $ printf 'x\\n' > "\${nameof(d)}/two" $
+let lines_var = ""
+let words = ""
+let chars = ""
+trust $ read -r {nameof(lines_var)} {nameof(words)} {nameof(chars)} < <(cat "\${nameof(d)}/one" "\${nameof(d)}/two" | wc -lwc) $
+echo("lines={lines_var} words={words} chars={chars}")
+
+// === shell10_u__u15_while_read_here_multiline_var ===
+let cfg = "# comment
+key1 = value one
+   
+key2=two
+"
+trust $ while IFS='=' read -r k v; do case "\$k" in ''|\\#*) continue ;; esac; k=\$\{k// /}; v=\$\{v# }; echo "[\$k]=[\$v]"; done <<< "\${nameof(cfg)}" $
+exit(status())
+
+// === shell10_u__u16_grep_f_patterns_file ===
+let d = trust $ mktemp -d $
+trust $ printf 'ERROR\\nWARN\\n' > "\${nameof(d)}/pats" $
+trust $ printf 'info ok\\nERROR disk\\nWARN cpu\\ndebug\\n' | grep -f "\${nameof(d)}/pats" -n $
+trust $ printf 'x\\n' | grep -F -e '' -c $
+exit(status())
+
+// === shell10_u__u17_sed_multi_e_addr ===
+trust $ printf 'a\\nb\\nc\\nd\\n' | sed -e '2,3d' -e 's/a/A/' -e '\$a'"\\\\"'' -e 'END' $
+trust $ printf 'k=v\\n' | sed 's/\\(.*\\)=\\(.*\\)/\\2=\\1/' $
+exit(status())
+
+// === shell10_u__u18_awk_getline_file ===
+let d = trust $ mktemp -d $
+trust $ printf '1 one\\n2 two\\n' > "\${nameof(d)}/lookup" $
+trust $ printf '2\\n3\\n1\\n' | awk -v f="\${nameof(d)}/lookup" '
+  BEGIN \{ while ((getline line < f) > 0) \{ split(line, a, " "); name[a[1]] = a[2] } }
+  \{ print \$1, ((\$1 in name) ? name[\$1] : "?") }' $
+exit(status())
+
+// === shell10_u__u19_printf_newline_in_var_loop ===
+let list = trust $ printf 'z\\ny\\nx' $
+let n = 0
+let item = ""
+trust $ for {nameof(item)} in \${nameof(list)}; do {nameof(n)}=\$(({nameof(n)}+1)); done $
+echo("items={n}")
+trust $ while IFS= read -r {nameof(item)}; do echo "<\${nameof(item)}>"; done < <(printf '%s\\n' "\${nameof(list)}") $
+exit(status())
+
+// === shell10_u__u20_read_ere_backslash_escape ===
+trust $ printf 'a\\\\nb c\\n' | while read line; do echo "raw=[\$line]"; done $
+trust $ printf 'a\\\\nb c\\n' | while read -r line; do echo "r=[\$line]"; done $
+exit(status())
+
+// === shell10_v__v01_long_opts_equals ===
+trust $ set -- --name=bob --verbose -- --literal extra $
+let name = ""
+let verbose = 0
+while true {
+    trust $ [[ \$# -gt 0 ]] $
+    if status() != 0 { break }
+    trust $ case "\$1" in --name=*) {nameof(name)}="\$\{1#*=}" ;; --verbose) {nameof(verbose)}=1 ;; --) shift; break ;; *) echo "unknown \$1" ;; esac $
+    trust $ shift $
+}
+trust $ echo "name=\${nameof(name)} verbose=\${nameof(verbose)} rest=\$*" $
+exit(status())
+
+// === shell10_v__v02_slices_at_positional ===
+trust $ set -- a b c d e $
+trust $ echo "\$\{@:2}" $
+trust $ echo "\$\{@: -1}" $
+trust $ echo "\$\{*:2:2}" $
+trust $ printf '[%s]' "\$\{@:1:2}" $
+echo("")
+
+// === shell10_v__v03_getopts_shift_optind ===
+trust $ set -- -v -o out.txt file1 file2 $
+let verbose = 0
+let out = ""
+while true {
+    trust $ getopts "vo:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in v) {nameof(verbose)}=1 ;; o) {nameof(out)}=\$OPTARG ;; *) exit 2 ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ echo "v=\${nameof(verbose)} o=\${nameof(out)} files=\$#:\$1,\$2" $
+exit(status())
+
+// === shell10_v__v04_set_word_split_cmd ===
+trust $ set -- \$(printf '%s ' one two three) $
+trust $ echo "\$# args, last=\$3" $
+trust $ set -- \$(echo "a:b:c" | tr ':' ' ') $
+trust $ echo "\$2" $
+exit(status())
+
+// === shell10_v__v05_param_default_alt ===
+trust $ unset a $
+let b = ""
+trust $ c=val $
+trust $ echo "[\$\{a:+alt}] [\$\{{nameof(b)}:+alt}] [\$\{c:+alt}] [\$\{a:-d}]" $
+trust $ echo "[\$\{c:=newc}] [\$c]" $
+trust $ [[ -v a ]] && echo set || echo unset $
+trust $ [[ -v c ]] && echo csetr $
+exit(status())
+
+// === shell10_v__v06_brace_seq_and_list ===
+trust $ echo \{1..4} $
+trust $ echo \{a,b}\{x,y} $
+trust $ for i in \{03..05}; do printf '%s ' "\$i"; done $
+echo("")
+trust $ echo file\{1..2}.txt $
+exit(status())
+
+// === shell10_v__v07_read_from_cmdsubst_array ===
+let fields = ""
+trust $ IFS=\$' \\t\\n' read -r -a {nameof(fields)} <<< "\$(echo  one   two three)" $
+trust $ echo "n=\$\{#{nameof(fields)}[@]} f1=\$\{{nameof(fields)}[1]}" $
+let nums = [Text]
+trust $ read -r -a {nameof(nums)} <<< "\$(seq 3)" $
+trust $ echo "sum=\$(( {nameof(nums)}[0] + {nameof(nums)}[1] + {nameof(nums)}[2] ))" $
+exit(status())
+
+// === shell10_v__v08_printf_dash_v_and_str ===
+let hdr = ""
+trust $ printf -v {nameof(hdr)} '%-5s|%s' id name $
+trust $ printf '%s\\n' "\${nameof(hdr)}" $
+let row = ""
+trust $ printf -v {nameof(row)} '%05d:%s' 42 "x y" $
+echo(row)
+trust $ printf '%s\\n' "\$\{#{nameof(row)}}" $
+exit(status())
+
+// === shell10_v__v09_heredoc_to_fn_stdin ===
+trust $ count_words() \{ local n=0 line; while IFS= read -r line; do set -- \$line; n=\$((n + \$#)); done; echo "\$n"; } $
+trust $ count_words <<<'the quick brown
+fox' $
+exit(status())
+
+// === shell10_v__v10_args_to_function_quoted ===
+trust $ show() \{ printf '<%s>' "\$@"; echo; } $
+let args = ["a b", "", "c"]
+trust $ show "\$\{{nameof(args)}[@]}" $
+trust $ show \$\{{nameof(args)}[@]} $
+trust $ show "\$\{{nameof(args)}[*]}" $
+exit(status())
+
+// === shell10_v__v11_exit_code_names ===
+fun check(arg1: Text): Null? {
+    if {
+        arg1 == "ok" {
+            return null
+        }
+        arg1 == "warn" {
+            fail 1
+        }
+        else {
+            fail 127
+        }
+    }
+}
+for s in ["ok", "warn", "bogus"] {
+    trust check(s)
+    let rc = status()
+    echo("{s} -> {rc}")
+}
+
+// === shell10_v__v12_dollar_dash_and_hyphen ===
+trust $ case \$- in *e*) echo "errexit on" ;; *) echo "errexit off" ;; esac $
+trust $ set -u $
+$ set -e; case \$- in *e*) echo "now e" ;; esac; set +e $ failed(code) { exit(code) }
+
+// === shell10_v__v13_test_multiple_and_str_cmp ===
+let x = 10
+let y = 9
+if ((x > y) and ("{x}" != "")) or (false) {
+    echo("gt")
+}
+trust $ [ "\${nameof(x)}" \\> "\${nameof(y)}" ] && echo "string gt" || echo "string le" $
+trust $ [[ \${nameof(x)} > \${nameof(y)} ]] && echo "dbl gt" || echo "dbl le" $
+trust $ test "\${nameof(x)}" -eq 10 -a "\${nameof(y)}" -eq 9 && echo both $
+exit(status())
+
+// === shell10_v__v14_shift_loop_accum ===
+trust $ set -- 1 2 3 4 $
+let sum = 0
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ {nameof(sum)}=\$(( {nameof(sum)} + \$1 )) $
+    trust $ shift 2 2>/dev/null || shift $
+}
+trust $ echo "sum=\${nameof(sum)} left=\$#" $
+exit(status())
+
+// === shell10_v__v15_export_child_env_prefix ===
+trust $ export GREET=hi $
+trust $ sh -c 'echo "child=\$GREET"' $
+trust $ FOO=bar sh -c 'echo "prefix=\$FOO"' $
+trust $ echo "parent FOO=\$\{FOO-unset}" $
+exit(status())
+
+// === shell10_v__v16_array_printf_join_ifs ===
+let parts = ["x", "y", "z"]
+trust $ ( IFS=,; echo "\$\{{nameof(parts)}[*]}" ) $
+let joined = trust $ IFS=-; printf '%s' "\$\{{nameof(parts)}[*]}" $
+echo(joined)
+
+// === shell10_v__v17_while_getline_style_fd ===
+let d = trust $ mktemp -d $
+trust $ printf 'l1\\nl2\\nl3\\n' > "\${nameof(d)}/f" $
+trust $ exec 6< "\${nameof(d)}/f" $
+let a = ""
+trust $ read -r {nameof(a)} <&6 $
+let b = ""
+trust $ read -r {nameof(b)} <&6 $
+trust $ exec 6<&- $
+echo("{a} {b}")
+
+// === shell10_v__v18_numeric_string_compare_pad ===
+for n in [7, 42, 100] {
+    let padded = ""
+    trust $ printf -v {nameof(padded)} '%03d' "\${nameof(n)}" $
+    trust $ [ "\${nameof(padded)}" \\< "050" ] && echo "\${nameof(padded)} less" || echo "\${nameof(padded)} notless" $
+}
+
+// === shell10_v__v19_ternary_chain_arith_out ===
+for n in [3, 15, 9] {
+    let r = n % 15 == 0 then 0 else n % 3 == 0 then 3 else n % 5 == 0 then 5 else n
+    echo("{n}:{r}")
+}
+
+// === shell10_v__v20_quoted_heredoc_fn_def_write ===
+let d = trust $ mktemp -d $
+trust $ cat > "\${nameof(d)}/lib.sh" <<<'greet() \{ echo "hello \$1"; }' $
+trust $ source "\${nameof(d)}/lib.sh" $
+trust $ greet world $
+trust $ . "\${nameof(d)}/lib.sh" && greet again $
+exit(status())
+
+// === shell10_w__w01_fn_reads_file_loop_redirect ===
+let d = trust $ mktemp -d $
+trust $ printf 'a 1\\nb 2\\n' > "\${nameof(d)}/in" $
+trust $ sum_col2() \{ local total=0 k v; while read -r k v; do total=\$((total + v)); done < "\$1"; echo "\$total"; } $
+trust $ echo "sum=\$(sum_col2 "\${nameof(d)}/in")" $
+exit(status())
+
+// === shell10_w__w02_fn_log_tee_append ===
+let d = trust $ mktemp -d $
+let LOG = "{d}/app.log"
+trust $ log() \{ echo "[app] \$*" | tee -a "\${nameof(LOG)}"; } $
+trust $ log start $
+trust $ log "second entry" $
+trust $ wc -l < "\${nameof(LOG)}" | tr -d ' ' $
+exit(status())
+
+// === shell10_w__w03_cmd_output_capture_rc ===
+let out = trust $ ls /no/such/dir_qq 2>&1 $
+let rc = status()
+echo("rc={rc}")
+trust $ echo "has msg: \$([[ \${nameof(out)} == *"No such"* ]] && echo yes || echo no)" $
+trust $ res=\$(grep -c x /dev/null 2>/dev/null) $
+if status() != 0 {
+    echo("grep failed")
+}
+trust $ echo "res=[\$res]" $
+exit(status())
+
+// === shell10_w__w04_printf_user_format ===
+let fmt = "%s=%d\\n"
+trust $ printf "\${nameof(fmt)}" width 80 $
+trust $ printf "\${nameof(fmt)}" height 24 $
+trust $ printf '%s\\n' "\${nameof(fmt)}" $
+exit(status())
+
+// === shell10_w__w05_fn_stdin_consumed_by_cmd ===
+trust $ first_line() \{ head -n1; } $
+trust $ printf 'one\\ntwo\\nthree\\n' | \{ first_line; echo "rest:"; cat; } $
+exit(status())
+
+// === shell10_w__w06_heredoc_cmdsubst_fn ===
+trust $ report() \{ local host=box1; cat <<<"host: \$host
+files: \$(ls -1 /dev/null | wc -l)
+time-less: ok"; } $
+trust $ report | sed 's/:/ ->/' $
+exit(status())
+
+// === shell10_w__w07_pipe_out_of_fn_into_while_count ===
+let i = 0
+trust $ emit() \{ for {nameof(i)} in 1 2 3 4; do echo "item\${nameof(i)}"; done; } $
+trust $ emit | grep -v 2 | while read -r item; do echo "got \$item"; done $
+trust $ emit | wc -l $
+exit(status())
+
+// === shell10_w__w08_local_fd_and_cmd_status ===
+fun check_disk() {
+    let out = ""
+    out = trust $ printf 'x\\n' | grep -q y; echo \$? $
+    echo(out)
+}
+check_disk()
+
+// === shell10_w__w09_tr_delete_range_pipeline ===
+let s = "Hello, World! 123"
+trust $ echo "\${nameof(s)}" | tr -d '[:punct:][:digit:]' $
+trust $ echo "\${nameof(s)}" | tr -cd '[:alpha:]\\n' | tr 'A-Z' 'a-z' $
+trust $ echo "\${nameof(s)}" | tr -s ' ' '_' $
+exit(status())
+
+// === shell10_w__w10_sort_by_length_awk ===
+trust $ printf 'ccc\\na\\nbb\\n' | awk '\{ print length(\$0) "\\t" \$0 }' | sort -n | cut -f2 $
+exit(status())
+
+// === shell10_w__w11_read_timeout_absent_stdin ===
+trust $ read -t 1 -r line $
+if status() == 0 {
+    trust $ echo "got \$line" $
+} else {
+    echo("no input rc={status()}")
+}
+
+// === shell10_w__w12_fn_return_array_via_printf ===
+trust $ list_users() \{ printf '%s\\n' carol alice bob; } $
+let users = [Text]
+trust $ mapfile -t {nameof(users)} < <(list_users | sort) $
+trust $ echo "\$\{{nameof(users)}[*]}" $
+trust $ echo "first=\$\{{nameof(users)}[0]} count=\$\{#{nameof(users)}[@]}" $
+exit(status())
+
+// === shell10_w__w13_exit_in_fn_with_trap_out ===
+trust $ trap 'echo "bye \$?"' EXIT $
+trust $ fail() \{ echo "failing: \$1" >&2; exit "\$\{2:-3}"; } $
+trust $ fail "disk" 9 $
+echo("unreachable")
+
+// === shell10_w__w14_multi_redir_loop_done_file ===
+let d = trust $ mktemp -d $
+trust $ for n in 1 2 3; do echo "row \$n"; [ "\$n" -eq 2 ] && echo "err \$n" >&2; done > "\${nameof(d)}/out" 2> "\${nameof(d)}/err" $
+trust $ echo "out=\$(wc -l < "\${nameof(d)}/out") err=\$(cat "\${nameof(d)}/err")" $
+exit(status())
+
+// === shell10_w__w15_grep_pipe_cut_fn_return ===
+trust $ get_port() \{ grep -E '^port=' <<< "\$1" | cut -d= -f2; } $
+let p = trust $ get_port "\$(printf 'host=x\\nport=8080\\n')" $
+echo("port={p}")
+trust $ get_port "nothing" || echo "fallback" $
+exit(status())
+
+// === shell10_w__w16_xargs_placeholder_sh ===
+trust $ printf 'a.txt\\nb.txt\\n' | xargs -I\{} sh -c 'echo "file: \{}"' $
+trust $ printf '1 2 3\\n' | xargs -d' ' -n1 echo item: $
+exit(status())
+
+// === shell10_w__w17_dash_as_arg_and_redirect_order ===
+let d = trust $ mktemp -d $
+trust $ echo "x" > "\${nameof(d)}/a" $
+trust $ cat "\${nameof(d)}/a" - < /dev/null | head -n 5 $
+trust $ printf 'piped\\n' | cat "\${nameof(d)}/a" - $
+exit(status())
+
+// === shell10_w__w18_arith_in_redirect_filename ===
+let d = trust $ mktemp -d $
+let i = 2
+trust $ echo "shard \${nameof(i)}" > "\${nameof(d)}/part-\$(({nameof(i)} * 10)).txt" $
+trust $ ls "\${nameof(d)}" | sed 's/[0-9]/N/g' $
+trust $ cat "\${nameof(d)}/part-20.txt" $
+exit(status())
+
+// === shell10_w__w19_pipe_fn_stdin_ignored ===
+trust $ noin() \{ echo "fixed"; } $
+trust $ echo "ignored" | noin $
+trust $ noin < /dev/null $
+exit(status())
+
+// === shell10_w__w20_cmd_not_found_pipeline_rc ===
+trust $ nosuch_cmd_qq | cat $
+echo("rc={status()}")
+trust $ echo ok | nosuch_cmd_qq 2>/dev/null $
+echo("rc2={status()}")
+
+// === shell2__p01_proc_subst_read ===
+trust $ while IFS= read -r line; do echo "got: \$line"; done < <(printf '%s\\n' alpha beta gamma) $
+exit(status())
+
+// === shell2__p02_proc_subst_diff_args ===
+trust $ printf 'a\\nb\\nc\\n' > left.txt $
+trust $ printf 'a\\nx\\nc\\n' > right.txt $
+trust $ cat <(sort left.txt) <(sort -r right.txt) $
+exit(status())
+
+// === shell2__p03_proc_subst_out ===
+trust $ echo "hello from tee" | tee >(tr a-z A-Z) > out_plain.txt $
+trust sleep(0.2)
+trust $ cat out_plain.txt $
+exit(status())
+
+// === shell2__p04_exec_redirect_log ===
+trust $ exec >log.txt 2>&1 $
+echo("first")
+trust $ echo "second" >&2 $
+trust $ ls log.txt >/dev/null $
+exit(status())
+
+// === shell2__p05_exec_fd3 ===
+trust $ exec 3>data.txt $
+trust $ echo "one" >&3 $
+trust $ echo "two" >&3 $
+trust $ exec 3>&- $
+trust $ cat data.txt $
+exit(status())
+
+// === shell2__p06_fd_dup_stderr ===
+trust $ f() \{ echo "out"; echo "err" >&2; } $
+trust $ f 2>&1 | sort $
+trust $ f >both.txt 2>&1 $
+trust $ wc -l < both.txt $
+exit(status())
+
+// === shell2__p07_tee_append ===
+trust $ echo first | tee t.txt >/dev/null $
+trust $ echo second | tee -a t.txt $
+trust $ cat t.txt $
+exit(status())
+
+// === shell2__p08_xargs_echo ===
+trust $ printf '%s\\n' one two three | xargs echo items: $
+trust $ printf 'a b c' | xargs -n1 echo "[" "]" $
+exit(status())
+
+// === shell2__p09_find_exec_tmp ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir sub $
+trust $ echo hi > sub/a.log $
+trust $ echo yo > b.log $
+trust $ find . -name '*.log' -type f -exec wc -c \{} \\; | sort $
+trust rm(d, true, true)
+
+// === shell2__p10_source_generated ===
+trust $ cat > gen.sh <<<'GREETING="hi there"
+COUNT=3
+greet() \{ echo "greet \$1"; }' $
+trust $ . ./gen.sh $
+trust $ greet "\$GREETING" $
+trust $ echo "count=\$COUNT" $
+exit(status())
+
+// === shell2__p11_readonly_var ===
+trust $ readonly LIMIT=10 $
+trust $ echo "limit is \$LIMIT" $
+trust $ readonly -p | grep -c LIMIT $
+exit(status())
+
+// === shell2__p12_declare_int_upper ===
+trust $ declare -i total=0 $
+trust $ declare -u name='hello' $
+trust $ declare -l lower='MiXeD' $
+trust $ total+=5 $
+trust $ total+=7 $
+trust $ echo "\$total \$name \$lower" $
+exit(status())
+
+// === shell2__p13_local_array ===
+fun fill() {
+    let items = ["x", "y", "z"]
+    items += ["w"]
+    trust $ echo "\$\{#{nameof(items)}[@]} \$\{{nameof(items)}[*]}" $
+}
+fill()
+fill()
+
+// === shell2__p14_printf_v ===
+let msg = ""
+trust $ printf -v {nameof(msg)} '%s-%03d' code 7 $
+echo(msg)
+let arr_str = ""
+trust $ printf -v {nameof(arr_str)} '%5s|' ab $
+echo("[{arr_str}]")
+
+// === shell2__p15_nullglob_empty ===
+trust $ shopt -s nullglob $
+let files = [Text]
+trust $ {nameof(files)}=(*.nothere) $
+echo("count={len(files)}")
+trust $ for f in *.zzz; do echo "never \$f"; done $
+echo("done")
+
+// === shell2__p16_glob_classes ===
+trust $ touch apple.txt banana.txt cherry.txt ab.md a1.md $
+trust $ echo *.txt $
+trust $ echo [ab]* $
+trust $ echo ?????.txt $
+trust $ echo a?.md $
+exit(status())
+
+// === shell2__p17_extglob ===
+trust $ shopt -s extglob $
+trust $ touch x.c x.h x.o $
+trust $ for f in *.@(c|h); do echo "src: \$f"; done $
+trust $ echo "not c: \$(ls !(*.c) 2>/dev/null)" $
+exit(status())
+
+// === shell2__p18_brace_expand ===
+trust $ mkdir -p d/\{a,b}/\{1..2} $
+trust $ echo \{1..3}\{a,b} $
+trust $ find d -type d | sort $
+trust $ echo file\{_x,_y}.txt $
+exit(status())
+
+// === shell2__p19_cd_dash_pushd ===
+let base = trust $ mktemp -d $
+trust $ mkdir "\${nameof(base)}/one" "\${nameof(base)}/two" $
+trust $ cd "\${nameof(base)}/one" || exit 1 $
+trust $ cd "\${nameof(base)}/two" || exit 1 $
+trust $ cd - >/dev/null $
+trust $ echo "now: \$(basename "\$PWD")" $
+trust $ pushd "\${nameof(base)}/one" >/dev/null $
+trust $ echo "stack depth: \$(dirs -v | wc -l)" $
+trust $ popd >/dev/null $
+trust $ echo "back: \$(basename "\$PWD") old: \$(basename "\$OLDPWD")" $
+trust rm(base, true, true)
+
+// === shell2__p20_wait_bg_deterministic ===
+trust $ \{ ( sleep 0.1; echo "job1 done" ) & } $
+let pid1 = ""
+trust $ {nameof(pid1)}=\$! $
+trust $ \{ ( exit 3 ) & } $
+let pid2 = ""
+trust $ {nameof(pid2)}=\$! $
+trust $ wait "\${nameof(pid2)}" $
+echo("rc2={status()}")
+trust $ wait "\${nameof(pid1)}" $
+echo("rc1={status()}")
+
+// === shell2__p21_command_builtin ===
+trust $ echo() \{ printf 'wrapped: %s\\n' "\$*"; } $
+echo("one")
+trust $ command echo two $
+trust $ builtin echo three $
+exit(status())
+
+// === shell2__p22_alias_expand ===
+trust $ shopt -s expand_aliases $
+trust $ alias greet='echo hello' $
+trust $ greet world $
+trust $ alias ll='ls -1 /dev/null' $
+trust $ ll $
+exit(status())
+
+// === shell2__p23_env_export_child ===
+trust $ export SHARED_V=abc $
+let LOCAL_V = "xyz"
+trust $ env GREETING=hey sh -c 'echo "\$GREETING"' $
+trust $ bash -c 'echo "shared=\$SHARED_V local=[\$LOCAL_V]"' $
+exit(status())
+
+// === shell2_min__j1 ===
+trust $ echo x \\; | cat $
+exit(status())
+
+// === shell2_min__j2 ===
+trust $ find . -exec echo \{} \\; | sort $
+exit(status())
+
+// === shell2_min__j3 ===
+echo("x ;")
+
+// === shell2_min__j4 ===
+trust $ find . -exec echo \{} \\; $
+exit(status())
+
+// === shell2_min__k1 ===
+trust $ while read -r l; do echo hi; done < <(echo alpha) $
+exit(status())
+
+// === shell2_min__k2 ===
+trust $ while read -r l; do echo "\$l"; done < <(echo alpha) $
+exit(status())
+
+// === shell2_min__k3 ===
+trust $ while read -r l; do echo hi; done < <(cat /dev/null) $
+exit(status())
+
+// === shell2_min__k4 ===
+trust $ printf "%s\\n" a $
+exit(status())
+
+// === shell2_min__k5 ===
+echo("a\\nb")
+
+// === shell2_min__m01a ===
+trust $ while read -r line; do echo "got: \$line"; done < <(echo alpha) $
+exit(status())
+
+// === shell2_min__m01b ===
+trust $ cat < <(printf '%s\\n' alpha beta) $
+exit(status())
+
+// === shell2_min__m01c ===
+trust $ cat < <(echo alpha beta) $
+exit(status())
+
+// === shell2_min__m09a ===
+trust $ find . -type f -exec wc -c \{} \\; $
+exit(status())
+
+// === shell2_min__m09c ===
+trust $ echo \{} \\; $
+exit(status())
+
+// === shell2_min__m17a ===
+trust $ shopt -s extglob $
+trust $ touch x.c x.h $
+trust $ echo *.@(c|h) $
+exit(status())
+
+// === shell2_min__m17b ===
+trust $ shopt -s extglob $
+trust $ touch x.c x.h $
+trust $ echo *.@(c) $
+exit(status())
+
+// === shell2_min__m17c ===
+trust $ shopt -s extglob $
+trust $ touch x.c x.h $
+trust $ echo @(x.c|x.h) $
+exit(status())
+
+// === shell2_min__n01 ===
+trust $ while true; do break; done < <(echo alpha) $
+exit(status())
+
+// === shell2_min__n04 ===
+trust $ shopt -s extglob $
+trust $ for f in *.@(c|h); do echo "src: \$f"; done $
+trust $ echo "x" >/dev/null $
+exit(status())
+
+// === shell2_min__n05 ===
+trust $ shopt -s extglob $
+trust $ for f in *.@(c|h); do echo "src: \$f"; done $
+echo("done")
+
+// === shell2_min__n06 ===
+trust $ shopt -s extglob $
+trust $ touch x.c x.h $
+trust $ for f in *.@(c|h); do echo "src: \$f"; done $
+exit(status())
+
+// === shell2_min__n08 ===
+trust $ while read -r line; do echo "got: \$line"; done < <(printf '%s\\n' alpha) $
+exit(status())
+
+// === shell2_min__n09 ===
+trust $ cat < <(echo alpha) $
+exit(status())
+
+// === shell3__s01_heredoc_dash_tabs ===
+let name = "world"
+trust $ cat <<<"hello \${nameof(name)}
+indented once
+done" $
+exit(status())
+
+// === shell3__s02_heredoc_quoted_cmdsubst ===
+let v = "abc"
+trust $ cat <<<'literal \$v \$(echo no) `echo no`' $
+trust $ cat <<<"expanded \${nameof(v)} \$(echo yes) `echo tick`" $
+exit(status())
+
+// === shell3__s03_cmdsubst_nested ===
+let x = trust $ echo "outer [\$(echo "inner \$(printf '%s' deep)")]" $
+echo(x)
+let y = ""
+trust $ {nameof(y)}=`echo "a \\`echo b\\` c"` $
+echo(y)
+
+// === shell3__s04_pipeline_grep_sed_sort ===
+trust $ printf '%s\\n' 'error: disk full' 'info: ok' 'error: timeout' 'warn: slow' > log.txt $
+trust $ grep 'error' log.txt | sed 's/^error: //' | sort -r $
+trust $ grep -v info log.txt | wc -l $
+exit(status())
+
+// === shell3__s05_awk_uniq_count ===
+trust $ printf '%s\\n' apple pear apple fig pear apple > fruits.txt $
+trust $ sort fruits.txt | uniq -c | sort -rn | head -2 $
+trust $ awk '\{ total[\$1]++ } END \{ for (k in total) print k, total[k] | "sort" }' fruits.txt $
+exit(status())
+
+// === shell3__s06_cut_tr_pipeline ===
+let line = "alice:x:1001:admin,staff"
+trust $ echo "\${nameof(line)}" | cut -d: -f1,3 | tr ':' '=' $
+trust $ echo "\${nameof(line)}" | tr -d ':,' | wc -c $
+trust $ echo "HELLO" | tr 'A-Z' 'a-z' $
+exit(status())
+
+// === shell3__s07_redir_append_both ===
+trust $ echo one > out.txt $
+trust $ echo two >> out.txt $
+trust $ ls nope_missing_file >> out.txt 2>&1 $
+trust $ cat out.txt $
+trust $ ls nope_missing_file &>> out.txt $
+trust $ echo "lines: \$(wc -l < out.txt)" $
+exit(status())
+
+// === shell3__s08_amp_redirect_both_fresh ===
+trust $ f() \{ echo "to stdout"; echo "to stderr" >&2; } $
+trust $ f &> combined.txt $
+echo("content:")
+trust $ cat combined.txt $
+trust $ f 2>/dev/null $
+echo("exit={status()}")
+
+// === shell3__s09_stdout_to_stderr ===
+trust $ warn() \{ echo "warning: \$*" >&2; } $
+trust $ warn "first" $
+trust $ \{ echo "block out"; echo "block err" >&2; } 2>/dev/null $
+trust $ echo "visible" 1>&2 $
+echo("stdout line")
+
+// === shell3__s10_fd3_read_write ===
+trust $ printf 'x1\\nx2\\nx3\\n' > src.txt $
+trust $ exec 3<src.txt $
+let a = ""
+trust $ read -r {nameof(a)} <&3 $
+let b = ""
+trust $ read -r {nameof(b)} <&3 $
+echo("a={a} b={b}")
+trust $ exec 3<&- $
+trust $ exec 4>result.txt $
+trust $ echo "to fd4" >&4 $
+trust $ exec 4>&- $
+trust $ cat result.txt $
+exit(status())
+
+// === shell3__s11_stdin_redirect_wc ===
+trust $ printf 'one two\\nthree\\n' > words.txt $
+trust $ wc -w < words.txt $
+let count = trust $ wc -l <words.txt $
+echo("lines={count}")
+let first = ""
+trust $ read -r {nameof(first)} < words.txt $
+echo("first=[{first}]")
+
+// === shell3__s12_mkdir_cp_mv_rm ===
+trust $ mkdir -p base/a/b/c $
+trust $ echo data > base/a/file.txt $
+trust $ cp -r base copy $
+trust mv("copy/a/file.txt", "copy/moved.txt")
+trust $ rm -f copy/moved.txt nothing_here $
+trust $ ls -R copy | head -20 $
+trust $ test -d copy/a/b && echo "dir ok" $
+exit(status())
+
+// === shell3__s13_test_file_ops ===
+trust touch("empty.txt")
+trust $ echo hi > full.txt $
+trust $ mkdir d $
+trust $ [ -f empty.txt ] && echo "f1" $
+trust $ [ -s empty.txt ] || echo "empty" $
+trust $ [ -s full.txt ] && echo "nonempty" $
+trust $ [ -d d ] && echo "d1" $
+trust $ [ -e missing ] || echo "missing" $
+trust $ test -x /bin/sh $
+if status() == 0 {
+    echo("exec")
+}
+trust $ [[ -f full.txt && ! -d full.txt ]] && echo "regular" $
+exit(status())
+
+// === shell3__s14_cd_pushd_popd ===
+let root = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(root)}/one/two" $
+trust $ pushd "\${nameof(root)}/one" >/dev/null $
+trust $ pushd two >/dev/null $
+trust $ echo "depth: \$(dirs -v | wc -l)" $
+trust $ basename "\$PWD" $
+trust $ popd >/dev/null $
+trust $ basename "\$PWD" $
+trust $ popd >/dev/null $
+trust $ [ "\$PWD" = "\$OLDPWD" ] && echo "back" $
+trust rm(root, true, true)
+
+// === shell3__s15_cd_fail_or ===
+trust $ cd /no/such/dir/here 2>/dev/null || echo "cd failed" $
+trust $ cd "\$(mktemp -d)" && pwd >/dev/null && echo "moved" $
+trust $ cd / && echo "root: \$(pwd)" $
+exit(status())
+
+// === shell3__s16_brace_expansion ===
+trust $ echo \{a,b,c}\{1,2} $
+trust $ echo \{1..5} $
+trust $ echo \{05..10..2} $
+trust $ echo pre\{x,y}post $
+trust $ for f in file\{1..3}.txt; do echo "\$f"; done $
+trust $ mkdir -p dir/\{alpha,beta}/sub $
+trust $ ls dir $
+exit(status())
+
+// === shell3__s17_tilde_home_expand ===
+trust $ HOME=/tmp/fakehome $
+trust $ echo ~ $
+trust $ echo ~/docs $
+let x = ""
+trust $ {nameof(x)}=~ $
+echo(x)
+echo("~ is not expanded")
+trust $ echo a=~/bin $
+exit(status())
+
+// === shell3__s18_command_v_type ===
+trust $ command -v ls >/dev/null $
+if status() == 0 {
+    echo("ls found")
+}
+trust $ command -v no_such_cmd_xyz || echo "not found" $
+trust $ type -t echo $
+trust $ type -t if $
+trust $ f() \{ :; } $
+trust $ type -t f $
+trust $ command -v f $
+exit(status())
+
+// === shell3__s19_xargs_tee ===
+trust $ printf '%s\\n' a b c d | xargs -n 2 echo pair: $
+trust $ printf '1 2 3\\n' | xargs -I\{} echo "item=\{}" $
+trust $ echo hello | tee copy1.txt copy2.txt >/dev/null $
+trust $ cat copy1.txt copy2.txt $
+trust $ echo more | tee -a copy1.txt | wc -l $
+exit(status())
+
+// === shell3__s20_printf_v_array_index ===
+let row = ""
+trust $ printf -v {nameof(row)} '%-6s|%4d' name 42 $
+echo("[{row}]")
+let dyn = ""
+trust $ printf -v "{nameof(dyn)}" '%s' "dynamic" $
+echo(dyn)
+let arr = [Text]
+trust $ printf -v {nameof(arr)}[0] '%s' zero $
+trust $ echo "\$\{{nameof(arr)}[0]}" $
+exit(status())
+
+// === shell3__s21_bg_wait_collect ===
+trust $ work() \{ sleep 0.1; echo "job \$1 done"; } $
+trust $ work 1 > j1.txt & $
+let p1 = ""
+trust $ {nameof(p1)}=\$! $
+trust $ work 2 > j2.txt & $
+trust $ wait "\${nameof(p1)}" $
+echo("p1 rc={status()}")
+trust $ wait $
+trust $ cat j1.txt j2.txt $
+exit(status())
+
+// === shell3__s22_glob_sort_while ===
+trust $ mkdir -p logs && cd logs $
+trust $ touch b.log a.log c.txt $
+let f = ""
+trust $ for {nameof(f)} in *.log; do echo "log: \${nameof(f)}"; done $
+let n = 0
+trust $ for {nameof(f)} in *.none; do {nameof(n)}=\$(({nameof(n)}+1)); done $
+echo("n={n} pattern={f}")
+trust $ printf '%s\\n' *.txt | while IFS= read -r name; do echo "txt: \$name"; done $
+trust cd("..")
+
+// === shell3_min3__m02_command_v_func ===
+trust $ f() \{ :; } $
+trust $ command -v f $
+echo("rc={status()}")
+
+// === shell3_min3__m04_printf_v_array_elem ===
+let arr = [Text]
+trust $ printf -v {nameof(arr)}[0] "%s" zero $
+trust $ echo "\$\{{nameof(arr)}[0]}" $
+exit(status())
+
+// === shell3_min3__m05_type_used_func ===
+trust $ f() \{ :; } $
+trust $ f $
+trust $ echo "\$(type -t f)" $
+exit(status())
+
+// === shell4__e01_exec_read_u3 ===
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > in.txt $
+trust $ exec 3< in.txt $
+let first = ""
+trust $ read -u 3 {nameof(first)} $
+let second = ""
+trust $ read -u 3 {nameof(second)} $
+echo("first={first} second={second}")
+trust $ exec 3<&- $
+exit(status())
+
+// === shell4__e02_exec_out_restore ===
+trust $ exec 5>&1 $
+trust $ exec >out.txt $
+echo("captured line")
+trust $ exec 1>&5 5>&- $
+echo("back on stdout")
+trust $ cat out.txt $
+exit(status())
+
+// === shell4__e03_while_read_procsubst_here ===
+trust $ while IFS=: read -r user _ uid _; do echo "\$user -> \$uid"; done <<< "root:x:0:0
+daemon:x:1:1
+bob:x:1000:1000" $
+exit(status())
+
+// === shell4__e04_while_read_procsubst_sort ===
+trust $ printf '%s\\n' pear apple fig > words.txt $
+let count = 0
+trust $ while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}:\$w"; done < <(sort words.txt) $
+echo("total={count}")
+
+// === shell4__e05_tee_procsubst ===
+trust $ echo "hello world" | tee >(tr a-z A-Z > upper.txt) >(wc -c > count.txt) > plain.txt $
+trust sleep(0.2)
+trust $ cat plain.txt $
+trust $ cat upper.txt $
+trust $ cat count.txt $
+exit(status())
+
+// === shell4__e06_fn_redirect ===
+trust $ emit() \{ echo "out: \$1"; echo "err: \$1" >&2; } $
+trust $ emit one > fo.txt 2> fe.txt $
+trust $ emit two >> fo.txt 2>> fe.txt $
+trust $ cat fo.txt $
+trust $ cat fe.txt $
+exit(status())
+
+// === shell4__e07_group_redirect_pipe ===
+trust $ \{ echo "line b"; echo "line a"; echo "line c"; } | sort > sorted.txt $
+trust $ cat sorted.txt $
+trust $ \{ echo err1; echo err2; } 2>&1 >/dev/null | wc -l $
+exit(status())
+
+// === shell4__e08_cmdsubst_2redir ===
+let result = trust $ ls /nonexistent_dir_xyz 2>&1 | head -n 1 | wc -c $
+trust $ echo "len nonzero: \$([ "\${nameof(result)}" -gt 0 ] && echo yes || echo no)" $
+let out = trust $ echo visible; echo hidden >&2 2>/dev/null $
+echo("out=[{out}]")
+
+// === shell4__e09_noclobber ===
+trust $ set -o noclobber $
+trust $ echo first > nc.txt $
+trust $ echo second > nc.txt 2>/dev/null $
+echo("rc={status()}")
+trust $ echo third >| nc.txt $
+trust $ cat nc.txt $
+trust $ set +o noclobber $
+trust $ echo fourth > nc.txt $
+trust $ cat nc.txt $
+exit(status())
+
+// === shell4__e10_readwrite_fd ===
+trust $ printf 'seed\\n' > rw.txt $
+trust $ exec 3<> rw.txt $
+let line = ""
+trust $ read -r -u 3 {nameof(line)} $
+echo("read: {line}")
+trust $ printf 'appended\\n' >&3 $
+trust $ exec 3>&- $
+trust $ cat rw.txt $
+exit(status())
+
+// === shell4__e11_cd_in_function ===
+trust $ mkdir -p sub/deep $
+trust $ enter() \{ cd "\$1" || return 1; pwd -P | sed 's#.*/sub#sub#'; } $
+trust $ enter sub/deep $
+trust $ echo "after fn: \$(basename "\$PWD")" $
+trust $ ( cd .. && echo "in subshell: \$(basename "\$PWD")" ) $
+trust $ echo "still: \$(basename "\$PWD")" $
+exit(status())
+
+// === shell4__e12_find_print0_xargs ===
+trust $ mkdir -p tree/a tree/b $
+trust $ touch "tree/a/one file.txt" "tree/b/two.txt" tree/a/three.log $
+trust $ find tree -name '*.txt' -print0 | sort -z | xargs -0 -n1 printf '[%s]\\n' $
+trust $ find tree -type f -print0 | xargs -0 -I\{} basename \{} | sort $
+exit(status())
+
+// === shell4__e13_sort_t_k ===
+trust $ cat > paths.txt <<<'/usr/bin/zip
+/etc/hosts
+/usr/lib/aaa
+/bin/sh' $
+trust $ sort -t/ -k3,3 paths.txt $
+trust $ echo --- $
+trust $ sort -t / -k2 -r paths.txt $
+exit(status())
+
+// === shell4__e14_awk_v_var ===
+let sep = ":"
+let min = 2
+trust $ printf 'a:1\\nb:5\\nc:3\\nd:0\\n' > kv.txt $
+trust $ awk -v sep="\${nameof(sep)}" -v min="\${nameof(min)}" -F"\${nameof(sep)}" '\$2 >= min \{ print \$1 sep \$2 }' kv.txt $
+trust $ awk -v label=total '\{ s += \$2 } END \{ print label, s }' FS=: kv.txt $
+exit(status())
+
+// === shell4__e15_sed_inplace_tmp ===
+trust $ printf 'debug=1\\nname=old\\n' > conf.ini $
+let tmp = trust $ mktemp $
+trust $ sed 's/old/new/' conf.ini > "\${nameof(tmp)}" && mv "\${nameof(tmp)}" conf.ini $
+trust $ sed -i.bak 's/debug=1/debug=0/' conf.ini $
+trust $ cat conf.ini $
+trust $ ls conf.ini.bak >/dev/null && echo "backup ok" $
+exit(status())
+
+// === shell4__e16_mktemp_trap_cleanup ===
+trust $ tmpdir=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$tmpdir"; echo cleaned' EXIT $
+trust $ echo data > "\$tmpdir/f" $
+trust $ cat "\$tmpdir/f" $
+trust $ [ -d "\$tmpdir" ] && echo "exists before exit" $
+exit(status())
+
+// === shell4__e17_trap_return ===
+fun helper() {
+    trust $ trap 'echo "return trap fired"' RETURN $
+    echo("in helper")
+}
+helper()
+echo("after helper")
+trust $ trap - RETURN $
+echo("done")
+
+// === shell4__e18_trap_int_not_fired ===
+trust $ trap 'echo "got INT"' INT $
+trust $ trap 'echo "got TERM"' TERM $
+echo("no signals sent")
+trust $ trap - INT $
+echo("trap reset")
+
+// === shell4__e19_printf_q ===
+let val = "it's a \"test\" $HOME"
+trust $ printf '%q\\n' "\${nameof(val)}" $
+trust $ printf '%q\\n' "plain" $
+trust $ printf '%q ' one "two words" 'x*y' $
+echo("")
+
+// === shell4__e20_getopts_loop ===
+let verbose = 0
+let name = ""
+while true {
+    trust $ getopts "vn:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in v) {nameof(verbose)}=1 ;; n) {nameof(name)}="\$OPTARG" ;; *) echo "bad option" ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ echo "verbose=\${nameof(verbose)} name=\${nameof(name)} rest=\$*" $
+exit(status())
+
+// === shell4__e21_umask_mode ===
+let old = trust $ umask $
+trust $ umask 027 $
+trust touch("perm.txt")
+trust $ mkdir pdir $
+trust $ echo "umask now \$(umask)" $
+trust $ stat -c '%a' perm.txt pdir 2>/dev/null || ls -ld pdir | cut -c1-10 $
+trust $ umask "\${nameof(old)}" $
+exit(status())
+
+// === shell4__e22_test_nt_ot ===
+trust $ echo old > older.txt $
+trust sleep(1)
+trust $ echo new > newer.txt $
+trust $ [ newer.txt -nt older.txt ] $
+if status() == 0 {
+    echo("newer is newer")
+}
+trust $ [ older.txt -ot newer.txt ] $
+if status() == 0 {
+    echo("older is older")
+}
+trust $ [ missing.txt -nt older.txt ] $
+if status() == 0 {
+    echo("bad")
+} else {
+    echo("missing not newer")
+}
+
+// === shell4__e23_menu_case_here ===
+fun show_menu() {
+    echo("1) list")
+    echo("2) quit")
+}
+trust $ while read -r choice; do case "\$choice" in 1) echo "listing" ;; 2) echo "bye"; break ;; *) echo "invalid: \$choice" ;; esac; done <<<"1
+x
+2
+1" $
+show_menu()
+
+// === shell4__e24_noclobber_redirect_fn ===
+trust $ set -C $
+trust $ save() \{ echo "\$1" > "\$2"; } $
+trust $ save alpha target.txt $
+trust $ save beta target.txt 2>/dev/null || echo "refused" $
+trust $ cat target.txt $
+trust $ save gamma target.txt >| /dev/null $
+trust $ echo "\$(cat target.txt)" $
+exit(status())
+
+// === shell4__e25_rw_fd_redirect_group ===
+trust $ \{ read -r a; read -r b; echo "a=\$a b=\$b"; } < <(printf 'one\\ntwo\\n') $
+trust $ exec 4< <(printf 'p\\nq\\n') $
+let x = ""
+trust $ read -r {nameof(x)} <&4 $
+echo("x={x}")
+trust $ exec 4<&- $
+exit(status())
+
+// === shell4_min__m01_clobber_pipe_only ===
+trust $ echo x >| f.txt $
+trust $ cat f.txt $
+exit(status())
+
+// === shell4_min__m03_clobber_in_fn_nopipe ===
+trust $ set -C $
+trust $ echo first > nc.txt $
+trust $ echo second > nc.txt 2>/dev/null || echo refused $
+trust $ cat nc.txt $
+exit(status())
+
+// === shell5__s01_fn_pipeline_count ===
+let data = ""
+trust $ {nameof(data)}=\$(mktemp -d)/in.txt $
+trust $ printf 'apple 3\\nbanana 5\\ncherry 2\\n' > "\${nameof(data)}" $
+fun process(arg1: Text) {
+    let total = 0
+    let n = ""
+    trust $ while read -r name qty; do {nameof(total)}=\$(({nameof(total)} + qty)); echo "item=\$name qty=\$qty"; done < "\$1" $
+    echo("total={total}")
+}
+process(data)
+
+// === shell5__s02_conf_ifs_colon ===
+trust $ cat > conf.txt <<<"# comment
+user:alice:/home/alice:bash
+user:bob:/home/bob:zsh" $
+trust $ while IFS=: read -r kind name home shell; do [[ \$kind == \\#* ]] && continue; echo "\$name lives in \$home using \$\{shell:-sh}"; done < conf.txt $
+exit(status())
+
+// === shell5__s03_heredoc_write_readback ===
+trust $ cat > table.txt <<<'id name score
+1 ann 90
+2 ben 75
+3 cy 62' $
+let n = 0
+trust $ while read -r id name score; do {nameof(n)}=\$(({nameof(n)}+1)); [ "\${nameof(n)}" -eq 1 ] && \{ echo "header: \$id/\$name/\$score"; continue; }; if (( score >= 70 )); then echo "\$id \$name pass"; else echo "\$id \$name fail"; fi; done < table.txt $
+echo("rows={n}")
+
+// === shell5__s04_heredoc_fn_arith ===
+let width = 4
+fun show(x: Int) {
+    trust $ cat <<<"x=\${nameof(x)}
+double=\$(({nameof(x)} * 2))
+square=\$(({nameof(x)} ** 2 + {nameof(width)}))
+half=\$(( {nameof(x)} / 2 ))" $
+}
+show(7)
+show(10)
+
+// === shell5__s05_dollar_lt_file ===
+trust $ printf 'first line\\nsecond\\n' > note.txt $
+let content = trust $ < note.txt $
+echo("[{content}]")
+echo("len={len(content)}")
+let lines_var = trust $ < note.txt wc -l $
+echo("wc={lines_var}")
+
+// === shell5__s06_wc_numbers_used ===
+trust $ printf 'one two three\\nfour five\\nsix\\n' > words.txt $
+let lines_var = trust $ wc -l < words.txt $
+let words = trust $ wc -w < words.txt $
+echo("lines={lines_var} words={words}")
+let avg = (words as Int) / (lines_var as Int)
+echo("avg={avg}")
+trust $ [ "\${nameof(lines_var)}" -gt 2 ] $
+if status() == 0 {
+    echo("big")
+}
+
+// === shell5__s07_mktemp_cleanup ===
+let tmp = trust $ mktemp $
+trust $ echo "scratch data" > "\${nameof(tmp)}" $
+trust $ [ -s "\${nameof(tmp)}" ] $
+if status() == 0 {
+    echo("non-empty")
+}
+trust $ cat "\${nameof(tmp)}" $
+trust rm(tmp, false, true)
+trust $ [ -e "\${nameof(tmp)}" ] $
+if status() == 0 {
+    echo("still there")
+} else {
+    echo("removed")
+}
+
+// === shell5__s08_test_file_ops ===
+trust touch("empty.txt")
+trust $ printf 'x' > full.txt $
+trust $ mkdir sub $
+for f in ["empty.txt", "full.txt", "sub", "missing.txt"] {
+    trust $ [ -e "\${nameof(f)}" ] || \{ echo "\${nameof(f)}: missing"; continue; } $
+    trust $ [ -f "\${nameof(f)}" ] && echo "\${nameof(f)}: regular" $
+    trust $ [ -d "\${nameof(f)}" ] && echo "\${nameof(f)}: directory" $
+    trust $ [ -s "\${nameof(f)}" ] && echo "\${nameof(f)}: has size" $
+    trust $ [ -z "\$(cat "\${nameof(f)}" 2>/dev/null)" ] && echo "\${nameof(f)}: empty content" $
+}
+trust $ [ full.txt -nt empty.txt ] && echo "full newer" || echo "not newer" $
+exit(status())
+
+// === shell5__s09_basename_dirname_expand ===
+let path = "/srv/data/reports/2024.summary.csv"
+let file = ""
+trust $ {nameof(file)}=\$\{{nameof(path)}##*/} $
+let dir = ""
+trust $ {nameof(dir)}=\$\{{nameof(path)}%/*} $
+let stem = ""
+trust $ {nameof(stem)}=\$\{{nameof(file)}%.*} $
+let ext = ""
+trust $ {nameof(ext)}=\$\{{nameof(file)}##*.} $
+echo("file={file} dir={dir} stem={stem} ext={ext}")
+trust $ echo "base=\$(basename "\${nameof(path)}" .csv) parent=\$(dirname "\${nameof(path)}")" $
+let short = ""
+trust $ {nameof(short)}=\$\{{nameof(dir)}##*/} $
+echo(short)
+
+// === shell5__s10_redirect_whole_loop ===
+trust $ for i in 1 2 3; do echo "line \$i"; echo "err \$i" >&2; done > out.txt 2> err.txt $
+echo("out:")
+trust $ cat out.txt $
+echo("err:")
+trust $ cat err.txt $
+exit(status())
+
+// === shell5__s11_fn_redirect_file ===
+trust $ report() \{ local name=\$1; printf 'report for %s\\n' "\$name"; printf 'status: %s\\n' ok; } $
+trust $ report alpha > r1.txt $
+trust $ report beta >> r1.txt $
+trust $ wc -l < r1.txt $
+trust $ sed -n '2p' r1.txt $
+exit(status())
+
+// === shell5__s12_exec_redirect_rest ===
+echo("before")
+trust $ exec > session.log 2>&1 $
+echo("inside log")
+trust $ ls -d session.log $
+echo("more inside")
+trust $ exec 1>&2 $
+trust $ cat session.log $
+exit(status())
+
+// === shell5__s13_pipe_loop_fields ===
+trust $ printf 'web 10 ok\\ndb 3 fail\\ncache 7 ok\\n' | while read -r svc cnt st; do printf '%-6s %3d %s\\n' "\$svc" "\$cnt" "\$st"; done $
+exit(status())
+
+// === shell5__s14_ifs_tab_read ===
+trust $ printf 'a b\\tc\\n d\\te f\\n' > tabs.txt $
+trust $ while IFS=\$'\\t' read -r c1 c2 c3; do echo "[\$c1|\$c2|\$c3]"; done < tabs.txt $
+exit(status())
+
+// === shell5__s15_wc_c_threshold ===
+trust $ printf 'abcdefghij' > blob.bin $
+let size = trust $ wc -c < blob.bin $
+trust $ {nameof(size)}=\$\{{nameof(size)}// /} $
+echo("size={size}")
+if (size as Int) > 5 {
+    echo("large")
+}
+trust $ printf '%s\\n' \$(({nameof(size)} * 1024)) $
+exit(status())
+
+// === shell5__s16_trap_exit_cleanup_dir ===
+let work = trust $ mktemp -d $
+trust $ cleanup() \{ rm -rf "\${nameof(work)}"; echo "cleaned"; } $
+trust $ trap cleanup EXIT $
+trust $ echo "a" > "\${nameof(work)}/one" $
+trust $ echo "b" > "\${nameof(work)}/two" $
+trust $ ls "\${nameof(work)}" | wc -l $
+exit(status())
+
+// === shell5__s17_heredoc_sed_roundtrip ===
+let name = "world"
+let count = 3
+trust $ cat > tpl.txt <<<"hello \$\{{nameof(name)}}
+count is \$(({nameof(count)} + 1))
+path is \$(echo ok)" $
+trust $ sed 's/hello/bye/' tpl.txt > final.txt $
+trust $ cat final.txt $
+for l in trust lines("final.txt") {
+    echo("> {l}")
+}
+
+// === shell5__s18_exec_fd_restore ===
+import { trim } from "std/text"
+
+trust $ exec 3>&1 $
+trust $ exec > captured.txt $
+echo("hidden one")
+echo("hidden two")
+trust $ exec 1>&3 3>&- $
+echo("visible")
+for raw_l in trust lines("captured.txt") {
+    let l = trim(raw_l)
+    echo("got: {l}")
+}
+
+// === shell5__s19_subshell_var_lost ===
+import { trim } from "std/text"
+
+let count = 0
+trust $ printf 'a\\nb\\nc\\n' | while read -r _; do {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("count={count}")
+trust $ printf 'a\\nb\\nc\\n' > src.txt $
+for raw__ in trust lines("src.txt") {
+    let _ = trim(raw__)
+    count = count + 1
+}
+echo("count={count}")
+
+// === shell5__s20_read_array_herestring ===
+let line = "alpha,beta,,gamma"
+let parts = ""
+trust $ IFS=, read -ra {nameof(parts)} <<< "\${nameof(line)}" $
+trust $ echo "n=\$\{#{nameof(parts)}[@]}" $
+trust $ for p in "\$\{{nameof(parts)}[@]}"; do echo "<\$p>"; done $
+let first = ""
+let rest = ""
+trust $ read -r {nameof(first)} {nameof(rest)} <<< "one two three" $
+echo("{first}|{rest}")
+
+// === shell5__s21_sort_uniq_count_read ===
+trust $ printf 'b\\na\\nb\\nc\\nb\\na\\n' > items.txt $
+trust $ sort items.txt | uniq -c | while read -r cnt word; do echo "\$word appears \$cnt"; [ "\$cnt" -ge 2 ] && echo "  (repeated)"; done $
+exit(status())
+
+// === shell5__s22_cmdsubst_heredoc_var ===
+trust $ label() \{ echo "L\$1"; } $
+let msg = trust $ cat <<<"header: \$(label 1)
+sum: \$((3 + 4))" $
+echo(msg)
+trust $ echo "lines: \$(printf '%s\\n' "\${nameof(msg)}" | wc -l)" $
+exit(status())
+
+// === shell5__s23_read_d_delim ===
+let a = ""
+let b = ""
+let c = ""
+trust $ IFS=: read -r -d '' {nameof(a)} {nameof(b)} {nameof(c)} <<< "x:y:z" $
+echo("a={a} b={b} c={c}")
+let rec = "k1=v1;k2=v2;"
+trust $ while IFS= read -r -d ';' pair; do echo "pair: \$\{pair%%=*} -> \$\{pair#*=}"; done <<< "\${nameof(rec)}" $
+exit(status())
+
+// === shell5__s24_file_loop_count_fn ===
+trust $ printf 'x 1\\ny 22\\nz 333\\n' > nums.txt $
+fun sum_col(arg1: Text, arg2: Int) {
+    let file = arg1
+    let col = arg2
+    let total = 0
+    let val = ""
+    trust $ while read -r -a f; do {nameof(val)}=\$\{f[{nameof(col)}]}; {nameof(total)}=\$(( {nameof(total)} + \$\{#{nameof(val)}} )); done < "\${nameof(file)}" $
+    echo(total)
+}
+sum_col("nums.txt", 1)
+
+// === shell5__s25_missing_file_dollar_lt ===
+let data = trust $ < nosuch.txt $
+echo("status={status()} data=[{data}]")
+trust $ [ ! -r nosuch.txt ] $
+if status() == 0 {
+    echo("unreadable")
+}
+
+// === shell6__t01_tree_sizes ===
+let root = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(root)}/src/lib" "\${nameof(root)}/docs" $
+trust $ head -c 10 /dev/zero | tr '\\0' a > "\${nameof(root)}/src/main.c" $
+trust $ head -c 25 /dev/zero | tr '\\0' b > "\${nameof(root)}/src/lib/util.c" $
+trust $ head -c 3 /dev/zero | tr '\\0' c > "\${nameof(root)}/docs/readme.txt" $
+trust $ cd "\${nameof(root)}" || exit 1 $
+trust $ find . -type f | sort | while read -r f; do printf '%-22s %4s\\n' "\$f" "\$(wc -c < "\$f" | tr -d ' ')"; done $
+let total = trust $ find . -type f -exec cat \{} + | wc -c $
+echo("total={total}")
+trust rm(root, true, true)
+
+// === shell6__t02_find_xargs_wc ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+for n in ["one", "two", "three", "four"] {
+    trust $ printf '%s\\n' "\${nameof(n)}" "line2" > "\${nameof(n)}.log" $
+}
+trust $ printf 'x' > skip.dat $
+trust $ find . -name '*.log' | sort | xargs wc -l | tail -n 1 $
+trust $ find . -name '*.log' -print0 | sort -z | xargs -0 -n 2 sh -c 'echo "pair: \$1 \$2"' sh $
+trust $ find . -name '*.log' | sort | xargs -I\{} basename \{} .log | tr '\\n' ' ' $
+echo("")
+trust rm(d, true, true)
+
+// === shell6__t03_du_known_sizes ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir data $
+trust $ head -c 1000 /dev/zero > data/a.bin $
+trust $ head -c 2500 /dev/zero > data/b.bin $
+trust $ head -c 500 /dev/zero > data/c.bin $
+let size = trust $ du -sb data | cut -f1 $
+echo("bytes={size}")
+trust $ [ "\${nameof(size)}" -ge 4000 ] $
+if status() == 0 {
+    echo("big dir")
+}
+trust $ du -sb data/* | sort -n | awk '\{ print \$2, \$1 }' $
+trust rm(d, true, true)
+
+// === shell6__t04_pipeline_var_filter ===
+let filter = "grep -v skip | sort -r"
+trust $ printf 'beta\\nskip me\\nalpha\\ngamma\\n' | \${nameof(filter)} $
+let count_cmd = "wc -l"
+let n = trust $ printf 'a\\nb\\n' | \${nameof(count_cmd)} $
+trust $ echo "n=\$\{{nameof(n)}// /}" $
+exit(status())
+
+// === shell6__t05_log_awk_var ===
+let log = trust $ printf '%s\\n' '10.0.0.1 GET /index 200' '10.0.0.2 POST /api 500' '10.0.0.1 GET /api 200' '10.0.0.3 GET /missing 404' $
+let code = 500
+let errs = trust $ awk -v c="\${nameof(code)}" '\$4 == c \{ n++ } END \{ print n + 0 }' <<< "\${nameof(log)}" $
+echo("errors({code})={errs}")
+trust $ awk '\{ hits[\$1]++ } END \{ for (ip in hits) print ip, hits[ip] }' <<< "\${nameof(log)}" | sort $
+let fmt = "\{ printf \"%-10s %s\\n\", $1, $3 }"
+trust $ awk "\${nameof(fmt)}" <<< "\${nameof(log)}" | head -n 2 $
+exit(status())
+
+// === shell6__t06_sed_quote_var ===
+let expr = "s/'/\"/g"
+trust $ echo "it's Bob's" | sed "\${nameof(expr)}" $
+let line = "a/b/c"
+trust $ echo "\${nameof(line)}" | sed "s|/|::|g" $
+let pat = "[0-9]\\\{2\\}"
+trust $ printf 'x12y\\nz3\\n' | sed -n "/\${nameof(pat)}/p" $
+exit(status())
+
+// === shell6__t07_cmdsubst_quotes ===
+let v = "two words"
+let out = trust $ printf '%s\\n' "\${nameof(v)}" "c" | sort -r | tr '\\n' ',' $
+trust $ echo "out=\$\{{nameof(out)}%,}" $
+let up = trust $ printf '%s' "\${nameof(v)}" | tr 'a-z' 'A-Z' $
+echo("[{up}]")
+let joined = ""
+trust $ {nameof(joined)}="\$(printf '%s-' 1 2 3)" $
+trust $ echo "\$\{{nameof(joined)}%-}" $
+trust $ [ "\$(printf 'ab' | wc -c | tr -d ' ')" -eq 2 ] $
+if status() == 0 {
+    echo("two bytes")
+}
+
+// === shell6__t08_pipe_while_count ===
+let n = 0
+trust $ printf 'a\\nb\\nc\\n' | while read -r x; do {nameof(n)}=\$(({nameof(n)} + 1)); echo "got \$x n=\${nameof(n)}"; done $
+echo("after pipe n={n}")
+n = 0
+trust $ while read -r x; do {nameof(n)}=\$(({nameof(n)} + 1)); done < <(printf 'p\\nq\\n') $
+echo("after proc n={n}")
+
+// === shell6__t09_tee_append ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo "start" | tee log.txt > /dev/null $
+trust $ echo "second" | tee -a log.txt $
+trust $ printf 'third\\n' | tee -a log.txt log2.txt | wc -l $
+echo("--- log.txt")
+trust $ cat log.txt $
+echo("--- log2.txt")
+trust $ cat log2.txt $
+trust rm(d, true, true)
+
+// === shell6__t10_herestring_vars ===
+let first = "John"
+let last = "Smith Jr"
+let a = ""
+let b = ""
+trust $ read -r {nameof(a)} {nameof(b)} <<< "\${nameof(first)} \${nameof(last)}" $
+echo("a={a} b={b}")
+trust $ tr 'a-z' 'A-Z' <<< "\${nameof(first)}" $
+let x = "quoted \"x\" here"
+trust $ wc -w <<< "\${nameof(x)}" | tr -d ' ' $
+let parts = ""
+trust $ IFS=, read -ra {nameof(parts)} <<< "\${nameof(first)},\${nameof(last)},z" $
+trust $ echo "n=\$\{#{nameof(parts)}[@]} last=\$\{{nameof(parts)}[-1]}" $
+exit(status())
+
+// === shell6__t11_func_extcmd_capture ===
+trust $ size_of() \{ wc -c < "\$1" | tr -d ' '; } $
+trust $ count_matches() \{ local f=\$1 p=\$2; grep -c -- "\$p" "\$f"; } $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'hello\\nworld\\nhello again\\n' > words.txt $
+let s = trust $ size_of words.txt $
+let m = trust $ count_matches words.txt hello $
+echo("size={s} matches={m}")
+trust $ m2=\$(count_matches words.txt nope) $
+if status() == 0 {
+    echo("found")
+} else {
+    echo("none rc={status()}")
+}
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t12_pipefail_exit ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a\\n' > f.txt $
+trust $ set -o pipefail $
+trust $ grep zzz f.txt | wc -l $
+echo("rc1={status()}")
+trust $ cat f.txt | head -n 1 $
+echo("rc2={status()}")
+trust $ false | true $
+echo("rc3={status()}")
+trust $ set +o pipefail $
+trust $ false | true $
+echo("rc4={status()}")
+trust rm(d, true, true)
+
+// === shell6__t13_and_or_external ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo "alpha" > present.txt $
+trust $ grep -q alpha present.txt && echo "found alpha" || echo "no alpha" $
+trust $ grep -q omega present.txt && echo "found omega" || echo "no omega" $
+trust $ cp nosuch.txt copy.txt 2>/dev/null && echo "copied" || echo "copy failed" $
+trust $ mkdir sub && cd sub && echo "in sub" || echo "mkdir failed" $
+trust $ pwd | grep -c sub $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t14_command_v_tools ===
+for t in ["bash", "sed", "awk", "nosuchtool_zz"] {
+    trust $ command -v "\${nameof(t)}" >/dev/null 2>&1 $
+    if status() == 0 {
+        echo("{t}: yes")
+    } else {
+        echo("{t}: no")
+    }
+}
+trust $ have() \{ command -v "\$1" > /dev/null; } $
+trust $ have awk && echo "awk ok" $
+trust $ have nosuchtool_zz || echo "fallback" $
+trust $ command -v nosuchtool_zz > /dev/null 2>&1 $
+if status() != 0 {
+    echo("missing tool")
+}
+
+// === shell6__t15_xargs_n_echo ===
+trust $ printf '%s\\n' a b c d e | xargs -n 2 echo $
+trust $ printf '%s ' 1 2 3 4 | xargs echo "nums:" $
+trust $ printf 'x y z' | xargs -t echo > /dev/null $
+trust $ printf 'one\\ntwo\\n' | xargs -I % sh -c 'echo "item=%"' $
+exit(status())
+
+// === shell6__t16_find_size_filter ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ head -c 5 /dev/zero | tr '\\0' x > small.dat $
+trust $ head -c 50 /dev/zero | tr '\\0' x > big.dat $
+trust $ mkdir nested $
+trust $ head -c 20 /dev/zero | tr '\\0' y > nested/mid.dat $
+trust $ find . -type f -size +10c | sort $
+trust $ find . -type f -size -10c -name '*.dat' | sort $
+trust $ find . -type f -name '*.dat' -exec wc -c \{} + | sort -k2 | head -n 3 $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t17_sed_line_var ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'l1\\nl2\\nl3\\nl4\\n' > f.txt $
+let n = 2
+trust $ sed -n "\$\{{nameof(n)}}p" f.txt $
+trust $ sed -n "\$(({nameof(n)} + 1)),\\\$p" f.txt $
+trust $ sed "\$\{{nameof(n)}}d" f.txt | tr '\\n' ' ' $
+echo("")
+trust $ sed -i.bak "s/l3/L3/" f.txt $
+trust $ cat f.txt | tr '\\n' ' ' $
+echo("")
+trust $ ls f.txt.bak >/dev/null && echo "backup made" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t18_grep_pattern_var ===
+trust $ printf 'abc\\n-x-\\nab\\na-b\\n' > pat.txt $
+let pat = "^a.*b$"
+trust $ grep -c -- "\${nameof(pat)}" pat.txt || true $
+let opt = "-v"
+trust $ grep "\${nameof(opt)}" -e 'a' pat.txt $
+trust $ grep -n -e '-x-' pat.txt $
+trust $ grep -q 'zzz' pat.txt $
+echo("rc={status()}")
+trust $ grep -E 'a(b|-)' pat.txt | wc -l | tr -d ' ' $
+exit(status())
+
+// === shell6__t19_read_pipe_ifs_group ===
+trust $ printf 'k=v\\n' | \{ IFS== read -r k v; echo "\$k->\$v"; } $
+trust $ printf 'name: ann bob\\n' | \{ read -r key rest; echo "[\$key] [\$rest]"; } $
+trust $ printf 'a:b:c\\n' | IFS=: read -r p q r $
+trust $ echo "p=\$p q=\$q r=\$r" $
+let first = ""
+let rest = ""
+trust $ read -r {nameof(first)} {nameof(rest)} < <(printf 'one two three\\n') $
+echo("{first} | {rest}")
+
+// === shell6__t20_func_status_capture ===
+fun probe(arg1: Text): Null? {
+    trust $ grep -q needle "\$1" 2>/dev/null $
+    fail status()
+}
+trust $ f() \{ grep x nosuch_zz 2>/dev/null; return 2; } $
+let out = trust $ f $
+echo("rc={status()} out=[{out}]")
+trust probe("/etc/hostname_nope")
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("probe rc={status()}")
+}
+fun local_test() {
+    let res = ""
+    trust $ {nameof(res)}=\$(printf 'abc' | tr a A) || echo "failed" $
+    echo("res={res}")
+}
+local_test()
+
+// === shell6__t21_heredoc_pipe_sed ===
+let name = "report"
+let count = 3
+trust $ cat <<<"name: \${nameof(name)}
+count:   \${nameof(count)}
+total: \$(( {nameof(count)} * 2 ))" | sed 's/^/> /' | tr -s ' ' $
+trust $ sed -e "s/\${nameof(name)}/R/" <<<"\${nameof(name)} is \${nameof(name)}" $
+exit(status())
+
+// === shell6__t22_printf_q_escape ===
+trust $ printf '%q\\n' "a b" 'c\$d' plain $
+let s = trust $ printf '%q' "x y" $
+echo("s={s}")
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ printf '[%5s][%-5s][%05d]\\n' ab cd 42 $
+exit(status())
+
+// === shell6__t23_mapfile_herestring ===
+let text = ""
+trust $ {nameof(text)}=\$'alpha\\nbeta\\n\\ngamma' $
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} <<< "\${nameof(text)}" $
+echo("count={len(lines_var)}")
+for l in lines_var {
+    echo("<{l}>")
+}
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf '3\\n1\\n2\\n' > nums $
+let sorted = [Text]
+trust $ mapfile -t {nameof(sorted)} < <(sort -n nums) $
+trust $ echo "\$\{{nameof(sorted)}[*]}" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t24_uniq_count_pipeline ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'red\\nblue\\nred\\ngreen\\nred\\nblue\\n' > colors.txt $
+let top = trust $ sort colors.txt | uniq -c | sort -rn | head -n 2 $
+echo(top)
+let first = trust $ echo "\${nameof(top)}" | head -n 1 | awk '\{ print \$2 }' $
+echo("first={first}")
+trust $ [ "\$(sort -u colors.txt | wc -l)" -eq 3 ] $
+if status() == 0 {
+    echo("three colors")
+}
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell6__t25_cut_tr_chain_var ===
+let rec = "id=7;name=Ann Lee;tags=x,y"
+let name = trust $ echo "\${nameof(rec)}" | cut -d';' -f2 | cut -d= -f2 $
+echo("name=[{name}]")
+let tags = trust $ printf '%s' "\${nameof(rec)}" | tr ';' '\\n' | grep '^tags=' | cut -d= -f2 | tr ',' ' ' $
+echo("tags=[{tags}]")
+trust $ echo "\${nameof(rec)}" | awk -F';' '\{ split(\$2, kv, "="); print kv[1] ":" kv[2] }' $
+exit(status())
+
+// === shell7__q01_num_arg_from_var ===
+let n = 3
+trust $ printf '%s\\n' "\${nameof(n)}" | head -n "\${nameof(n)}" $
+let count = 2
+trust $ seq 1 10 | tail -n \${nameof(count)} $
+exit(status())
+
+// === shell7__q02_array_as_args ===
+let files = ["-l", "-a", "-d"]
+let args = ["one two", "three"]
+trust $ printf '[%s]\\n' "\$\{{nameof(args)}[@]}" $
+trust $ printf '<%s>' "\$\{{nameof(files)}[@]}" $
+echo("")
+trust $ printf '%s|' "\$\{#{nameof(files)}[@]}" "\$\{{nameof(args)}[0]}" $
+echo("")
+
+// === shell7__q03_string_with_spaces_cmd ===
+let msg = "hello   big world"
+trust $ echo \${nameof(msg)} $
+echo(msg)
+trust $ printf '%s\\n' \${nameof(msg)} $
+trust $ printf '%s\\n' "\${nameof(msg)}" | wc -w $
+exit(status())
+
+// === shell7__q04_redirect_to_var_target ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let out = "result.txt"
+trust $ echo "first" > "\${nameof(out)}" $
+trust $ echo "second" >> "\${nameof(out)}" $
+trust $ cat "\${nameof(out)}" $
+let err = "err.log"
+trust $ ls nosuchfile_zz 2> "\${nameof(err)}" $
+trust $ echo "errlines=\$(wc -l < "\${nameof(err)}" | tr -d ' ')" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q05_redirect_var_fd_dup ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let target = "combined.txt"
+trust $ \{ echo out; echo err >&2; } > "\${nameof(target)}" 2>&1 $
+trust $ sort "\${nameof(target)}" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q06_pipe_in_func_capture ===
+trust $ list_names() \{ printf '%s\\n' banana apple cherry | sort | head -n 2; } $
+let result = trust $ list_names | tr '\\n' ' ' $
+echo("result=[{result}]")
+let count = trust $ list_names | wc -l $
+echo("count={(count as Int) * 10}")
+
+// === shell7__q07_pipe_func_var_arg ===
+trust $ filter() \{ local pat=\$1; grep -- "\$pat" | sed 's/^/> /'; } $
+let text = ""
+trust $ {nameof(text)}=\$'alpha\\nbeta\\ngamma' $
+let out = trust $ printf '%s\\n' "\${nameof(text)}" | filter a $
+echo(out)
+let pat = "^b"
+trust $ printf '%s\\n' "\${nameof(text)}" | filter "\${nameof(pat)}" $
+exit(status())
+
+// === shell7__q08_if_pipe_grep_q ===
+let key = "needle"
+let data = "hay needle stack
+other line"
+trust $ printf '%s\\n' "\${nameof(data)}" | grep -q "\${nameof(key)}" $
+if status() == 0 {
+    echo("found {key}")
+} else {
+    echo("missing {key}")
+}
+trust $ printf '%s\\n' "\${nameof(data)}" | grep -q zzz $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no zzz")
+}
+
+// === shell7__q09_if_cmd_pipe_status_fn ===
+trust $ check() \{ ls /nonexistent_dir_zz 2>/dev/null | grep -q .; } $
+trust $ check $
+if status() == 0 {
+    echo("has entries")
+} else {
+    echo("empty or missing")
+}
+trust $ ! echo "abc" | grep -q b $
+if status() == 0 {
+    echo("no b")
+} else {
+    echo("has b")
+}
+
+// === shell7__q10_while_read_counter_stdin ===
+let total = 0
+let blank = 0
+trust $ while IFS= read -r line; do if [ -z "\$line" ]; then {nameof(blank)}=\$(({nameof(blank)} + 1)); continue; fi; {nameof(total)}=\$(({nameof(total)} + \$\{#line})); done <<< "\$(printf 'abc\\n\\nhello\\n\\n')" $
+echo("total={total} blank={blank}")
+
+// === shell7__q11_while_read_cmd_out_sum ===
+let sum = 0
+let count = 0
+trust $ printf '%s\\n' 4 10 7 | while read -r v; do {nameof(sum)}=\$(({nameof(sum)} + v)); {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("sum={sum} count={count}")
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a 1\\nb 22\\nc 333\\n' > data.txt $
+let bytes = 0
+trust $ while read -r name size; do {nameof(bytes)}=\$(({nameof(bytes)} + size)); echo "\$name:\$size"; done < data.txt $
+echo("bytes={bytes}")
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q12_file_test_var_path ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir -p "sub dir" $
+trust $ printf 'x' > "sub dir/file one.txt" $
+let dir = "sub dir"
+let f = "{dir}/file one.txt"
+trust $ [ -d "\${nameof(dir)}" ] $
+if status() == 0 {
+    echo("dir ok")
+}
+trust $ [ -f "\${nameof(f)}" ] $
+if status() == 0 {
+    trust $ echo "file ok size=\$(wc -c < "\${nameof(f)}" | tr -d ' ')" $
+}
+trust $ [[ -e "\${nameof(dir)}/missing" ]] || echo "missing absent" $
+trust $ [ -s "\${nameof(f)}" ] && echo "non-empty" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q13_cd_var_then_relative ===
+let base = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(base)}/a b/c" $
+trust $ echo hi > "\${nameof(base)}/a b/c/note.txt" $
+let target = "{base}/a b"
+trust $ cd "\${nameof(target)}" || exit 1 $
+trust cd("c")
+trust $ pwd | sed "s|\${nameof(base)}|BASE|" $
+trust $ cat note.txt $
+trust $ cd ../.. && pwd | sed "s|\${nameof(base)}|BASE|" $
+trust rm(base, true, true)
+
+// === shell7__q14_cd_var_fail_relative ===
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/real" $
+trust touch("{d}/real/marker")
+let dest = "{d}/real/nothere"
+trust $ cd "\${nameof(dest)}" 2>/dev/null $
+if status() == 0 {
+    echo("entered")
+} else {
+    echo("cd failed")
+}
+trust $ cd "\${nameof(d)}/real" && ls $
+trust rm(d, true, true)
+
+// === shell7__q15_cmd_var_with_args_string ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a\\nb\\n' > in.txt $
+let cmd = "sort -r"
+let flags = "-n"
+trust $ \${nameof(cmd)} in.txt $
+trust $ \${nameof(cmd)} \${nameof(flags)} in.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q16_numeric_var_in_head_tail ===
+let lines_var = trust $ printf '%s\\n' 1 2 3 4 5 6 $
+let n = 2
+trust $ echo "\${nameof(lines_var)}" | head -"\${nameof(n)}" $
+echo("---")
+trust $ echo "\${nameof(lines_var)}" | tail -n +\$(({nameof(n)} + 3)) $
+exit(status())
+
+// === shell7__q17_out_var_subst_numbers ===
+let width = 6
+trust $ printf "%0\$\{{nameof(width)}}d\\n" 42 $
+trust $ printf '%-*s|\\n' "\${nameof(width)}" ab $
+let x = trust $ printf '%s' 007 | sed 's/^0*//' $
+echo("x={x}")
+trust $ seq -s, 1 "\$(echo 4)" $
+exit(status())
+
+// === shell7__q18_fn_pipeline_status_capture ===
+trust $ count_errors() \{ grep -c ERROR "\$1"; } $
+let d = trust $ mktemp -d $
+trust $ printf 'ERROR a\\nok\\nERROR b\\n' > "\${nameof(d)}/log" $
+let n = trust $ count_errors "\${nameof(d)}/log" $
+echo("errors={n}")
+trust $ errs=\$(count_errors "\${nameof(d)}/none" 2>/dev/null) $
+if status() == 0 {
+    trust $ echo "ok \$errs" $
+} else {
+    trust $ echo "failed rc={status()} errs=[\$errs]" $
+}
+trust rm(d, true, true)
+
+// === shell7__q19_redirect_in_loop_var_file ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let f = ""
+for i in [1, 2, 3] {
+    f = "part_{i}.txt"
+    trust $ printf 'line %s\\n' "\${nameof(i)}" > "\${nameof(f)}" $
+}
+trust $ for {nameof(f)} in part_*.txt; do read -r first < "\${nameof(f)}"; echo "\${nameof(f)} -> \$first"; done $
+trust $ cat part_1.txt part_3.txt > "merged.txt" $
+trust $ wc -l < merged.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q20_wc_arith_with_fn_output ===
+trust $ nums() \{ printf '%s\\n' 5 12 9; } $
+let total = 0
+let max = "0"
+trust $ while read -r n; do {nameof(total)}=\$(({nameof(total)} + n)); (( n > {nameof(max)} )) && {nameof(max)}=\$n; done < <(nums) $
+echo("total={total} max={max}")
+let avg = 0
+trust $ {nameof(avg)}=\$(( {nameof(total)} / \$(nums | wc -l) )) $
+echo("avg={avg}")
+
+// === shell7__q21_cmd_subst_in_arith_and_test ===
+trust $ [ "\$(printf 'abc' | wc -c)" -gt 2 ] $
+if status() == 0 {
+    echo("long")
+}
+trust $ \{ (( \$(printf '7\\n' | head -1) > 5 )); } $
+if status() == 0 {
+    echo("big")
+}
+let limit = trust $ echo 3 $
+trust $ for i in \$(seq 1 "\${nameof(limit)}"); do echo "i=\$i"; done $
+exit(status())
+
+// === shell7__q22_tee_var_file_counter ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let logf = "run.log"
+let written = 0
+for w in ["alpha", "beta", "gamma"] {
+    trust $ echo "\${nameof(w)}" | tee -a "\${nameof(logf)}" > /dev/null $
+    written = written + 1
+}
+trust $ echo "written=\${nameof(written)} lines=\$(wc -l < "\${nameof(logf)}" | tr -d ' ')" $
+trust $ cat "\${nameof(logf)}" | while IFS= read -r l; do printf '%s;' "\$\{l^^}"; done $
+echo("")
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q23_cd_in_cmdsubst_scoped ===
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/inner dir" $
+let start = ""
+trust $ {nameof(start)}=\$PWD $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let inner = trust $ cd "inner dir" && pwd | sed "s|\${nameof(d)}|D|" $
+echo("inner={inner}")
+trust $ echo "after=\$(pwd | sed "s|\${nameof(d)}|D|")" $
+trust cd(start)
+trust rm(d, true, true)
+
+// === shell7__q24_cd_dash_var_path ===
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/x y" "\${nameof(d)}/z" $
+let src = "{d}/x y"
+trust $ cd "\${nameof(src)}" && cd "\${nameof(d)}/z" $
+trust $ cd - >/dev/null && pwd | sed "s|\${nameof(d)}|D|" $
+trust $ cd "\${nameof(d)}" && cd "x y" && echo "in: \$(basename "\$PWD")" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7__q25_glob_in_var_dir_loop ===
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/my docs" $
+trust $ printf 'a' > "\${nameof(d)}/my docs/one.txt" $
+trust $ printf 'bb' > "\${nameof(d)}/my docs/two.txt" $
+trust $ printf 'x' > "\${nameof(d)}/my docs/skip.md" $
+let dir = "{d}/my docs"
+let n = 0
+let size = 0
+trust $ for f in "\${nameof(dir)}"/*.txt; do {nameof(n)}=\$(({nameof(n)} + 1)); {nameof(size)}=\$(({nameof(size)} + \$(wc -c < "\$f"))); echo "file \$\{f##*/}"; done $
+echo("n={n} size={size}")
+trust rm(d, true, true)
+
+// === shell7__q26_wc_count_test_empty ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ : > empty.txt $
+trust $ printf 'one\\ntwo\\n' > two.txt $
+for f in ["empty.txt", "two.txt"] {
+    trust $ [ "\$(wc -l < "\${nameof(f)}")" -eq 0 ] $
+    if status() == 0 {
+        echo("{f}: empty")
+    } else {
+        trust $ [ "\$(wc -l < "\${nameof(f)}")" -gt 1 ] $
+        if status() == 0 {
+            echo("{f}: many")
+        }
+    }
+}
+let cnt = trust $ grep -c . two.txt empty.txt 2>/dev/null | tail -n 1 $
+echo("cnt={cnt}")
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell7_min7__m1 ===
+trust $ echo "a=\$(echo xyz | sed "s|x|Q|")" $
+exit(status())
+
+// === shell7_min7__m2 ===
+trust $ echo "a=\$(echo xyz | sed 's|x|Q|')" $
+exit(status())
+
+// === shell7_min7__m3 ===
+trust $ echo "a=\$(echo xyz | tr x Q)" $
+exit(status())
+
+// === shell7_min7__m4 ===
+trust $ echo "a=\$(echo xyz | sed "s/x/Q/")" $
+exit(status())
+
+// === shell7_min7__m5 ===
+let x = ""
+trust $ {nameof(x)}="\$(echo xyz | sed "s|x|Q|")" $
+echo(x)
+
+// === shell7_min7__m6 ===
+trust $ echo "\$(echo "a|b")" $
+exit(status())
+
+// === shell7_min7__m7 ===
+trust $ echo "\$(echo "a;b")" $
+exit(status())
+
+// === shell8__s01_strict_file_count ===
+trust $ set -uo pipefail $
+$ work=\$(mktemp -d) $ failed(code) { exit(code) }
+$ trap 'rm -rf "\$work"' EXIT $ failed(code) { exit(code) }
+$ cd "\$work" $ failed(code) { exit(code) }
+$ printf 'ERROR a\\nINFO b\\nERROR c\\n' > app.log $ failed(code) { exit(code) }
+let errs = $ grep -c ERROR app.log $ failed(code) { exit(code) }
+echo("errors={errs}")
+let infos = $ grep -c INFO app.log || true $ failed(code) { exit(code) }
+echo("infos={infos}")
+let none = $ grep -c WARN app.log || true $ failed(code) { exit(code) }
+echo("warns={none}")
+
+// === shell8__s02_array_cmdline_build ===
+let args = [Text]
+args += ["-n"]
+let verbose = 1
+if verbose == 1 {
+    args += ["-v"]
+}
+args += ["two words", "x"]
+trust $ printf '<%s>\\n' "\$\{{nameof(args)}[@]}" $
+echo("count={len(args)}")
+trust $ printf '%s ' "\$\{{nameof(args)}[@]:1:2}" $
+echo("")
+
+// === shell8__s03_xargs_I_braces ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'alpha\\nbeta gamma\\n' > list.txt $
+trust $ xargs -I\{} echo "item: \{}" < list.txt $
+trust $ xargs -I\{} sh -c 'echo "len=\$\{#1}" ' _ \{} < list.txt $
+trust $ cat list.txt | xargs -I [] printf '[%s]\\n' [] $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell8__s04_find_exec_plus ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir sub $
+trust $ printf 'a\\nb\\n' > sub/one.txt $
+trust $ printf 'c\\n' > two.txt $
+trust $ find . -type f -name '*.txt' -exec wc -l \{} + | sort -k2 $
+trust $ find . -type f -exec cat \{} + | sort | tr '\\n' ' ' $
+echo("")
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell8__s05_sort_uniq_c_rn ===
+let words = "apple pear apple fig pear apple"
+trust $ printf '%s\\n' \${nameof(words)} | sort | uniq -c | sort -rn $
+trust $ printf '%s\\n' \${nameof(words)} | sort | uniq -c | sort -rn | head -n 1 | awk '\{print \$2 "=" \$1}' $
+trust $ printf '%s\\n' \${nameof(words)} | sort -u | wc -l $
+exit(status())
+
+// === shell8__s06_awk_begin_end ===
+let data = "east 10 3
+west 5 2
+east 7 1"
+trust $ printf '%s\\n' "\${nameof(data)}" | awk '
+BEGIN \{ total = 0; print "start" }
+\{ sum[\$1] += \$2; cnt[\$1]++; total += \$3 }
+END \{
+  for (k in sum) printf "%s avg=%.2f\\n", k, sum[k] / cnt[k] | "sort"
+  close("sort")
+  print "total=" total
+}' $
+exit(status())
+
+// === shell8__s07_sed_range_regex ===
+trust $ cat > conf.txt <<<'[alpha]
+x=1
+[beta]
+y=2
+z=3
+[gamma]
+w=4' $
+trust $ sed -n '/^\\[beta\\]/,/^\\[gamma\\]/p' conf.txt $
+trust $ sed -n '/y=/p' conf.txt $
+trust $ sed -n '/^\\[/!p' conf.txt | tr '\\n' ' ' $
+echo("")
+trust rm("conf.txt", false, true)
+
+// === shell8__s08_grep_c_nomatch ===
+trust $ printf 'one\\ntwo\\nthree\\n' > nums.txt $
+let n = trust $ grep -c 'o' nums.txt $
+echo("o-lines={n}")
+let m = trust $ grep -c 'zzz' nums.txt 2>/dev/null $
+let rc = status()
+echo("zzz={m} rc={rc}")
+trust $ grep -c -v 'o' nums.txt $
+trust rm("nums.txt", false, true)
+
+// === shell8__s09_cut_fields_delim ===
+let passwd = "root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr:/usr/sbin/nologin
+alice:x:1000:1000:Alice A:/home/alice:/bin/zsh"
+trust $ printf '%s\\n' "\${nameof(passwd)}" | cut -d: -f1,7 $
+trust $ printf '%s\\n' "\${nameof(passwd)}" | cut -d: -f5 | cut -c1-5 $
+trust $ printf '%s\\n' "\${nameof(passwd)}" | cut -d: -f3-4 --output-delimiter=, $
+exit(status())
+
+// === shell8__s10_paste_modes ===
+trust $ printf 'a\\nb\\nc\\nd\\n' > col.txt $
+trust $ paste -sd, col.txt $
+trust $ paste - - < col.txt $
+trust $ paste -d'|' col.txt <(printf '1\\n2\\n3\\n4\\n') $
+trust rm("col.txt", false, true)
+
+// === shell8__s11_join_sorted ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf '1 alice\\n2 bob\\n3 carol\\n' > names.txt $
+trust $ printf '2 90\\n3 75\\n4 60\\n' > scores.txt $
+trust $ join names.txt scores.txt $
+echo("--- unpaired")
+trust $ join -a1 names.txt scores.txt $
+trust $ join -v2 names.txt scores.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell8__s12_comm_temp_files ===
+let a = trust $ mktemp $
+let b = trust $ mktemp $
+trust $ printf '%s\\n' apple banana cherry date > "\${nameof(a)}" $
+trust $ printf '%s\\n' banana date fig > "\${nameof(b)}" $
+echo("only-first:")
+trust $ comm -23 "\${nameof(a)}" "\${nameof(b)}" $
+echo("common:")
+trust $ comm -12 "\${nameof(a)}" "\${nameof(b)}" | paste -sd' ' - $
+trust $ echo "only-second: \$(comm -13 "\${nameof(a)}" "\${nameof(b)}" | wc -l | tr -d ' ')" $
+trust $ rm -f "\${nameof(a)}" "\${nameof(b)}" $
+exit(status())
+
+// === shell8__s13_tr_squeeze ===
+let s = "  too    many   spaces  here "
+trust $ echo "[\$(printf '%s' "\${nameof(s)}" | tr -s ' ')]" $
+trust $ printf 'aabbccdd\\n' | tr -s 'a-c' $
+trust $ printf 'hello world\\n' | tr 'a-z' 'A-Z' | tr -d 'O' $
+trust $ printf 'x\\t\\ty\\n' | tr -s '\\t' ' ' $
+exit(status())
+
+// === shell8__s14_fold_width ===
+let text = "the quick brown fox jumps over the lazy dog"
+trust $ printf '%s\\n' "\${nameof(text)}" | fold -w 12 $
+trust $ printf '%s\\n' "\${nameof(text)}" | fold -s -w 15 $
+trust $ printf '%s\\n' "\${nameof(text)}" | fold -w 10 | wc -l $
+exit(status())
+
+// === shell8__s15_column_table ===
+trust $ printf 'name size\\nfoo 10\\nbarbaz 2000\\n' | column -t $
+trust $ printf 'a:b:c\\nlonger:x:y\\n' | column -t -s: $
+exit(status())
+
+// === shell8__s16_pipe_stderr_amp ===
+trust $ \{ echo out; echo err >&2; } 2>&1 | sed 's/^/got: /' | sort $
+trust $ ls /nonexistent_zz 2>&1 | cat | wc -l $
+trust $ bash -c 'echo e1 >&2; echo o1' 2>&1 | tr a-z A-Z $
+exit(status())
+
+// === shell8__s17_devnull_pipeline_fail ===
+let out = trust $ ls /no/such/dir_zz 2>/dev/null | sort $
+echo("out=[{out}]")
+trust $ ls /no/such/dir_zz 2>/dev/null || echo "ls failed" $
+trust $ cat /no/such/file_zz 2>/dev/null $
+echo("rc={status()}")
+
+// === shell8__s18_awk_fs_printf ===
+let csv = "id,name,price
+1,widget,3.5
+2,gadget,12
+3,doohickey,0.25"
+trust $ printf '%s\\n' "\${nameof(csv)}" | awk -F, 'NR > 1 \{ printf "%-10s %6.2f\\n", \$2, \$3; s += \$3 } END \{ printf "sum=%.2f\\n", s }' $
+trust $ printf '%s\\n' "\${nameof(csv)}" | awk -F, -v min=1 'NR>1 && \$3+0 > min \{ n++ } END \{ print n+0 }' $
+exit(status())
+
+// === shell8__s19_xargs_sh_c_args ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a b\\nc\\n' | xargs -n1 sh -c 'printf "<%s>\\n" "\$0"' $
+trust $ printf '1 2 3 4\\n' | xargs -n 2 echo pair: $
+trust $ printf 'x\\n' | xargs -t echo 2>/dev/null $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell8__s20_sed_n_linenum ===
+trust $ seq 1 12 > nums.txt $
+trust $ sed -n '3,5p' nums.txt | paste -sd+ - | bc 2>/dev/null || sed -n '3,5p' nums.txt | tr '\\n' ' ' $
+echo("")
+trust $ sed -n '\$p' nums.txt $
+trust $ sed -n '2~4p' nums.txt | tr '\\n' , $
+echo("")
+trust $ sed -n -e '/^1\$/\{p;q}' nums.txt $
+trust rm("nums.txt", false, true)
+
+// === shell8__s21_pipefail_grep_nomatch ===
+trust $ set -o pipefail $
+trust $ printf 'a\\nb\\n' > f.txt $
+trust $ printf '%s\\n' "\$(cat f.txt)" | grep -q zz $
+if status() == 0 {
+    echo("found")
+} else {
+    echo("not found rc={status()}")
+}
+let cnt = trust $ cat f.txt | grep zz | wc -l $
+echo("cnt={cnt}")
+trust $ \{ cat f.txt | grep zz | wc -l; echo "st=\$\{PIPESTATUS[*]}"; } $
+trust rm("f.txt", false, true)
+
+// === shell8__s22_proc_subst_awk_file ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'k1 5\\nk2 7\\n' > left.txt $
+trust $ printf 'k1 x\\nk3 y\\n' > right.txt $
+trust $ awk 'NR==FNR \{ a[\$1]=\$2; next } (\$1 in a) \{ print \$1, a[\$1], \$2 }' left.txt right.txt $
+trust $ diff <(sort left.txt) <(sort right.txt) | grep -c '^[<>]' $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell8__s23_wc_cut_sum_loop ===
+let total = 0
+trust $ for f in "\$(printf 'a\\nb\\n')" "\$(printf 'x\\n')"; do n=\$(printf '%s\\n' "\$f" | wc -l); {nameof(total)}=\$(({nameof(total)} + n)); done $
+echo("total={total}")
+trust $ printf '%s\\n' 3 1 2 | sort -n | while IFS= read -r v; do printf '%d;' "\$v"; done $
+echo("")
+
+// === shell8__s24_strict_fn_dispatch_redir ===
+trust $ set -u $
+let LOGFILE = ""
+trust $ log() \{ printf '%s\\n' "\$*" >> "\${nameof(LOGFILE)}"; } $
+LOGFILE = $ mktemp $ failed(code) { exit(code) }
+trust $ run_step() \{ local name=\$1; shift; log "start \$name"; "\$@" > /dev/null 2>&1 || \{ log "fail \$name"; return 0; }; log "ok \$name"; } $
+$ set -e; run_step a true; set +e $ failed(code) { exit(code) }
+$ set -e; run_step b false; set +e $ failed(code) { exit(code) }
+$ set -e; run_step c ls /nonexistent_zz; set +e $ failed(code) { exit(code) }
+$ set -e; sort "\${nameof(LOGFILE)}" | uniq -c | sed 's/^ *//'; set +e $ failed(code) { exit(code) }
+rm(LOGFILE, false, true) failed(code) { exit(code) }
+
+// === shell8__s25_sort_k_numeric_head ===
+trust $ printf '%s\\n' 'bob 30 nyc' 'amy 25 sf' 'cat 30 la' 'dan 9 ny' > people.txt $
+trust $ sort -k2,2nr -k1,1 people.txt | head -n 3 | awk '\{ printf "%s(%s) ", \$1, \$2 } END \{ print "" }' $
+trust $ sort -t' ' -k3 people.txt | cut -d' ' -f1 | paste -sd' ' - $
+trust rm("people.txt", false, true)
+
+// === shell8_min__m1 ===
+trust $ echo out 2>&1 | cat $
+exit(status())
+
+// === shell8_min__m3 ===
+trust $ echo a 2>&1 | tr a-z A-Z $
+exit(status())
+
+// === shell8_min__m4 ===
+trust $ echo e >&2 2>&1 | cat $
+exit(status())
+
+// === shell8_min__m5 ===
+trust $ \{ echo out; } 2>&1 | cat $
+exit(status())
+
+// === shell8_min__ok ===
+trust $ echo a 2>&1 | cat $
+exit(status())
+
+// === shell9__a01_lastpipe_read ===
+trust $ shopt -s lastpipe $
+let count = 0
+trust $ printf 'a\\nb\\nc\\n' | while IFS= read -r line; do {nameof(count)}=\$(({nameof(count)}+1)); done $
+echo("count={count}")
+trust $ printf 'x y\\n' | read first second $
+trust $ echo "first=[\$first] second=[\$second]" $
+exit(status())
+
+// === shell9__a02_exec_stdout_procsubst ===
+trust $ exec > >(sed 's/^/LOG: /') $
+echo("one")
+trust $ echo "two" >&2 $
+trust $ printf 'three\\n' $
+exit(status())
+
+// === shell9__a03_group_read_file ===
+trust $ f=\$(mktemp) $
+trust $ trap 'rm -f "\$f"' EXIT $
+trust $ printf 'first line\\nsecond line\\nthird\\n' > "\$f" $
+trust $ \{ read -r a; read -r b; } < "\$f" $
+trust $ echo "a=\$a b=\$b" $
+trust $ exec 0< "\$f" $
+let c = ""
+trust $ read -r {nameof(c)} $
+echo("c={c}")
+
+// === shell9__a04_read_remainder ===
+let a = ""
+let b = ""
+let rest = ""
+trust $ read {nameof(a)} {nameof(b)} {nameof(rest)} <<< "x    y   z  w  " $
+echo("a=[{a}] b=[{b}] rest=[{rest}]")
+let parts = ""
+trust $ IFS=, read -ra {nameof(parts)} <<< "p,,q,r," $
+trust $ echo "n=\$\{#{nameof(parts)}[@]}" $
+trust $ for p in "\$\{{nameof(parts)}[@]}"; do printf '<%s>' "\$p"; done $
+echo("")
+trust $ echo "last=\$\{{nameof(parts)}[-1]}" $
+exit(status())
+
+// === shell9__a05_sigpipe_yes_head ===
+trust $ set -o pipefail $
+trust $ yes | head -n 3 $
+echo("rc={status()}")
+trust $ \{ seq 1 5 | head -n 2 | cat; echo "rc2=\$\{PIPESTATUS[*]}"; } $
+exit(status())
+
+// === shell9__a06_redir_order ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ \{ ls /no/such_q 2>&1 >out.txt; } 2>err.txt $
+trust $ echo "out:[\$(cat out.txt)]" $
+trust $ echo "err-lines:\$(wc -l < err.txt | tr -d ' ')" $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__a07_stderr_devstderr ===
+trust $ echo "to-stderr" > /dev/stderr $
+echo("to-stdout")
+trust $ echo "via-fd2" >/dev/fd/2 $
+trust $ printf 'fd3\\n' 3>&1 >&2 1>&3 | cat $
+exit(status())
+
+// === shell9__a08_close_fd ===
+trust $ exec 3>&1 $
+trust $ \{ echo "visible"; echo "hidden" >&-; } 2>/dev/null $
+trust $ echo "after" >&3 $
+trust $ exec 3>&- $
+echo("done")
+
+// === shell9__a09_ansic_hex_escapes ===
+let s = ""
+trust $ {nameof(s)}=\$'\\x41\\x42\\103\\t|\\e[0m|' $
+trust $ printf '%s\\n' "\${nameof(s)}" | od -An -c | tr -s ' ' $
+trust $ echo \$'bell\\a' | wc -c $
+trust $ printf '%s\\n' \$'it\\'s' "a\\\\b" $
+exit(status())
+
+// === shell9__a10_arith_bases ===
+trust $ echo \$((0x1F)) \$((010)) \$((2#1011)) \$((8#17)) \$((036)) $
+let n = "0xff"
+trust $ echo \$(({nameof(n)} + 1)) \$((16#\$(printf 'ff'))) $
+trust $ printf '%d %i %o %x %X\\n' 0x10 010 64 255 255 $
+exit(status())
+
+// === shell9__a11_printf_reuse_and_width ===
+trust $ printf '%s-%s\\n' a b c d e $
+trust $ printf '[%-*d]\\n' 5 42 $
+trust $ printf '[%*s]\\n' 6 abc $
+trust $ printf '%c%c%c\\n' 72 105 33 $
+trust $ printf '[%.3s]\\n' abcdef $
+trust $ printf '%s\\n' $
+exit(status())
+
+// === shell9__a12_echo_e_c ===
+trust $ echo -e 'one\\ttwo\\nthree\\c' $
+echo(" <-- no newline above")
+trust $ echo -ne 'a\\x41\\n' $
+trust $ echo -n "n-flag " && echo "x" $
+trust $ echo -- -dash-arg $
+trust $ printf -- '-n\\n' $
+exit(status())
+
+// === shell9__a13_nameref_local ===
+fun fill(arg1: Text) {
+    trust $ local -n ref=\$1 $
+    trust $ ref=(alpha beta) $
+    trust $ ref+=(gamma) $
+}
+fill("mylist")
+trust $ echo "n=\$\{#mylist[@]} last=\$\{mylist[-1]}" $
+fun setx(arg1: Text, arg2: Text) {
+    trust $ local -n target=\$1 $
+    trust $ target="\$2" $
+}
+setx("out_var", "hello world")
+trust $ echo "out=[\$out_var]" $
+exit(status())
+
+// === shell9__a14_eval_redirect ===
+trust $ d=\$(mktemp -d) $
+trust $ cd "\$d" || exit 1 $
+trust $ target="result.log" $
+trust $ cmd="printf 'evaluated\\n' > \$target" $
+trust $ eval "\$cmd" $
+trust $ cat "\$target" $
+trust $ name=greeting $
+trust $ val=hi $
+trust $ eval "\$name=\\\$val-there" $
+trust $ echo "\$greeting" $
+trust $ eval "echo \\\$\{\$name}" $
+trust cd("/")
+trust $ rm -rf "\$d" $
+exit(status())
+
+// === shell9__a15_slurp_nul_find ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir -p 'dir one' $
+trust $ printf 'x' > 'dir one/a file.txt' $
+trust $ printf 'y' > 'b.txt' $
+let content = trust $ cat 'dir one/a file.txt'; cat b.txt $
+echo("content={content}")
+let all = ""
+trust $ IFS= read -r -d '' {nameof(all)} < b.txt $
+echo("all=[{all}]")
+trust $ find . -name '*.txt' -print0 | sort -z | while IFS= read -r -d '' f; do echo "f=[\$f]"; done $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__a16_dd_od_bytes ===
+trust $ printf 'ABCDEFGH' | dd bs=1 skip=2 count=3 2>/dev/null $
+echo("")
+trust $ printf '\\x00\\x01\\xff' | od -An -tx1 | tr -s ' ' $
+trust $ printf 'hi' | od -An -c | tr -s ' ' $
+exit(status())
+
+// === shell9__a17_cat_dash_stdin ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'file-line\\n' > f.txt $
+trust $ printf 'stdin-line\\n' | cat f.txt - f.txt $
+trust $ printf 'piped\\n' | cat -n - | sed 's/ *//' $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__a18_case_fallthrough_test ===
+fun classify(arg1: Text) {
+    trust $ case "\$1" in [0-9]*) echo "digit" ;;& *[aA]*) echo "has-a" ;;& *) echo "other" ;; esac $
+}
+classify("1a")
+classify("xyz")
+classify("A")
+
+// === shell9__a19_tty_and_ptr ===
+trust $ [[ -t 0 ]] $
+if status() == 0 {
+    echo("tty")
+} else {
+    echo("notty")
+}
+trust $ read -t 0 $
+if status() == 0 {
+    echo("readable")
+} else {
+    echo("nothing")
+}
+trust $ [[ -t 1 ]] || echo "stdout-not-tty" $
+exit(status())
+
+// === shell9__a20_prefix_and_transform ===
+trust $ MY_ALPHA=1 $
+trust $ MY_BETA=2 $
+trust $ OTHER=3 $
+trust $ echo "\$\{!MY_*}" $
+trust $ arr=(one "two words") $
+trust $ echo "\$\{arr[*]@Q}" $
+trust $ v="hello" $
+trust $ echo "\$\{v@U} \$\{v@u} \$\{v^}" $
+trust $ declare -p v | sed 's/declare -- //' $
+exit(status())
+
+// === shell9__a21_group_pipe_sort_status ===
+trust $ set -o pipefail $
+trust $ \{ echo b; echo a; false; } | sort $
+echo("rc={status()}")
+trust $ \{ echo b; echo a; } | sort | head -1 $
+echo("rc2={status()}")
+
+// === shell9__a22_cmdsubst_exit_in_sub ===
+let out = trust $ echo partial; exit 3; echo never $
+echo("rc={status()} out=[{out}]")
+let val = trust $ printf 'a\\nb\\n' | sed -n 2p $
+echo("val={val}")
+let x = ""
+trust $ {nameof(x)}=\$(false) || echo "fallback" $
+echo("x=[{x}]")
+
+// === shell9__a23_command_builtin_p ===
+trust $ command -p printf 'pfx %s\\n' ok $
+trust $ builtin echo "builtin-echo" $
+trust $ command echo "command-echo" | tr a-z A-Z $
+trust $ echo_fn() \{ echo "fn:\$*"; } $
+trust $ command echo_fn 2>/dev/null || echo "no-fn-via-command" $
+exit(status())
+
+// === shell9__a24_read_timeout_loop ===
+let i = 0
+trust $ while read -r -t 1 line; do {nameof(i)}=\$(({nameof(i)}+1)); echo "[\${nameof(i)}] \$line"; [ "\$line" = stop ] && break; done <<<'go
+stop
+after' $
+echo("total={i}")
+
+// === shell9__b01_named_fd_alloc ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ exec \{out}>log.txt $
+trust $ echo "via named fd" >&\$out $
+trust $ exec \{out}>&- $
+trust $ cat log.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__b02_select_menu_here ===
+trust $ select opt in apple banana cherry; do case \$opt in banana) echo "picked banana (\$REPLY)"; break ;; *) echo "other: [\$REPLY]" ;; esac; done <<< "1
+2" $
+echo("end")
+
+// === shell9__b03_read_n_chars ===
+let first = ""
+trust $ read -r -n 3 {nameof(first)} <<< "abcdef" $
+echo("first={first}")
+let two = ""
+trust $ IFS= read -r -n 2 {nameof(two)} <<< "xy" $
+echo("two={two}")
+
+// === shell9__b04_param_error_exit ===
+trust $ name="" $
+echo("before")
+trust $ echo "\$\{name:?name is required}" 2>/dev/null $
+echo("rc={status()}")
+trust $ echo "\$\{other:-\$(echo default-from-cmd)}" $
+trust $ set -u $
+trust $ echo "\$\{undefined_var-unset-ok}" $
+trust $ echo "\$\{undefined_var?must-be-set}" 2>/dev/null $
+echo("rc2={status()}")
+
+// === shell9__b05_append_both ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo first &> all.log $
+trust $ echo second &>> all.log $
+trust $ ls /no/such_dir_q &>> all.log $
+trust $ echo "lines=\$(wc -l < all.log | tr -d ' ')" $
+trust $ grep -c second all.log $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__b06_read_prompt_devnull ===
+let name = ""
+trust $ read -r -p "Enter name: " {nameof(name)} < /dev/null $
+trust $ echo "name=[\$\{{nameof(name)}:-none}]" $
+let other = ""
+trust $ read -r -p "Other: " {nameof(other)} <<< "given" $
+echo("other={other}")
+
+// === shell9__b07_printf_b_escapes ===
+trust $ printf '%b|%s\\n' 'a\\tb\\nc' 'raw\\tx' $
+trust $ printf '%b' 'no-newline' $
+echo("")
+let v = "\\x41\\x42"
+trust $ printf '%b\\n' "\${nameof(v)}" $
+trust $ printf '%q\\n' "it's here" 'a\$b' '' $
+exit(status())
+
+// === shell9__b08_heredoc_dash_in_fn ===
+trust $ emit() \{ cat <<<"indented \$1
+  keeps two"; } $
+let text = trust $ emit one $
+trust $ echo "\${nameof(text)}" | sed -n '2p' | od -c | head -1 | tr -s ' ' $
+trust $ echo "\${nameof(text)}" | head -1 $
+exit(status())
+
+// === shell9__b09_here_multiline_var_loop ===
+let rows = ""
+trust $ {nameof(rows)}=\$'name=ann\\nage=31\\n\\nname=bob\\nage=27' $
+let n = 0
+trust $ while IFS='=' read -r key val; do [[ -z \$key ]] && \{ {nameof(n)}=\$(({nameof(n)}+1)); continue; }; printf '%s:%s;' "\$key" "\$val"; done <<< "\${nameof(rows)}" $
+echo("")
+echo("blank-seen={n}")
+
+// === shell9__b10_trap_debug_free ===
+trust $ tmp=\$(mktemp) $
+trust $ trap 'rm -f "\$tmp"; echo "cleanup \$?"' EXIT $
+trust $ echo data > "\$tmp" $
+trust $ exec 4< "\$tmp" $
+let got = ""
+trust $ read -r -u 4 {nameof(got)} $
+echo("got={got}")
+trust $ exec 4<&- $
+exit(4)
+
+// === shell9__b11_printf_unicode_len ===
+let s = "abc"
+trust $ echo "\$\{#{nameof(s)}} \$\{{nameof(s)}:1:1} \$\{{nameof(s)}: -1}" $
+trust $ printf '%5s|%-5s|\\n' ab cd $
+trust $ printf '%05.1f %+d %e\\n' 3.14159 7 12345 $
+exit(status())
+
+// === shell9__b12_coproc_free_pipes ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkfifo pipe1 $
+trust $ \{ ( printf 'through fifo\\n' > pipe1 ) & } $
+let msg = ""
+trust $ read -r {nameof(msg)} < pipe1 $
+trust $ wait $
+echo("msg={msg}")
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__b13_stdin_loop_consumes ===
+trust $ printf '1\\n2\\n3\\n4\\n' | \{ while read -r x; do if [ "\$x" -eq 2 ]; then read -r y; echo "skipped-to=\$y"; fi; echo "x=\$x"; done; } $
+exit(status())
+
+// === shell9__b14_cat_multi_redir_tee ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'hello\\n' | tee a.txt b.txt > /dev/null $
+trust $ printf 'more\\n' | tee -a a.txt | wc -l $
+trust $ cat a.txt b.txt | sort | uniq -c | awk '\{print \$1, \$2}' $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__b15_output_var_fd_array ===
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let fds = [Text]
+for i in [1, 2, 3] {
+    trust $ exec \{fd}> "f\${nameof(i)}.txt" $
+    trust $ {nameof(fds)}+=("\$fd") $
+}
+for fd in fds {
+    trust $ echo "to \${nameof(fd)}" >&"\${nameof(fd)}" $
+}
+for fd in fds {
+    trust $ exec \{fd}>&- $
+}
+trust $ cat f1.txt f2.txt f3.txt $
+trust cd("/")
+trust rm(d, true, true)
+
+// === shell9__m01_select_min ===
+trust $ select opt in apple banana; do echo "got \$opt"; break; done <<< "1" $
+exit(status())
+
+// === shell9__m02_select_nohere ===
+trust $ select opt in apple banana; do echo "got \$opt"; break; done < /dev/null $
+echo("end")
+
+// === shell9__m03_param_err_min ===
+trust $ name="" $
+trust $ echo "\$\{name:?name is required}" $
+exit(status())
+
+// === shell9__m04_param_err_set_var ===
+trust $ x="" $
+trust $ echo "\$\{x:?}" $
+exit(status())
+

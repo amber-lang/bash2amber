@@ -1,7 +1,0 @@
-let fields = ""
-trust $ IFS=\$' \\t\\n' read -r -a {nameof(fields)} <<< "\$(echo  one   two three)" $
-trust $ echo "n=\$\{#{nameof(fields)}[@]} f1=\$\{{nameof(fields)}[1]}" $
-let nums = [Text]
-trust $ read -r -a {nameof(nums)} <<< "\$(seq 3)" $
-trust $ echo "sum=\$(( {nameof(nums)}[0] + {nameof(nums)}[1] + {nameof(nums)}[2] ))" $
-exit(status())

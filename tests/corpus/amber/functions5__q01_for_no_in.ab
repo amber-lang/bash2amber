@@ -1,4 +1,0 @@
-let v = ""
-trust $ f() \{ for {nameof(v)} in "\$@"; do echo "\${nameof(v)}"; done; } $
-trust $ f a b $
-exit(status())

@@ -1,7 +1,0 @@
-trust $ \{ read -r a; read -r b; echo "a=\$a b=\$b"; } < <(printf 'one\\ntwo\\n') $
-trust $ exec 4< <(printf 'p\\nq\\n') $
-let x = ""
-trust $ read -r {nameof(x)} <&4 $
-echo("x={x}")
-trust $ exec 4<&- $
-exit(status())

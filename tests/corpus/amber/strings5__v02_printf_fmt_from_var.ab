@@ -1,4 +1,0 @@
-let fmt = "%s is %d%%\\n"
-trust $ printf "\${nameof(fmt)}" pct 42 $
-trust $ printf "\${nameof(fmt)}" "rate" 7 $
-exit(status())

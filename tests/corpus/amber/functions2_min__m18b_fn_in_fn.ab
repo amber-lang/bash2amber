@@ -1,5 +1,0 @@
-fun outer() {
-    trust $ inner_fn() \{ echo "inner"; } $
-    trust $ inner_fn $
-}
-outer()

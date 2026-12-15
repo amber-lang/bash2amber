@@ -1,5 +1,0 @@
-trust $ exec 3>&1 $
-trust $ \{ echo "visible"; echo "hidden" >&-; } 2>/dev/null $
-trust $ echo "after" >&3 $
-trust $ exec 3>&- $
-echo("done")

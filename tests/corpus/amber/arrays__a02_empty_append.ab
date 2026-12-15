@@ -1,9 +1,0 @@
-let arr = [Text]
-echo("start: {len(arr)}")
-arr += ["one"]
-arr += ["two three"]
-arr += ["four"]
-echo(len(arr))
-for x in arr {
-    echo("[{x}]")
-}

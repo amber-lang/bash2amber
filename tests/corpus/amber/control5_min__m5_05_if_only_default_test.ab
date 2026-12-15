@@ -1,7 +1,0 @@
-let name = ""
-trust $ [ -n "\$1" ] $
-if status() == 0 {
-    trust $ {nameof(name)}=\$1 $
-}
-trust $ echo "name=[\$\{{nameof(name)}:-anon}]" $
-exit(status())

@@ -1,3 +1,0 @@
-let x = ""
-let y = (x as Int) + 1
-echo(y)

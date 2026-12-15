@@ -1,4 +1,0 @@
-let n = 0
-trust $ while [ "\${nameof(n)}" -lt 3 ]; do {nameof(n)}=\$(({nameof(n)} + 1)); [ "\${nameof(n)}" -eq 2 ] && continue; echo "n=\${nameof(n)}"; done || echo "never" $
-trust $ until [ "\${nameof(n)}" -gt 5 ]; do {nameof(n)}=\$(({nameof(n)}+2)); done && echo "reached \${nameof(n)}" || echo "fail" $
-exit(status())

@@ -1,9 +1,0 @@
-trust $ unset u $
-trust $ e="" $
-trust $ echo "\$\{u:-def1}" $
-trust $ echo "\$\{e:-def2}" $
-trust $ echo "\$\{e-def3}" $
-let x = "val"
-trust $ echo "\$\{{nameof(x)}:-def4}" "\$\{{nameof(x)}:+alt}" "\$\{u:+alt}" $
-trust $ echo "[\$\{u:-}]" $
-exit(status())

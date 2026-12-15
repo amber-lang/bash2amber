@@ -1,6 +1,0 @@
-let z = "-0"
-if (z as Int) == 0 {
-    echo("zero")
-}
-let w = 0
-echo("w={w}")

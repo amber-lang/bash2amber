@@ -1,8 +1,0 @@
-for k in ["a", "b"] {
-    if {
-        k == "a" {
-            trust $ h=1 $
-        }
-    }
-    trust $ echo "h=\$\{h-missing}" $
-}

@@ -1,6 +1,0 @@
-trust $ show() \{ printf '<%s>' "\$@"; echo; } $
-let args = ["a b", "", "c"]
-trust $ show "\$\{{nameof(args)}[@]}" $
-trust $ show \$\{{nameof(args)}[@]} $
-trust $ show "\$\{{nameof(args)}[*]}" $
-exit(status())

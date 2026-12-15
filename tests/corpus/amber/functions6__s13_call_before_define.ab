@@ -1,9 +1,0 @@
-fun outer(arg1: Int) {
-    echo("outer start")
-    inner(arg1)
-    echo("outer end")
-}
-fun inner(arg1: Int) {
-    echo("inner got {arg1}")
-}
-outer(7)

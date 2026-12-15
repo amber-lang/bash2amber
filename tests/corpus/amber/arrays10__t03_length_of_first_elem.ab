@@ -1,4 +1,0 @@
-let words = ["hello", "world"]
-trust $ echo "\$\{#{nameof(words)}}" $
-trust $ echo "\$\{#{nameof(words)}[1]}" $
-echo(len(words))

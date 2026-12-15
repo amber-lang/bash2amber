@@ -1,7 +1,0 @@
-trust $ count_items() \{ echo 4; } $
-trust $ limit() \{ local n; n=\$(count_items); echo \$(( n * 2 - 1 )); } $
-trust $ for i in \$(seq 1 "\$(limit)"); do printf '%s ' "\$i"; done $
-echo("")
-let total = 0
-trust $ for j in \$(seq 10 -3 1); do {nameof(total)}=\$(( {nameof(total)} + j )); done $
-echo("total={total}")

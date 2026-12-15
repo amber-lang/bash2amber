@@ -1,0 +1,4040 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/realistic.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === realistic10__01_scaffold_render ===
+trust $ set -u $
+trust $ root=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$root"' EXIT $
+trust $ cd "\$root" || exit 1 $
+trust $ declare -A vars=([name]="widget-svc" [port]=8080 [owner]="ops team") $
+let tmpl = ""
+trust $ {nameof(tmpl)}="\$root/templates" $
+trust $ mkdir -p "\${nameof(tmpl)}/src" "\${nameof(tmpl)}/conf" $
+trust $ cat > "\${nameof(tmpl)}/README.tpl" <<<'# \{\{name}}
+Owner: \{\{owner}}
+Port: \{\{port}}' $
+trust $ cat > "\${nameof(tmpl)}/conf/app.conf.tpl" <<<'[server]
+name = \{\{name}}
+listen = :\{\{port}}' $
+trust $ printf 'echo "starting \{\{name}}"\\n' > "\${nameof(tmpl)}/src/main.sh.tpl" $
+trust $ render() \{ local content key; content=\$(<"\$1"); for key in \$(printf '%s\\n' "\$\{!vars[@]}" | sort); do content=\$\{content//"\{\{\$key}}"/\$\{vars[\$key]}}; done; printf '%s\\n' "\$content"; } $
+let out = ""
+trust $ {nameof(out)}="\$root/out/\$\{vars[name]}" $
+trust $ mkdir -p "\${nameof(out)}" $
+let count = 0
+trust $ shopt -s nullglob $
+trust $ for tpl in "\${nameof(tmpl)}"/*.tpl "\${nameof(tmpl)}"/*/*.tpl; do rel=\$\{tpl#"\${nameof(tmpl)}"/}; dest="\${nameof(out)}/\$\{rel%.tpl}"; mkdir -p "\$(dirname "\$dest")"; render "\$tpl" > "\$dest"; [[ \$dest == *.sh ]] && chmod +x "\$dest"; (( {nameof(count)}++ )); done $
+echo("rendered {count} templates")
+trust $ find "\${nameof(out)}" -type f | sort | sed "s|\$root/||" $
+trust $ for f in \$(find "\${nameof(out)}" -type f | sort); do echo "--- \$\{f#"\$root"/}"; cat "\$f"; [[ -x \$f ]] && echo "(executable)"; done $
+let left = trust $ grep -l '\{\{' -r "\${nameof(out)}" | wc -l $
+echo("unresolved placeholders in {left} files")
+trust $ exit "\${nameof(left)}" $
+
+// === realistic10__02_size_report ===
+trust $ human() \{ local bytes=\$1 unit=0 whole frac=0; local -a units=(B KiB MiB GiB); whole=\$bytes; while (( whole >= 1024 && unit < \$\{#units[@]} - 1 )); do frac=\$(( (whole % 1024) * 10 / 1024 )); whole=\$(( whole / 1024 )); (( unit++ )); done; if (( unit == 0 )); then printf '%d %s' "\$whole" "\$\{units[unit]}"; else printf '%d.%d %s' "\$whole" "\$frac" "\$\{units[unit]}"; fi; } $
+let data = trust $ cat <<<'assets.tar       1536000
+logs             52428800
+cache.db         987
+build-output     3221225472
+readme.txt       12
+media            73400321' $
+let width = "0"
+trust $ while read -r name _; do (( \$\{#name} > {nameof(width)} )) && {nameof(width)}=\$\{#name}; done <<< "\${nameof(data)}" $
+let total = 0
+trust $ printf '%-*s  %12s  %s\\n' "\${nameof(width)}" "NAME" "SIZE" "HUMAN" $
+let sorted = trust $ sort -k2,2 -n -r <<< "\${nameof(data)}" $
+trust $ while read -r name bytes; do printf -v row '%-*s  %12d  %s' "\${nameof(width)}" "\$name" "\$bytes" "\$(human "\$bytes")"; echo "\$row"; {nameof(total)}=\$(( {nameof(total)} + bytes )); done <<< "\${nameof(sorted)}" $
+trust $ printf '%s\\n' "\$(printf '%.0s-' \$(seq 1 \$(({nameof(width)} + 30))))" $
+trust $ printf '%-*s  %12d  %s\\n' "\${nameof(width)}" "TOTAL" "\${nameof(total)}" "\$(human "\${nameof(total)}")" $
+let count = trust $ wc -l <<< "\${nameof(data)}" $
+trust $ echo "files: \$\{{nameof(count)}// /}" $
+let big = [Text]
+trust $ while read -r name bytes; do if (( bytes > 100 * 1024 * 1024 )); then {nameof(big)}+=("\$name"); fi; done <<< "\${nameof(data)}" $
+trust $ echo "over 100MiB: \$\{{nameof(big)}[*]:-none}" $
+exit(status())
+
+// === realistic10__03_contacts_cleanup ===
+let input = trust $ cat <<<'  Alice   Smith ,ALICE@Example.COM,  555-0101
+bob jones,bob@example,555 0202
+,nobody@example.com,
+Carol White,carol@example.org,(555) 030-3
+dave,DAVE.L+work@mail.example.co.uk,5550404
+Erin Q,erin@example.net' $
+let email_re = "^[a-z0-9._+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]\{2,}$"
+let valid = 0
+let invalid = 0
+let out = [Text]
+trust $ trim() \{ local s=\$1; s=\$\{s#"\$\{s%%[![:space:]]*}"}; s=\$\{s%"\$\{s##*[![:space:]]}"}; printf '%s' "\$s"; } $
+trust $ while IFS=, read -r name email phone; do name=\$(trim "\$name"); read -ra parts <<< "\$name"; name="\$\{parts[*]}"; email=\$(trim "\$email"); email=\$\{email,,}; digits=\$\{phone//[^0-9]/}; if [[ -z \$name ]]; then echo "skip: no name for \$email" >&2; (( {nameof(invalid)}++ )); continue; fi; if [[ ! \$email =~ \${nameof(email_re)} ]]; then echo "bad email for '\$name': '\$email'" >&2; (( {nameof(invalid)}++ )); continue; fi; if (( \$\{#digits} == 7 )); then digits="555-\$\{digits:0:3}-\$\{digits:3}"; else if [[ -z \$digits ]]; then digits="n/a"; fi; fi; {nameof(out)}+=("\$name <\$email> \$digits"); (( {nameof(valid)}++ )); done <<< "\${nameof(input)}" $
+trust $ printf '%s\\n' "\$\{{nameof(out)}[@]}" $
+echo("valid={valid} invalid={invalid}")
+exit(invalid > 0 then 1 else 0)
+
+// === realistic10__04_batch_rename ===
+trust $ work=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$work"' EXIT $
+trust $ cd "\$work" || exit 1 $
+let f = ""
+for f_item in ["IMG 001.JPG", "img 002.jpeg", "Trip Notes.TXT", "IMG 003.JPG", "clip.Mov"] {
+    f = f_item
+    trust $ : > "\${nameof(f)}" $
+}
+let DRY = ""
+trust $ {nameof(DRY)}=\$\{{nameof(DRY)}:-1} $
+let n = 0
+trust $ shopt -s nullglob nocaseglob $
+let plan = [Text]
+let new = ""
+trust $ for {nameof(f)} in *.jpg *.jpeg *.txt *.mov; do base=\$\{{nameof(f)}%.*}; ext=\$\{{nameof(f)}##*.}; (( {nameof(n)}++ )); printf -v {nameof(new)} 'photo_%03d.%s' "\${nameof(n)}" "\$\{ext,,}"; case \$\{base,,} in trip*) {nameof(new)}="\$\{base// /_}.\$\{ext,,}"; {nameof(new)}=\$\{{nameof(new)},,} ;; clip*) {nameof(new)}="video_\${nameof(n)}.\$\{ext,,}" ;; esac; if [[ -e \${nameof(new)} ]]; then echo "collision: \${nameof(new)}" >&2; continue; fi; {nameof(plan)}+=("\${nameof(f)}|\${nameof(new)}"); done $
+trust $ shopt -u nocaseglob $
+let entry = ""
+let old = ""
+for entry_item in plan {
+    entry = entry_item
+    trust $ {nameof(old)}=\$\{{nameof(entry)}%%|*} $
+    trust $ {nameof(new)}=\$\{{nameof(entry)}#*|} $
+    if (DRY as Int) != 0 {
+        trust $ printf 'would rename: %-16s -> %s\\n' "\${nameof(old)}" "\${nameof(new)}" $
+    } else {
+        trust $ mv -- "\${nameof(old)}" "\${nameof(new)}" && printf 'renamed: %s\\n' "\${nameof(new)}" $
+    }
+}
+echo("planned: {len(plan)}")
+echo("--- listing after run (dry={DRY})")
+trust $ ls -1 | sort $
+trust $ unset {nameof(DRY)} $
+DRY = "0"
+for entry_2 in plan {
+    trust $ {nameof(old)}=\$\{{nameof(entry_2)}%%|*} $
+    trust $ {nameof(new)}=\$\{{nameof(entry_2)}#*|} $
+    trust $ [[ -e \${nameof(old)} ]] && mv -- "\${nameof(old)}" "\${nameof(new)}" $
+}
+echo("--- now:")
+trust $ ls -1 | sort $
+exit(status())
+
+// === realistic10__05_csv_quoted ===
+let CSV_FIELDS = [Text]
+trust $ parse_csv_line() \{ local line=\$1 field="" inq=0 i c next; local -a out=(); for (( i = 0; i < \$\{#line}; i++ )); do c=\$\{line:i:1}; if (( inq )); then if [[ \$c == '"' ]]; then next=\$\{line:i+1:1}; if [[ \$next == '"' ]]; then field+='"'; (( i++ )); else inq=0; fi; else field+=\$c; fi; else case \$c in '"') inq=1 ;; ,) out+=("\$field"); field="" ;; *) field+=\$c ;; esac; fi; done; out+=("\$field"); {nameof(CSV_FIELDS)}=("\$\{out[@]}"); } $
+let lineno = 0
+trust $ while IFS= read -r line; do (( {nameof(lineno)}++ )); [[ -z \$line || \$line == \\#* ]] && continue; parse_csv_line "\$line"; printf 'row %d: %d fields\\n' "\${nameof(lineno)}" "\$\{#{nameof(CSV_FIELDS)}[@]}"; idx=0; for f in "\$\{{nameof(CSV_FIELDS)}[@]}"; do printf '  [%d]=<%s>\\n' "\$idx" "\$f"; (( idx++ )); done; done <<<'id,name,note
+1,"Smith, Ann","said ""hi"""
+# comment line
+
+2,Bob,"multi word, with comma"
+3,"",end' $
+exit(status())
+
+// === realistic10__06_md_links ===
+trust $ root=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$root"' EXIT $
+trust $ mkdir -p "\$root/docs/guide" "\$root/img" $
+trust $ touch "\$root/docs/index.md" "\$root/docs/guide/setup.md" "\$root/img/logo.png" $
+trust $ cat > "\$root/docs/index.md" <<<'# Index
+See [setup](guide/setup.md) and [the logo](../img/logo.png).
+Broken: [gone](guide/removed.md), also [x](missing.md#anchor).
+External [site](https://example.com/a(b)) is skipped.' $
+let link_re = "\\[([^]]*)\\]\\(([^)]*)\\)"
+let checked = 0
+let broken = 0
+trust $ while IFS= read -r line; do rest=\$line; while [[ \$rest =~ \${nameof(link_re)} ]]; do label=\$\{BASH_REMATCH[1]}; target=\$\{BASH_REMATCH[2]}; rest=\$\{rest#*"\$\{BASH_REMATCH[0]}"}; case \$target in http*|mailto:*) continue ;; esac; target=\$\{target%%#*}; (( {nameof(checked)}++ )); path="\$root/docs/\$target"; if [[ -e \$path ]]; then printf 'ok     %-12s %s\\n' "\$label" "\$target"; else printf 'BROKEN %-12s %s\\n' "\$label" "\$target"; (( {nameof(broken)}++ )); fi; done; done < "\$root/docs/index.md" $
+echo("checked={checked} broken={broken}")
+trust $ (( {nameof(broken)} == 0 )) $
+exit(status())
+
+// === realistic10__07_stats_percentile ===
+let raw = "42 7 19 88 3 15 61 23 50 9 34 77"
+let vals = [Text]
+trust $ read -ra {nameof(vals)} <<< "\${nameof(raw)}" $
+let sorted = [Text]
+trust $ mapfile -t {nameof(sorted)} < <(printf '%s\\n' "\$\{{nameof(vals)}[@]}" | sort -n) $
+let n = "{len(sorted)}"
+echo("count={n}")
+trust $ echo "min=\$\{{nameof(sorted)}[0]} max=\$\{{nameof(sorted)}[-1]}" $
+let sum = 0
+let v = ""
+for v_item in sorted {
+    v = v_item
+    sum = sum + (v as Int)
+}
+let mean10 = sum * 10 / (n as Int)
+echo("mean={mean10 / 10}.{mean10 % 10}")
+let median = ""
+if (n as Int) % 2 != 0 {
+    trust $ {nameof(median)}=\$\{{nameof(sorted)}[{nameof(n)}/2]} $
+} else {
+    let lo = ""
+    trust $ {nameof(lo)}=\$\{{nameof(sorted)}[{nameof(n)}/2-1]} $
+    let hi = ""
+    trust $ {nameof(hi)}=\$\{{nameof(sorted)}[{nameof(n)}/2]} $
+    median = "{((lo as Int) + (hi as Int)) / 2}"
+}
+echo("median={median}")
+trust $ percentile() \{ local p=\$1 idx; idx=\$(( (p * ({nameof(n)} - 1) + 50) / 100 )); echo "\$\{{nameof(sorted)}[idx]}"; } $
+for p in [10, 25, 75, 90] {
+    trust $ printf 'p%-3d %s\\n' "\${nameof(p)}" "\$(percentile "\${nameof(p)}")" $
+}
+trust $ echo "top3: \$\{{nameof(sorted)}[@]: -3}" $
+trust $ echo "middle: \$\{{nameof(sorted)}[@]:4:3}" $
+trust $ echo "tail-after-5: \$\{{nameof(sorted)}[*]:5}" $
+trust $ declare -A bucket $
+for v_2 in sorted {
+    let b = (v_2 as Int) / 25 * 25
+    trust $ (( bucket[\${nameof(b)}]++ )) $
+}
+trust $ for k in \$(printf '%s\\n' "\$\{!bucket[@]}" | sort -n); do printf '%3d-%-3d %s\\n' "\$k" "\$(( k + 24 ))" "\$(printf '#%.0s' \$(seq 1 "\$\{bucket[\$k]}"))"; done $
+exit(status())
+
+// === realistic10__08_service_health ===
+trust $ set -o pipefail $
+trust $ status_file=\$(mktemp) $
+trust $ trap 'rm -f "\$status_file"' EXIT $
+trust $ cat > "\$status_file" <<<'api        up      120ms
+db         up      15ms
+cache      degraded 900ms
+worker     down    -
+search     up      48ms
+mailer     timeout 5000ms
+cdn        up      22ms' $
+trust $ declare -A counts $
+let failures = 0
+let report = ""
+trust $ while read -r svc state latency; do [[ \$svc == \\#* ]] && continue; case "\$state" in up) level=OK ;; degraded) level=WARN ;; down|timeout) level=FAIL ;; *) level=UNKNOWN ;; esac; (( counts[\$level]++ )); if [[ \$level == FAIL ]]; then (( {nameof(failures)}++ )); fi; ms=\$\{latency%ms}; if [[ \$ms =~ ^[0-9]+\$ ]] && (( ms > 500 )); then slow=" (slow)"; else slow=""; fi; {nameof(report)}+=\$(printf '%-8s %-10s %s%s' "\$svc" "\$level" "\$latency" "\$slow")\$'\\n'; done < "\$status_file" $
+trust $ printf '%s' "\${nameof(report)}" | sort -k2,2 | column -t 2>/dev/null || printf '%s' "\${nameof(report)}" | sort -k2,2 $
+echo("")
+for level in ["OK", "WARN", "FAIL", "UNKNOWN"] {
+    trust $ printf '%-8s %d\\n' "\${nameof(level)}:" "\$\{counts[\${nameof(level)}]:-0}" $
+}
+let worst = "OK"
+for svc in ["api", "db", "cache", "worker"] {
+    trust $ grep -q "^\${nameof(svc)} " "\$status_file" && {nameof(worst)}=\$(grep "^\${nameof(svc)} " "\$status_file" | awk '\{print \$2}') $
+}
+echo("last checked-state of core: {worst}")
+if failures > 0 {
+    trust $ echo "exiting with \${nameof(failures)} failure(s)" >&2 $
+}
+exit(failures)
+
+// === realistic10__09_changelog_group ===
+let commits = trust $ cat <<<'feat(parser): support nested blocks
+fix(cli): exit 2 on bad flag
+docs: clarify install steps
+feat!: drop python 2 support
+chore: bump deps
+fix(parser): handle empty input
+refactor(core): split lexer
+feat(cli): add --quiet flag' $
+let re = "^([a-z]+)(\\(([^)]+)\\))?(!)?: (.+)$"
+trust $ declare -A groups $
+trust $ declare -A titles=([feat]="Features" [fix]="Bug fixes" [docs]="Documentation" [refactor]="Refactoring") $
+let order = ["feat", "fix", "docs", "refactor"]
+let breaking = [Text]
+let other = 0
+trust $ while IFS= read -r msg; do [[ -z \$msg ]] && continue; if [[ \$msg =~ \${nameof(re)} ]]; then type=\$\{BASH_REMATCH[1]}; scope=\$\{BASH_REMATCH[3]}; bang=\$\{BASH_REMATCH[4]}; subject=\$\{BASH_REMATCH[5]}; line="- \$\{scope:+**\$scope**: }\$subject"; if [[ -n \$bang ]]; then {nameof(breaking)}+=("\$subject"); fi; if [[ -n \$\{titles[\$type]:-} ]]; then groups[\$type]+="\$line"\$'\\n'; else (( {nameof(other)}++ )); fi; else echo "unparsed: \$msg" >&2; (( {nameof(other)}++ )); fi; done <<< "\${nameof(commits)}" $
+for t in order {
+    trust $ [[ -z \$\{groups[\${nameof(t)}]:-} ]] && continue $
+    trust $ echo "## \$\{titles[\${nameof(t)}]}" $
+    trust $ printf '%s' "\$\{groups[\${nameof(t)}]}" $
+    echo("")
+}
+trust $ \{ (( \$\{#{nameof(breaking)}[@]} )); } $
+if status() == 0 {
+    echo("## Breaking")
+    for b in breaking {
+        echo("- {b}")
+    }
+    echo("")
+}
+echo("uncategorized: {other}")
+
+// === realistic10__10_fixed_width ===
+let records = trust $ cat <<<'0001Widget    0120019.99AB
+0002Gadget    0030104.50CD
+0003Thingamaj 1000002.25AB
+0004Bolt      0000000.05ZZ' $
+let layout = [4, 10, 3, 7, 2]
+let names = ["id", "name", "qty", "price", "code"]
+let offsets = [Text]
+let reclen = 0
+fun field_offsets() {
+    let off = 0
+    let w = ""
+    offsets = [Text]
+    for w_2 in layout {
+        offsets += ["{off}"]
+        off = off + w_2
+    }
+    reclen = off
+}
+field_offsets()
+echo("record length: {reclen}, fields: {len(layout)}")
+let total = 0
+let i = 0
+trust $ while IFS= read -r rec; do (( \$\{#rec} == {nameof(reclen)} )) || \{ echo "bad length on line \$(({nameof(i)}+1)): \$\{#rec}" >&2; continue; }; declare -A row=(); for k in "\$\{!{nameof(layout)}[@]}"; do val=\$\{rec:\$\{{nameof(offsets)}[k]}:\$\{{nameof(layout)}[k]}}; val=\$\{val%% *}; row[\$\{{nameof(names)}[k]}]=\$val; done; qty=\$(( 10#\$\{row[qty]} )); price=\$\{row[price]#0}; price=\$\{price/./}; cents=\$(( 10#\$price )); line=\$(( qty * cents )); {nameof(total)}=\$(( {nameof(total)} + line )); printf '%-4s %-10s qty=%3d unit=%5s line=%d.%02d\\n' "\$\{row[id]}" "\$\{row[name]}" "\$qty" "\$\{row[price]}" \$(( line / 100 )) \$(( line % 100 )); unset row; (( {nameof(i)}++ )); done <<< "\${nameof(records)}" $
+trust $ printf 'TOTAL: %d.%02d over %d records\\n' \$(( {nameof(total)} / 100 )) \$(( {nameof(total)} % 100 )) "\${nameof(i)}" $
+exit(status())
+
+// === realistic10__11_ring_tail ===
+let j = 0
+trust $ tail_n() \{ local n=\$1 file=\$2 i=0 count=0 line; local -a ring=(); while IFS= read -r line; do ring[i % n]=\$line; (( i++ )); done < "\$file"; count=\$i; local start=0; if (( count > n )); then start=\$(( count % n )); fi; local taken=\$(( count < n ? count : n )); for (( {nameof(j)} = 0; {nameof(j)} < taken; {nameof(j)}++ )); do printf '%s\\n' "\$\{ring[(start + {nameof(j)}) % n]}"; done; return \$(( count > n ? 1 : 0 )); } $
+trust $ tmp=\$(mktemp) $
+trust $ trap 'rm -f "\$tmp"' EXIT $
+trust $ for k in \$(seq 1 12); do echo "line \$k: \$(( k * k ))"; done > "\$tmp" $
+echo("--- last 4")
+trust $ tail_n 4 "\$tmp" $
+echo("status={status()}")
+echo("--- last 20")
+trust $ tail_n 20 "\$tmp" $
+echo("status={status()}")
+trust $ : > "\$tmp" $
+echo("--- empty")
+trust $ tail_n 3 "\$tmp" $
+echo("status={status()}")
+
+// === realistic10__12_acl_match ===
+let acl = trust $ cat <<<'# user-pattern  action  path-glob
+alice*   allow  /srv/www/*
+bob      allow  /srv/www/public/*
+*        deny   /srv/www/secret*
+dev-?    allow  /srv/*
+admin    allow  *' $
+trust $ check() \{ local user=\$1 path=\$2 pat action glob verdict="deny" rule="(default)"; while read -r pat action glob; do [[ -z \$pat || \$pat == \\#* ]] && continue; if [[ \$user == \$pat && \$path == \$glob ]]; then verdict=\$action; rule="\$pat \$glob"; break; fi; done <<< "\${nameof(acl)}"; printf '%-8s %-22s %-5s via %s\\n' "\$user" "\$path" "\$verdict" "\$rule"; [[ \$verdict == allow ]]; } $
+let requests = ["alice:/srv/www/index.html", "alice:/srv/www/secret.key", "bob:/srv/www/public/a.css", "bob:/srv/www/private/x", "dev-1:/srv/app", "dev-12:/srv/app", "admin:/etc/shadow", "carol:/srv/www/secret-plan"]
+let allowed = 0
+for req in requests {
+    let user = ""
+    trust $ {nameof(user)}=\$\{{nameof(req)}%%:*} $
+    let path = ""
+    trust $ {nameof(path)}=\$\{{nameof(req)}#*:} $
+    trust $ check "\${nameof(user)}" "\${nameof(path)}" $
+    if status() == 0 {
+        allowed = allowed + 1
+    }
+}
+echo("allowed {allowed} of {len(requests)}")
+
+// === realistic10__13_state_save_restore ===
+trust $ state_dir=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$state_dir"' EXIT $
+trust $ state_file="\$state_dir/session.state" $
+trust $ save_state() \{ local var; : > "\$state_file"; for var in "\$@"; do if [[ -n \$\{!var+set} ]]; then printf '%s=%q\\n' "\$var" "\$\{!var}" >> "\$state_file"; else printf '# %s unset\\n' "\$var" >> "\$state_file"; fi; done; } $
+trust $ user_name="O'Neil & Sons" $
+trust $ project="my project/alpha" $
+trust $ tags=("red" "a b" 'quo"te') $
+trust $ retries=3 $
+trust $ empty="" $
+trust $ save_state user_name project retries empty missing_one $
+echo("--- state file")
+trust $ cat "\$state_file" $
+trust $ unset user_name project retries empty $
+trust $ user_name=old $
+trust $ source "\$state_file" $
+trust $ echo "restored: user_name=[\$user_name] project=[\$project]" $
+trust $ echo "retries=[\$retries] empty=[\$\{empty-unset}]" $
+trust $ printf 'quoted: %q\\n' "\$user_name" $
+trust $ echo "len=\$\{#project} upper=\$\{project^^}" $
+trust $ declare -p tags $
+trust $ mapfile -t lines < <(printf '%s\\n' "\$\{tags[@]}") $
+trust $ echo "tag lines: \$\{#lines[@]}" $
+trust $ for t in "\$\{lines[@]}"; do printf '[%s]\\n' "\$t"; done $
+exit(status())
+
+// === realistic10__14_life_nameref ===
+trust $ W=6 $
+trust $ H=5 $
+trust $ gen=0 $
+trust $ cell_get() \{ local -n _g=\$1; local x=\$2 y=\$3; (( x < 0 || y < 0 || x >= W || y >= H )) && \{ echo 0; return; }; echo "\$\{_g[y * W + x]}"; } $
+trust $ step() \{ local -n src=\$1 dst=\$2; local x y n dx dy alive; for (( y = 0; y < H; y++ )); do for (( x = 0; x < W; x++ )); do n=0; for dy in -1 0 1; do for dx in -1 0 1; do (( dx == 0 && dy == 0 )) && continue; alive=\$(cell_get "\$1" \$(( x + dx )) \$(( y + dy ))); (( n += alive )); done; done; cur=\$\{src[y * W + x]}; if (( cur && ( n == 2 || n == 3 ) )) || (( !cur && n == 3 )); then dst[y * W + x]=1; else dst[y * W + x]=0; fi; done; done; } $
+trust $ show() \{ local -n _s=\$1; local x y row; for (( y = 0; y < H; y++ )); do row=""; for (( x = 0; x < W; x++ )); do if (( _s[y * W + x] )); then row+="#"; else row+="."; fi; done; printf '%s\\n' "\$row"; done; } $
+trust $ grid_a=(0 0 0 0 0 0
+        0 0 1 0 0 0
+        0 0 0 1 0 0
+        0 1 1 1 0 0
+        0 0 0 0 0 0) $
+trust $ grid_b=() $
+trust $ for (( i = 0; i < W * H; i++ )); do grid_b[i]=0; done $
+echo("gen 0")
+trust $ show grid_a $
+trust $ for g in 1 2; do if (( g % 2 )); then step grid_a grid_b; echo "gen \$g"; show grid_b; else step grid_b grid_a; echo "gen \$g"; show grid_a; fi; done $
+trust $ alive=0 $
+trust $ for v in "\$\{grid_a[@]}"; do (( alive += v )); done $
+trust $ echo "alive after 2 gens: \$alive" $
+exit(status())
+
+// === realistic2__01_mini_test ===
+trust $ PASS=0 $
+trust $ FAIL=0 $
+trust $ TESTS_RUN=0 $
+trust $ LAST_MSG="" $
+trust $ fail_msg() \{ LAST_MSG="\$1"; echo "  FAIL: \$1"; } $
+trust $ assert_eq() \{ local expected="\$1"; local actual="\$2"; local label="\$\{3:-assert_eq}"; TESTS_RUN=\$((TESTS_RUN + 1)); if [ "\$expected" == "\$actual" ]; then PASS=\$((PASS + 1)); return 0; fi; FAIL=\$((FAIL + 1)); fail_msg "\$label: expected '\$expected', got '\$actual'"; return 1; } $
+fun assert_true(arg1: Text) {
+    trust $ TESTS_RUN=\$((TESTS_RUN+1)) $
+    trust $ eval "\$1" $
+    if status() == 0 {
+        trust $ PASS=\$((PASS+1)) $
+    } else {
+        trust $ FAIL=\$((FAIL+1)) $
+        trust $ fail_msg "assert_true failed: \$1" $
+    }
+}
+trust $ assert_contains() \{ TESTS_RUN=\$((TESTS_RUN + 1)); case "\$2" in *"\$1"*) PASS=\$((PASS + 1)) ;; *) FAIL=\$((FAIL + 1)); fail_msg "'\$2' does not contain '\$1'" ;; esac; } $
+fun summary(): Null? {
+    echo("----")
+    trust $ echo "ran=\$TESTS_RUN passed=\$PASS failed=\$FAIL" $
+    trust $ [ "\$FAIL" -gt 0 ] $
+    if status() == 0 {
+        echo("RESULT: FAILED")
+        fail 1
+    }
+    echo("RESULT: OK")
+    return null
+}
+trust $ add() \{ echo \$(( \$1 + \$2 )); } $
+trust $ upper() \{ printf '%s' "\$1" | tr 'a-z' 'A-Z'; } $
+trust $ greet() \{ echo "hello, \$\{1:-world}"; } $
+trust $ divide() \{ if [ "\$2" -eq 0 ]; then return 2; fi; echo \$(( \$1 / \$2 )); } $
+echo("suite: arithmetic")
+trust $ assert_eq 5 "\$(add 2 3)" "add 2 3" $
+trust $ assert_eq 0 "\$(add -1 1)" "add -1 1" $
+trust $ assert_eq 7 "\$(divide 21 3)" "divide 21 3" $
+trust $ divide 1 0 $
+trust $ assert_eq 2 "{status()}" "divide by zero status" $
+echo("suite: strings")
+trust $ assert_eq "ABC" "\$(upper abc)" "upper" $
+trust $ assert_eq "hello, world" "\$(greet)" "greet default" $
+trust $ assert_eq "hello, bob" "\$(greet bob)" "greet bob" $
+trust $ assert_contains "ell" "hello" "contains ell" $
+trust $ assert_contains "xyz" "hello" "contains xyz" $
+echo("suite: truth")
+assert_true("[ 3 -gt 2 ]")
+assert_true("[[ -z '' ]]")
+assert_true("false")
+trust $ assert_eq "x" "y" "deliberate mismatch" $
+trust summary()
+exit(status())
+
+// === realistic2__02_ini_parser ===
+trust $ declare -A CONF $
+let SECTIONS = [Text]
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s' "\$s"; } $
+trust $ parse_ini() \{ local current=""; local line key value; local lineno=0; while IFS= read -r line; do lineno=\$((lineno + 1)); line=\$(trim "\$line"); case "\$line" in ""|\\#*|\\;*) continue ;; \\[*\\]) current="\$\{line#[}"; current="\$\{current%]}"; {nameof(SECTIONS)}+=("\$current") ;; *=*) if [ -z "\$current" ]; then echo "line \$lineno: key outside section" >&2; return 3; fi; key="\$(trim "\$\{line%%=*}")"; value="\$(trim "\$\{line#*=}")"; CONF["\$current.\$key"]="\$value" ;; *) echo "line \$lineno: syntax error: \$line" >&2; return 4 ;; esac; done; } $
+trust $ get_val() \{ local k="\$1"; local default="\$2"; if [[ -v CONF[\$k] ]]; then echo "\$\{CONF[\$k]}"; else echo "\$default"; fi; } $
+trust $ parse_ini <<<'; global comment
+[server]
+host = example.local
+port = 8080
+  debug=  true  
+
+# another comment
+[paths]
+root = /srv/www
+logs=/var/log/app
+[empty]' $
+let status_var = status()
+echo("parse status: {status_var}")
+trust $ echo "sections: \$\{{nameof(SECTIONS)}[*]}" $
+trust $ echo "host=\$(get_val server.host none)" $
+trust $ echo "port=\$(get_val server.port none)" $
+trust $ echo "debug=\$(get_val server.debug none)" $
+trust $ echo "logs=\$(get_val paths.logs none)" $
+trust $ echo "missing=\$(get_val server.missing fallback)" $
+trust $ for k in "\$\{!CONF[@]}"; do echo "\$k"; done | sort $
+trust $ parse_ini <<<'[ok]
+a = 1
+orphan line without equals' $
+echo("second status: {status()}")
+trust $ parse_ini <<<'k = v' $
+echo("third status: {status()}")
+
+// === realistic2__03_state_machine ===
+let STATE = "idle"
+let TRANSITIONS = 0
+let LOG = ""
+trust $ set_state() \{ local next="\$1"; {nameof(LOG)}+="\${nameof(STATE)}->\$next "; {nameof(STATE)}="\$next"; {nameof(TRANSITIONS)}=\$(({nameof(TRANSITIONS)} + 1)); } $
+trust $ handle_event() \{ local ev="\$1"; case "\${nameof(STATE)}:\$ev" in idle:start) set_state running ;; running:pause) set_state paused ;; paused:resume) set_state running ;; running:stop|paused:stop) set_state stopped ;; stopped:reset) set_state idle ;; *) echo "ignored '\$ev' in state \${nameof(STATE)}"; return 1 ;; esac; return 0; } $
+trust $ run_events() \{ local ev rc=0 errors=0; for ev in "\$@"; do if handle_event "\$ev"; then :; else errors=\$((errors + 1)); fi; done; echo "errors=\$errors"; return \$errors; } $
+let EVENTS = ["start", "pause", "pause", "resume", "stop", "reset", "bogus", "start"]
+trust $ run_events "\$\{{nameof(EVENTS)}[@]}" $
+let rc = status()
+echo("final={STATE} transitions={TRANSITIONS} rc={rc}")
+echo("log: {LOG}")
+fun is_terminal(arg1: Text): Null? {
+    if arg1 == "stopped" {
+        return null
+    }
+    fail 1
+}
+trust is_terminal(STATE)
+if status() == 0 {
+    echo("terminal")
+} else {
+    echo("not terminal")
+}
+STATE = "running"
+trust $ run_events stop $
+echo("after stop: {STATE}")
+exit(rc)
+
+// === realistic2__04_text_adventure ===
+let ROOM = "hall"
+let INVENTORY = [Text]
+let MOVES = 0
+trust $ declare -A EXITS $
+trust $ EXITS[hall,north]="library" $
+trust $ EXITS[hall,east]="kitchen" $
+trust $ EXITS[library,south]="hall" $
+trust $ EXITS[kitchen,west]="hall" $
+trust $ EXITS[kitchen,down]="cellar" $
+trust $ declare -A ITEMS $
+trust $ ITEMS[library]="book" $
+trust $ ITEMS[kitchen]="knife lamp" $
+trust $ ITEMS[cellar]="key" $
+trust $ say() \{ printf '%s\\n' "\$*"; } $
+trust $ describe() \{ local items="\$\{ITEMS[\${nameof(ROOM)}]:-nothing}"; say "You are in the \${nameof(ROOM)}. You see: \$items."; } $
+trust $ has_item() \{ local it; for it in "\$\{{nameof(INVENTORY)}[@]}"; do [[ "\$it" == "\$1" ]] && return 0; done; return 1; } $
+trust $ take_item() \{ local item="\$1"; local here=" \$\{ITEMS[\${nameof(ROOM)}]} "; if [[ "\$here" != *" \$item "* ]]; then say "There is no \$item here."; return 1; fi; {nameof(INVENTORY)}+=("\$item"); ITEMS[\${nameof(ROOM)}]="\$(echo "\$here" | sed "s/ \$item / /" | xargs)"; say "Taken: \$item"; } $
+trust $ go() \{ local dir="\$1"; local dest="\$\{EXITS[\${nameof(ROOM)},\$dir]}"; if [ -z "\$dest" ]; then say "You cannot go \$dir."; return 1; fi; if [ "\$dest" = cellar ] && ! has_item lamp; then say "Too dark to go down."; return 1; fi; {nameof(ROOM)}=\$dest; {nameof(MOVES)}=\$(({nameof(MOVES)}+1)); describe; } $
+trust $ process() \{ local verb obj; read -r verb obj <<< "\$1"; case \$verb in go|walk) go "\$obj" ;; take|get) take_item "\$obj" ;; look) describe ;; inv) if [ \$\{#{nameof(INVENTORY)}[@]} -eq 0 ]; then say "You carry nothing."; else say "You carry: \$\{{nameof(INVENTORY)}[*]}"; fi ;; *) say "I do not understand '\$verb'."; return 2 ;; esac; } $
+trust $ describe $
+let errs = 0
+trust $ while IFS= read -r cmd; do [ -z "\$cmd" ] && continue; say "> \$cmd"; process "\$cmd" || {nameof(errs)}=\$(({nameof(errs)}+1)); done <<<'look
+go east
+take knife
+take spoon
+take lamp
+go west
+go north
+take book
+go south
+go east
+take lamp
+go west
+go east
+go down
+dance
+inv' $
+trust $ say "moves=\${nameof(MOVES)} errors=\${nameof(errs)}" $
+trust $ say "final room: \${nameof(ROOM)}" $
+exit(errs > 0 then 1 else 0)
+
+// === realistic2__05_toposort ===
+trust $ declare -A DEPS $
+trust $ declare -A INDEG $
+let ORDER = [Text]
+let CYCLE = 0
+fun add_dep(arg1: Text, arg2: Text) {
+    let target = arg1
+    let dep = arg2
+    trust $ DEPS[\${nameof(target)}]+="\${nameof(dep)} " $
+    trust $ INDEG[\${nameof(target)}]=\$(( \$\{INDEG[\${nameof(target)}]:-0} + 1 )) $
+    trust $ INDEG[\${nameof(dep)}]=\$\{INDEG[\${nameof(dep)}]:-0} $
+}
+trust $ list_nodes() \{ local n; for n in "\$\{!INDEG[@]}"; do echo "\$n"; done | sort; } $
+fun toposort(): Null? {
+    let queue = [Text]
+    let node = ""
+    let dep = ""
+    trust $ declare -A remaining $
+    trust $ for {nameof(node)} in \$(list_nodes); do remaining[\${nameof(node)}]=\$\{INDEG[\${nameof(node)}]}; if [ "\$\{remaining[\${nameof(node)}]}" -eq 0 ]; then {nameof(queue)}+=("\${nameof(node)}"); fi; done $
+    while len(queue) > 0 {
+        trust $ {nameof(node)}=\$\{{nameof(queue)}[0]} $
+        trust $ {nameof(queue)}=("\$\{{nameof(queue)}[@]:1}") $
+        ORDER += [node]
+        trust $ for dependent in \$(list_nodes); do case " \$\{DEPS[\$dependent]} " in *" \${nameof(node)} "*) remaining[\$dependent]=\$(( remaining[\$dependent] - 1 )); if [ "\$\{remaining[\$dependent]}" -eq 0 ]; then {nameof(queue)}+=("\$dependent"); fi ;; esac; done $
+    }
+    trust $ [ "\$\{#{nameof(ORDER)}[@]}" -ne "\$\{#INDEG[@]}" ] $
+    if status() == 0 {
+        CYCLE = 1
+        fail 1
+    }
+    return null
+}
+add_dep("app", "lib_net")
+add_dep("app", "lib_core")
+add_dep("lib_net", "lib_core")
+add_dep("lib_net", "util")
+add_dep("lib_core", "util")
+add_dep("tests", "app")
+add_dep("docs", "util")
+trust toposort()
+if status() == 0 {
+    trust $ echo "order: \$\{{nameof(ORDER)}[*]}" $
+} else {
+    echo("cycle detected")
+}
+ORDER = [Text]
+add_dep("util", "tests")
+trust toposort()
+if status() == 0 {
+    trust $ echo "order2: \$\{{nameof(ORDER)}[*]}" $
+} else {
+    echo("cycle detected (cyc={CYCLE})")
+}
+echo("count={len(ORDER)}")
+if CYCLE == 1 {
+    exit(5)
+}
+exit(0)
+
+// === realistic2__06_matmul ===
+trust $ ROWS_A=0 $
+trust $ COLS_A=0 $
+trust $ ROWS_B=0 $
+trust $ COLS_B=0 $
+trust $ A=() $
+trust $ B=() $
+trust $ C=() $
+trust $ load_matrix() \{ local name=\$1 r=0 c=0 line val; local -n target=\$name; target=(); while read -r line; do c=0; for val in \$line; do target[r * 100 + c]=\$val; c=\$((c+1)); done; r=\$((r+1)); if [ \$c -gt 0 ] && [ "\$name" = A ]; then COLS_A=\$c; fi; if [ "\$name" = B ]; then COLS_B=\$c; fi; done; if [ "\$name" = A ]; then ROWS_A=\$r; else ROWS_B=\$r; fi; } $
+fun multiply(): Null? {
+    trust $ [ "\$COLS_A" -ne "\$ROWS_B" ] $
+    if status() == 0 {
+        trust $ echo "dimension mismatch: \$\{COLS_A}x\$\{ROWS_B}" >&2 $
+        fail 1
+    }
+    trust $ local i $
+    trust $ local j $
+    trust $ local k $
+    trust $ local sum $
+    trust $ for (( i = 0; i < ROWS_A; i++ )); do for (( j = 0; j < COLS_B; j++ )); do sum=0; for (( k = 0; k < COLS_A; k++ )); do sum=\$(( sum + A[i*100+k] * B[k*100+j] )); done; C[i*100+j]=\$sum; done; done $
+}
+trust $ show() \{ local rows=\$1 cols=\$2 name=\$3 i j line; local -n m=\$name; for (( i = 0; i < rows; i++ )); do line=""; for (( j = 0; j < cols; j++ )); do line+=\$(printf '%4s' "\$\{m[i*100+j]}"); done; echo "\$line"; done; } $
+trust $ load_matrix A <<<'1 2 3
+4 5 6' $
+trust $ load_matrix B <<<'7 8
+9 10
+11 12' $
+trust $ echo "A is \$\{ROWS_A}x\$\{COLS_A}, B is \$\{ROWS_B}x\$\{COLS_B}" $
+trust multiply()
+trust $ show "\$ROWS_A" "\$COLS_B" C $
+trust $ trace=0 $
+trust $ for (( i = 0; i < ROWS_A; i++ )); do trace=\$(( trace + C[i*100+i] )); done $
+trust $ echo "trace(C) = \$trace" $
+trust $ ROWS_B=5 $
+trust multiply()
+if status() != 0 {
+    echo("multiply failed with {status()}")
+}
+
+// === realistic2__07_bank ===
+trust $ declare -A BALANCE $
+trust $ declare -A OWNER $
+let LEDGER_COUNT = 0
+trust $ readonly OK=0 E_NOACCT=10 E_FUNDS=11 E_AMOUNT=12 E_EXISTS=13 $
+trust $ validate_amount() \{ local amt="\$1"; if [[ ! "\$amt" =~ ^[0-9]+\$ ]]; then return \$E_AMOUNT; fi; if (( amt <= 0 )); then return \$E_AMOUNT; fi; return \$OK; } $
+trust $ account_exists() \{ [[ -n "\$\{BALANCE[\$1]+set}" ]]; } $
+trust $ open_account() \{ local id=\$1 owner=\$2; if account_exists "\$id"; then return \$E_EXISTS; fi; BALANCE[\$id]=0; OWNER[\$id]=\$owner; return \$OK; } $
+trust $ deposit() \{ local id=\$1 amt=\$2; account_exists "\$id" || return \$E_NOACCT; validate_amount "\$amt" || return \$?; BALANCE[\$id]=\$(( BALANCE[\$id] + amt )); {nameof(LEDGER_COUNT)}=\$(({nameof(LEDGER_COUNT)} + 1)); return \$OK; } $
+trust $ withdraw() \{ local id=\$1 amt=\$2; account_exists "\$id" || return \$E_NOACCT; validate_amount "\$amt" || return \$?; if (( BALANCE[\$id] < amt )); then return \$E_FUNDS; fi; BALANCE[\$id]=\$(( BALANCE[\$id] - amt )); {nameof(LEDGER_COUNT)}=\$(({nameof(LEDGER_COUNT)} + 1)); } $
+trust $ transfer() \{ local from=\$1 to=\$2 amt=\$3; withdraw "\$from" "\$amt" || \{ echo "transfer aborted: \$?"; return \$?; }; deposit "\$to" "\$amt" || \{ local rc=\$?; deposit "\$from" "\$amt"; echo "rolled back (\$rc)"; return \$rc; }; return 0; } $
+fun report() {
+    let id = ""
+    for id_2 in ["alice", "bob", "carol"] {
+        trust $ account_exists "\${nameof(id_2)}" $
+        if status() == 0 {
+            trust $ printf '%-6s %-8s %6d\\n' "\${nameof(id_2)}" "\$\{OWNER[\${nameof(id_2)}]}" "\$\{BALANCE[\${nameof(id_2)}]}" $
+        }
+    }
+}
+trust $ open_account alice Smith $
+trust $ open_account bob Jones $
+trust $ open_account alice Dup $
+echo("dup status: {status()}")
+trust $ deposit alice 500 $
+echo("deposit: {status()}")
+trust $ deposit alice -5 $
+echo("neg deposit: {status()}")
+trust $ deposit alice abc $
+echo("text deposit: {status()}")
+trust $ withdraw bob 10 $
+echo("overdraw: {status()}")
+trust $ transfer alice bob 120 $
+echo("transfer: {status()}")
+trust $ transfer alice dave 10 $
+echo("to unknown: {status()}")
+report()
+echo("ledger={LEDGER_COUNT}")
+trust $ withdraw carol 1 $
+let s = status()
+echo("carol status: {s}")
+trust $ [ \${nameof(s)} -eq \$E_NOACCT ] && exit 0 $
+exit(1)
+
+// === realistic2__08_table_fmt ===
+let HEADERS = ["Name", "Qty", "Price", "Total"]
+let ROWS = [Text]
+let WIDTHS = [Text]
+fun add_row(arg1: Text, arg2: Int, arg3: Int) {
+    ROWS += ["{arg1}|{arg2}|{arg3}"]
+}
+fun calc_widths() {
+    let i = ""
+    let w = ""
+    trust $ for {nameof(i)} in "\$\{!{nameof(HEADERS)}[@]}"; do {nameof(WIDTHS)}[\${nameof(i)}]=\$\{#{nameof(HEADERS)}[\${nameof(i)}]}; done $
+    let row = ""
+    trust $ local cells $
+    let idx = ""
+    for row_2 in ROWS {
+        trust $ IFS='|' read -r -a cells <<< "\${nameof(row_2)}" $
+        trust $ cells+=("\$(( cells[1] * cells[2] ))") $
+        trust $ for {nameof(idx)} in "\$\{!cells[@]}"; do {nameof(w)}=\$\{#cells[\${nameof(idx)}]}; if (( {nameof(w)} > {nameof(WIDTHS)}[{nameof(idx)}] )); then {nameof(WIDTHS)}[\${nameof(idx)}]=\${nameof(w)}; fi; done $
+    }
+}
+fun print_line() {
+    let i = ""
+    trust $ for {nameof(i)} in "\$\{!{nameof(WIDTHS)}[@]}"; do printf '+'; printf '%*s' \$(({nameof(WIDTHS)}[{nameof(i)}] + 2)) '' | tr ' ' '-'; done $
+    trust $ printf '+\\n' $
+}
+trust $ print_row() \{ local i=0 cell; for cell in "\$@"; do if [ \$i -eq 0 ]; then printf '| %-*s ' "\$\{{nameof(WIDTHS)}[i]}" "\$cell"; else printf '| %*s ' "\$\{{nameof(WIDTHS)}[i]}" "\$cell"; fi; i=\$((i+1)); done; printf '|\\n'; } $
+add_row("apple", 3, 12)
+add_row("melon", 1, 250)
+add_row("kiwi", 12, 7)
+add_row("dragon fruit", 2, 1999)
+calc_widths()
+print_line()
+trust $ print_row "\$\{{nameof(HEADERS)}[@]}" $
+print_line()
+for row in ROWS {
+    let name = ""
+    let qty = ""
+    let price = ""
+    trust $ IFS='|' read -r {nameof(name)} {nameof(qty)} {nameof(price)} <<< "\${nameof(row)}" $
+    trust $ print_row "\${nameof(name)}" "\${nameof(qty)}" "\${nameof(price)}" "\$(( {nameof(qty)} * {nameof(price)} ))" $
+}
+print_line()
+trust $ printf '%05.1f|%-5s|%+d\\n' 3.14159 ab 42 $
+trust $ printf '[%*d]\\n' 6 -17 $
+trust $ printf '[%-8.3s]\\n' abcdef $
+exit(status())
+
+// === realistic2__09_wordfreq ===
+trust $ declare -A FREQ $
+let TOTAL = 0
+let UNIQUE = 0
+let STOP = "the a an of and to in is it"
+trust $ is_stop() \{ local w; for w in \${nameof(STOP)}; do [ "\$1" = "\$w" ] && return 0; done; return 1; } $
+trust $ normalize() \{ local t; t=\$(printf '%s' "\$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z' '\\n'); printf '%s\\n' "\$t"; } $
+trust $ count_words() \{ local word; while read -r word; do [ -z "\$word" ] && continue; is_stop "\$word" && continue; if [[ -z \$\{FREQ[\$word]} ]]; then {nameof(UNIQUE)}=\$(({nameof(UNIQUE)} + 1)); fi; FREQ[\$word]=\$(( \$\{FREQ[\$word]:-0} + 1 )); {nameof(TOTAL)}=\$(({nameof(TOTAL)} + 1)); done; } $
+fun top_n(arg1: Int) {
+    let n = arg1
+    let line = ""
+    let count = ""
+    let word = ""
+    trust $ while IFS=' ' read -r {nameof(count)} {nameof(word)}; do printf '%3d  %s\\n' "\${nameof(count)}" "\${nameof(word)}"; done < <(
+        for word in "\$\{!FREQ[@]}"; do
+            echo "\$\{FREQ[\${nameof(word)}]} \${nameof(word)}"
+        done | sort -k1,1nr -k2,2 | head -n "\${nameof(n)}"
+    ) $
+}
+let TEXT = "The quick brown fox jumps over the lazy dog. The dog sleeps; the fox runs!
+A fox is quick, and a dog is lazy. It is what it is."
+trust $ normalize "\${nameof(TEXT)}" | count_words $
+echo("total={TOTAL} unique={UNIQUE}")
+top_n(5)
+trust $ [ -n "\$\{FREQ[fox]}" ] $
+if status() == 0 {
+    trust $ echo "fox appears \$\{FREQ[fox]} times" $
+}
+trust $ printf '%s\\n' "\$\{!FREQ[@]}" | sort | tr '\\n' ' ' | fold -s -w 40 $
+echo("")
+let longest = ""
+trust $ for w in "\$\{!FREQ[@]}"; do if (( \$\{#w} > \$\{#{nameof(longest)}} )); then {nameof(longest)}=\$w; fi; done $
+echo("longest: {longest} ({len(longest)})")
+
+// === realistic2__10_semver ===
+let CMP_RESULT = "0"
+let MAJ = ""
+let MIN = ""
+let PAT = ""
+let PRE = ""
+trust $ parse_version() \{ local v="\$1"; v="\$\{v#v}"; local core="\$\{v%%-*}"; local pre=""; if [[ "\$v" == *-* ]]; then pre="\$\{v#*-}"; fi; IFS=. read -r {nameof(MAJ)} {nameof(MIN)} {nameof(PAT)} <<< "\$core"; {nameof(MAJ)}=\$\{{nameof(MAJ)}:-0}; {nameof(MIN)}=\$\{{nameof(MIN)}:-0}; {nameof(PAT)}=\$\{{nameof(PAT)}:-0}; {nameof(PRE)}="\$pre"; } $
+trust $ cmp_num() \{ if (( \$1 > \$2 )); then echo 1; else if (( \$1 < \$2 )); then echo -1; else echo 0; fi; fi; } $
+trust $ compare_versions() \{ parse_version "\$1"; local a_maj=\${nameof(MAJ)} a_min=\${nameof(MIN)} a_pat=\${nameof(PAT)} a_pre=\${nameof(PRE)}; parse_version "\$2"; local r; r=\$(cmp_num "\$a_maj" "\${nameof(MAJ)}"); [ "\$r" -ne 0 ] && \{ {nameof(CMP_RESULT)}=\$r; return; }; r=\$(cmp_num "\$a_min" "\${nameof(MIN)}"); [ "\$r" -ne 0 ] && \{ {nameof(CMP_RESULT)}=\$r; return; }; r=\$(cmp_num "\$a_pat" "\${nameof(PAT)}"); [ "\$r" -ne 0 ] && \{ {nameof(CMP_RESULT)}=\$r; return; }; if [[ -z \$a_pre && -z \${nameof(PRE)} ]]; then {nameof(CMP_RESULT)}=0; return; fi; if [[ -z \$a_pre ]]; then {nameof(CMP_RESULT)}=1; return; fi; if [[ -z \${nameof(PRE)} ]]; then {nameof(CMP_RESULT)}=-1; return; fi; if [[ "\$a_pre" < "\${nameof(PRE)}" ]]; then {nameof(CMP_RESULT)}=-1; else if [[ "\$a_pre" > "\${nameof(PRE)}" ]]; then {nameof(CMP_RESULT)}=1; else {nameof(CMP_RESULT)}=0; fi; fi; } $
+trust $ symbol() \{ case \$1 in -1) echo "<" ;; 0) echo "=" ;; 1) echo ">" ;; esac; } $
+let PAIRS = ["1.2.3 1.2.4", "2.0.0 1.9.9", "v1.0 1.0.0", "1.0.0-alpha 1.0.0", "1.0.0-alpha 1.0.0-beta", "3.1 3.1.0", "1.10.0 1.9.0"]
+for pair in PAIRS {
+    trust $ set -- \${nameof(pair)} $
+    trust $ compare_versions "\$1" "\$2" $
+    trust $ printf '%-18s %s %s\\n' "\$1" "\$(symbol \${nameof(CMP_RESULT)})" "\$2" $
+}
+let sorted = trust $ printf '%s\\n' 2.0.0 1.10.0 1.9.0 1.0.0-rc1 1.0.0 | sort -V $
+trust $ echo "sort -V: \$(echo \${nameof(sorted)})" $
+let count_newer = 0
+for v in ["1.0.1", "0.9.9", "1.0.0"] {
+    trust $ compare_versions "\${nameof(v)}" "1.0.0" $
+    trust $ [ \${nameof(CMP_RESULT)} -eq 1 ] $
+    if status() == 0 {
+        count_newer = count_newer + 1
+    }
+}
+echo("newer than 1.0.0: {count_newer}")
+exit(count_newer)
+
+// === realistic2__11_calc_list ===
+let RESULTS = [Text]
+let ERRORS = 0
+let LAST = "0"
+let TOKENS = [Text]
+let RPN = [Text]
+trust $ tokenize() \{ local expr="\$1" tok; {nameof(TOKENS)}=(); while [[ -n "\$expr" ]]; do expr="\$\{expr#"\$\{expr%%[! ]*}"}"; [[ -z "\$expr" ]] && break; if [[ "\$expr" =~ ^([0-9]+) ]]; then {nameof(TOKENS)}+=("\$\{BASH_REMATCH[1]}"); else if [[ "\$expr" =~ ^([-+*/()]) ]]; then {nameof(TOKENS)}+=("\$\{BASH_REMATCH[1]}"); else echo "bad char: \$\{expr:0:1}" >&2; return 1; fi; fi; expr="\$\{expr:\$\{#BASH_REMATCH[1]}}"; done; return 0; } $
+trust $ eval_rpn_like() \{ local -a stack=(); local t a b; for t in "\$@"; do case \$t in [0-9]*) stack+=("\$t") ;; [-+*/]) b=\$\{stack[-1]}; unset 'stack[-1]'; a=\$\{stack[-1]}; unset 'stack[-1]'; case \$t in +) stack+=(\$((a + b))) ;; -) stack+=(\$((a - b))) ;; '*') stack+=(\$((a * b))) ;; /) if [ "\$b" -eq 0 ]; then echo "div by zero" >&2; return 2; fi; stack+=(\$((a / b))) ;; esac ;; esac; done; {nameof(LAST)}=\$\{stack[0]}; } $
+trust $ to_rpn() \{ local -a out=() ops=(); local t; for t in "\$\{{nameof(TOKENS)}[@]}"; do case \$t in [0-9]*) out+=("\$t") ;; '(') ops+=("\$t") ;; ')') while [ \$\{#ops[@]} -gt 0 ] && [ "\$\{ops[-1]}" != "(" ]; do out+=("\$\{ops[-1]}"); unset 'ops[-1]'; done; unset 'ops[-1]' ;; *) while [ \$\{#ops[@]} -gt 0 ] && [ "\$\{ops[-1]}" != "(" ]; do out+=("\$\{ops[-1]}"); unset 'ops[-1]'; done; ops+=("\$t") ;; esac; done; while [ \$\{#ops[@]} -gt 0 ]; do out+=("\$\{ops[-1]}"); unset 'ops[-1]'; done; {nameof(RPN)}=("\$\{out[@]}"); } $
+trust $ evaluate() \{ local expr="\$1"; if ! tokenize "\$expr"; then return 1; fi; to_rpn; eval_rpn_like "\$\{{nameof(RPN)}[@]}" || return \$?; echo "\${nameof(LAST)}"; } $
+let EXPRS = ["1 + 2 * 3", "(1 + 2) * 3", "10 / (4 - 4)", "7 - 2 - 1", "2 * (3 + 4) * 5", "8 / 2 / 2", "3 # 4"]
+let out = [Text]
+for e in EXPRS {
+    trust $ {nameof(out)}=\$(evaluate "\${nameof(e)}" 2>&1) $
+    if status() == 0 {
+        trust $ {nameof(RESULTS)}+=("\${nameof(e)} = \${nameof(out)}") $
+    } else {
+        ERRORS = ERRORS + 1
+        RESULTS += ["{e} : error {0}"]
+    }
+}
+trust $ printf '%s\\n' "\$\{{nameof(RESULTS)}[@]}" $
+echo("errors: {ERRORS}")
+exit(ERRORS)
+
+// === realistic2__12_inventory ===
+trust $ declare -A STOCK PRICE CATEGORY $
+trust $ declare -A LOW_STOCK_WARN $
+let THRESHOLD = 5
+let EVENTS_APPLIED = 0
+trust $ add_item() \{ local sku="\$1" name="\$2" qty="\$3" price="\$4" cat="\$\{5:-misc}"; if [[ -n \$\{STOCK[\$sku]} ]]; then echo "duplicate sku \$sku" >&2; return 1; fi; STOCK[\$sku]=\$qty; PRICE[\$sku]=\$price; CATEGORY[\$sku]=\$cat; NAMES[\$sku]=\$name; {nameof(EVENTS_APPLIED)}=\$(({nameof(EVENTS_APPLIED)} + 1)); } $
+trust $ declare -A NAMES $
+fun remove_stock(arg1: Text, arg2: Int): Null? {
+    let sku = arg1
+    let n = arg2
+    let have = ""
+    trust $ local {nameof(have)}=\$\{STOCK[\${nameof(sku)}]:-} $
+    if have == "" {
+        fail 4
+    }
+    if (have as Int) < n {
+        fail 5
+    }
+    trust $ STOCK[\${nameof(sku)}]=\$(( {nameof(have)} - {nameof(n)} )) $
+    trust $ \{ (( STOCK[\${nameof(sku)}] < {nameof(THRESHOLD)} )); } $
+    if status() == 0 {
+        trust $ LOW_STOCK_WARN[\${nameof(sku)}]=1 $
+    }
+    EVENTS_APPLIED = EVENTS_APPLIED + 1
+    return null
+}
+trust $ restock() \{ local sku=\$1 n=\$2; [[ -v STOCK[\$sku] ]] || return 4; STOCK[\$sku]=\$(( STOCK[\$sku] + n )); unset 'LOW_STOCK_WARN[\$sku]'; {nameof(EVENTS_APPLIED)}=\$(({nameof(EVENTS_APPLIED)} + 1)); } $
+trust $ value_of() \{ local sku total=0; for sku in "\$@"; do total=\$(( total + STOCK[\$sku] * PRICE[\$sku] )); done; echo "\$total"; } $
+fun by_category(arg1: Text) {
+    let cat = arg1
+    let sku = ""
+    let members = [Text]
+    trust $ for {nameof(sku)} in "\$\{!CATEGORY[@]}"; do if [ "\$\{CATEGORY[\${nameof(sku)}]}" = "\${nameof(cat)}" ]; then {nameof(members)}+=("\${nameof(sku)}"); fi; done $
+    echo("{len(members)} item(s) in {cat}")
+}
+trust $ add_item A100 "Widget" 10 3 tools $
+trust $ add_item B200 "Gadget" 4 25 toys $
+trust $ add_item C300 "Doohickey" 20 1 $
+trust $ add_item A100 "Dup" 1 1 $
+echo("dup rc={status()}")
+trust remove_stock("A100", 7)
+trust $ echo "rc={status()} A100 now \$\{STOCK[A100]}" $
+trust remove_stock("B200", 9)
+echo("rc={status()} (insufficient)")
+trust remove_stock("Z999", 1)
+echo("rc={status()} (unknown)")
+trust $ restock B200 10 $
+trust $ echo "rc={status()} B200 now \$\{STOCK[B200]}" $
+trust remove_stock("A100", 1)
+echo("rc={status()}")
+trust $ echo "value: \$(value_of A100 B200 C300)" $
+by_category("tools")
+by_category("misc")
+trust $ echo "low stock: \$\{!LOW_STOCK_WARN[*]}" $
+trust $ for sku in \$(printf '%s\\n' "\$\{!STOCK[@]}" | sort); do printf '%-6s %-10s qty=%3d price=%5.2f\\n' "\$sku" "\$\{NAMES[\$sku]}" "\$\{STOCK[\$sku]}" "\$\{PRICE[\$sku]}"; done $
+echo("events={EVENTS_APPLIED}")
+trust $ [ \$\{#LOW_STOCK_WARN[@]} -eq 0 ] && exit 0 $
+exit(3)
+
+// === realistic3__02_config_parser ===
+trust $ declare -A cfg $
+let section = ""
+let config_text = "
+# global settings
+name = \"demo app\"
+debug=false   # inline comment
+[server]
+host = localhost
+port=8080
+  timeout =  30
+[paths]
+root=/var/www
+logs = $\{root}/logs
+"
+trust $ while IFS= read -r line; do line="\$\{line%%#*}"; line="\$\{line#"\$\{line%%[![:space:]]*}"}"; line="\$\{line%"\$\{line##*[![:space:]]}"}"; [[ -z \$line ]] && continue; if [[ \$line =~ ^\\[([a-z]+)\\]\$ ]]; then {nameof(section)}=\$\{BASH_REMATCH[1]}; continue; fi; if [[ \$line == *=* ]]; then key=\$\{line%%=*}; val=\$\{line#*=}; key=\$\{key%"\$\{key##*[! ]}"}; val=\$\{val# }; val=\$\{val//\\"/}; [[ -n \${nameof(section)} ]] && key="\${nameof(section)}.\$key"; cfg[\$key]=\$val; fi; done <<< "\${nameof(config_text)}" $
+trust $ for k in \$(printf '%s\\n' "\$\{!cfg[@]}" | sort); do printf '%-14s => [%s]\\n' "\$k" "\$\{cfg[\$k]}"; done $
+trust $ echo "count=\$\{#cfg[@]}" $
+let port = ""
+trust $ {nameof(port)}=\$\{cfg[server.port]:-9999} $
+echo("port+1={(port as Int) + 1}")
+trust $ echo "missing=\$\{cfg[nope]:-default}" $
+exit(status())
+
+// === realistic3__03_backup_rotate ===
+trust $ set -u $
+trust $ work=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$work"' EXIT $
+trust $ cd "\$work" || exit 1 $
+trust $ mkdir data $
+for i in [1, 2, 3, 4, 5] {
+    trust $ printf 'payload %d\\n' "\${nameof(i)}" > "data/file\${nameof(i)}.txt" $
+}
+let keep = 3
+let backup_dir = "backups"
+trust $ mkdir -p "\${nameof(backup_dir)}" $
+let s = ""
+trust $ make_backup() \{ local n=\$1 name; name="\${nameof(backup_dir)}/snap_\$(printf '%03d' "\$n").tar"; tar -cf "\$name" -C data . 2>/dev/null || \{ echo "tar failed"; return 1; }; echo "created \$name"; } $
+trust $ rotate() \{ local -a snaps; snaps=( \$(ls "\${nameof(backup_dir)}" | sort) ); local total=\$\{#snaps[@]}; local excess=\$(( total - {nameof(keep)} )); if (( excess > 0 )); then for {nameof(s)} in "\$\{snaps[@]:0:excess}"; do rm -f -- "\${nameof(backup_dir)}/\${nameof(s)}"; echo "removed \${nameof(s)}"; done; fi; echo "remaining: \$\{#snaps[@]} -> \$(( total > {nameof(keep)} ? {nameof(keep)} : total ))"; } $
+for n in [1, 2, 3, 4, 5] {
+    trust $ make_backup "\${nameof(n)}" || break $
+    trust $ rotate > /dev/null $
+}
+trust $ rotate $
+trust $ ls "\${nameof(backup_dir)}" | sed 's/^/  /' $
+trust $ echo "data files: \$(ls data | wc -l | tr -d ' ')" $
+exit(status())
+
+// === realistic3__04_csv_report ===
+let data = "region,category,amount,note
+north,books,12.50,\"hardcover, large\"
+south,toys,7.25,
+north,toys,3.00,gift
+east,books,20,\"ok\"
+south,books,0.75,used
+east,toys,11.10,\"multi
+word\"
+"
+trust $ declare -A total count $
+let header = 1
+let ncols = 0
+trust $ while IFS=, read -r region cat amount note; do if (( {nameof(header)} )); then {nameof(header)}=0; {nameof(ncols)}=4; continue; fi; [[ \$region ]] || continue; total[\$cat]=\$(awk -v a="\$\{total[\$cat]:-0}" -v b="\$amount" 'BEGIN \{ printf "%.2f", a + b }'); count[\$cat]=\$(( \$\{count[\$cat]:-0} + 1 )); done <<< "\${nameof(data)}" $
+echo("columns: {ncols}")
+trust $ for cat in "\$\{!total[@]}"; do echo "\$cat: n=\$\{count[\$cat]} sum=\$\{total[\$cat]}"; done | sort $
+let grand = "0"
+trust $ for v in "\$\{total[@]}"; do {nameof(grand)}=\$(echo "\${nameof(grand)} + \$v" | bc); done $
+echo("grand total: {grand}")
+
+// === realistic3__05_state_machine_tokens ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let input = "foo = 12 + bar*3 ;  \"str lit\" x"
+let state = "start"
+let tokens = [Text]
+let buf = ""
+fun flush(arg1: Text) {
+    if buf != "" {
+        tokens += ["{arg1}:{buf}"]
+        buf = ""
+    }
+}
+let i = 0
+let len_var = "{len(input)}"
+while i < (len_var as Int) {
+    let c = ""
+    trust $ {nameof(c)}=\$\{{nameof(input)}:{nameof(i)}:1} $
+    if {
+        state == "start" {
+            if {
+                bash_glob_match(c, "[[:space:]]") {
+                }
+                bash_glob_match(c, "[A-Za-z_]") {
+                    buf = c
+                    state = "ident"
+                }
+                bash_glob_match(c, "[0-9]") {
+                    buf = c
+                    state = "number"
+                }
+                c == "\"" {
+                    state = "string"
+                }
+                else {
+                    tokens += ["op:{c}"]
+                }
+            }
+        }
+        state == "ident" {
+            trust $ [[ \${nameof(c)} == [A-Za-z0-9_] ]] $
+            if status() == 0 {
+                buf = buf + c
+            } else {
+                flush("ident")
+                state = "start"
+                trust $ continue $
+            }
+        }
+        state == "number" {
+            trust $ [[ \${nameof(c)} =~ [0-9] ]] $
+            if status() == 0 {
+                buf = buf + c
+            } else {
+                flush("num")
+                state = "start"
+                trust $ continue $
+            }
+        }
+        state == "string" {
+            if c == "\"" {
+                tokens += ["str:[{buf}]"]
+                buf = ""
+                state = "start"
+            } else {
+                buf = buf + c
+            }
+        }
+    }
+    i = i + 1
+}
+flush("ident")
+if state == "ident" {
+    flush("ident")
+}
+trust $ printf '%s\\n' "\$\{{nameof(tokens)}[@]}" $
+echo("total={len(tokens)} final_state={state}")
+
+// === realistic3__06_semver_sort ===
+trust $ semver_key() \{ local v=\$\{1#v}; v=\$\{v%%[-+]*}; local IFS=.; local -a parts=(\$v); printf '%05d%05d%05d' "\$\{parts[0]:-0}" "\$\{parts[1]:-0}" "\$\{parts[2]:-0}"; } $
+trust $ is_prerelease() \{ [[ \$1 == *-* ]] && echo yes || echo no; } $
+let versions = ["1.2.10", "v1.10.0", "1.9.9", "2.0.0-rc1", "2.0.0", "0.9.1", "1.2.3-beta"]
+let sorted = trust $ for v in "\$\{{nameof(versions)}[@]}"; do echo "\$(semver_key "\$v") \$v"; done | sort | cut -d' ' -f2 $
+let i = 1
+trust $ while read -r v; do printf '%2d. %-12s pre=%s\\n' "\${nameof(i)}" "\$v" "\$(is_prerelease "\$v")"; (( {nameof(i)}++ )); done <<< "\${nameof(sorted)}" $
+let newest = trust $ tail -n 1 <<< "\${nameof(sorted)}" $
+echo("newest candidate: {newest}")
+trust $ [ "\$(semver_key 1.2.3)" \\< "\$(semver_key 1.10.0)" ] $
+if status() == 0 {
+    echo("1.2.3 < 1.10.0")
+}
+
+// === realistic3__07_retry_backoff ===
+let attempts = 0
+trust $ flaky() \{ {nameof(attempts)}=\$(({nameof(attempts)} + 1)); if (( {nameof(attempts)} < 3 )); then echo "attempt \${nameof(attempts)} failed" >&2; return 1; fi; echo "attempt \${nameof(attempts)} ok"; return 0; } $
+trust $ retry() \{ local max=\$1; shift; local delay=0.01 n=0; until "\$@"; do n=\$((n + 1)); if (( n >= max )); then echo "giving up after \$n" >&2; return 1; fi; sleep "\$delay"; delay=\$(awk -v d="\$delay" 'BEGIN \{ print d * 2 }'); done; echo "succeeded after \$n retries"; } $
+trust $ retry 5 flaky $
+echo("status={status()} attempts={attempts}")
+attempts = -10
+trust $ retry 2 flaky 2>&1 $
+echo("status={status()}")
+trust $ never() \{ return 1; } $
+trust $ retry 3 never $
+echo("last={status()}")
+
+// === realistic3__08_template_render ===
+trust $ declare -A vars=( [user]="alice" [count]=3 [greeting]="Hello" ) $
+let template = "\{\{greeting}}, \{\{user}}! You have \{\{count}} new \{\{item}}.
+Unknown: \{\{missing}}
+Upper: \{\{user}}"
+trust $ vars[item]="messages" $
+trust $ render() \{ local text=\$1 key; for key in "\$\{!vars[@]}"; do text=\$\{text//\\\{\\\{\$key\\}\\}/\$\{vars[\$key]}}; done; printf '%s\\n' "\$text"; } $
+trust $ render "\${nameof(template)}" $
+echo("---")
+let rendered = trust $ render 'Only \{\{user}} here' $
+echo("len={len(rendered)}")
+trust $ echo "\$\{{nameof(rendered)}^^}" $
+let placeholders = trust $ grep -o '\{\{[a-z]*}}' <<< "\${nameof(template)}" | sort -u | tr '\\n' ' ' $
+echo("placeholders: {placeholders}")
+
+// === realistic3__09_dep_checker ===
+let required = ["sh", "awk", "definitely-not-a-cmd-xyz", "sed"]
+let missing = 0
+fun check(cmd: Text): Null? {
+    trust $ command -v "\${nameof(cmd)}" >/dev/null 2>&1 $
+    if status() == 0 {
+        trust $ printf 'ok      %s\\n' "\${nameof(cmd)}" $
+    } else {
+        trust $ printf 'MISSING %s\\n' "\${nameof(cmd)}" $
+        fail 1
+    }
+}
+for c in required {
+    trust check(c)
+    if status() != 0 {
+        missing = missing + 1
+    }
+}
+if missing > 0 {
+    echo("{missing} missing")
+    exit(missing)
+}
+echo("all good")
+
+// === realistic3__10_word_freq_top ===
+let text = "The quick brown fox. The lazy dog! the fox? A dog, a fox, the end."
+let words = [Text]
+trust $ mapfile -t {nameof(words)} < <(tr -cs 'A-Za-z' '\\n' <<< "\${nameof(text)}" | tr 'A-Z' 'a-z' | grep -v '^\$') $
+trust $ declare -A freq $
+let w = ""
+for w_item in words {
+    w = w_item
+    trust $ (( freq[\${nameof(w)}]++ )) $
+}
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < <(for k in "\$\{!freq[@]}"; do printf '%d %s\\n' "\$\{freq[\$k]}" "\$k"; done | sort -k1,1nr -k2,2) $
+let top = 3
+trust $ for (( i = 0; i < {nameof(top)} && i < \$\{#{nameof(lines_var)}[@]}; i++ )); do read -r n {nameof(w)} <<< "\$\{{nameof(lines_var)}[i]}"; printf '%-6s %3d\\n' "\${nameof(w)}" "\$n"; done $
+trust $ echo "unique=\$\{#freq[@]} total=\$\{#{nameof(words)}[@]}" $
+let summary = ""
+trust $ printf -v {nameof(summary)} '%s/%s' "\$\{#freq[@]}" "\$\{#{nameof(words)}[@]}" $
+echo("ratio {summary}")
+
+// === realistic3__11_file_tree_walk ===
+let root = ""
+trust $ {nameof(root)}=\$(mktemp -d) || exit 1 $
+let d = 0
+trust $ cleanup() \{ rm -rf "\${nameof(root)}"; } $
+trust $ trap cleanup EXIT $
+trust $ mkdir -p "\${nameof(root)}/src/lib" "\${nameof(root)}/src/bin" "\${nameof(root)}/docs" $
+trust $ touch "\${nameof(root)}/src/lib/a.c" "\${nameof(root)}/src/lib/b.h" "\${nameof(root)}/src/bin/main.c" "\${nameof(root)}/README" $
+trust $ echo "hello" > "\${nameof(root)}/docs/notes.txt" $
+trust $ walk() \{ local dir=\$1 depth=\$\{2:-0} entry indent=""; for (( {nameof(d)} = 0; {nameof(d)} < depth; {nameof(d)}++ )); do indent+="  "; done; for entry in "\$dir"/*; do [ -e "\$entry" ] || continue; local base=\$\{entry##*/}; if [ -d "\$entry" ]; then echo "\$\{indent}\$\{base}/"; walk "\$entry" \$((depth + 1)); else echo "\$\{indent}\$\{base} (\$(wc -c < "\$entry" | tr -d ' ') bytes)"; fi; done; } $
+trust $ walk "\${nameof(root)}" $
+let count = trust $ find "\${nameof(root)}" -type f | wc -l $
+trust $ echo "files: \$\{{nameof(count)}// /}" $
+exit(status())
+
+// === realistic3__12_menu_dispatch ===
+trust $ declare -A handlers=( [add]=do_add [show]=do_show [clear]=do_clear ) $
+let items = [Text]
+let it = ""
+trust $ do_add() \{ {nameof(items)}+=("\$*"); echo "added: \$*"; } $
+trust $ do_show() \{ local i=1; for {nameof(it)} in "\$\{{nameof(items)}[@]}"; do echo "\$((i++)). \${nameof(it)}"; done; } $
+trust $ do_clear() \{ {nameof(items)}=(); echo "cleared"; } $
+trust $ dispatch() \{ local cmd=\$1; shift; local fn=\$\{handlers[\$cmd]:-}; if [[ -z \$fn ]]; then echo "unknown command: \$cmd" >&2; return 1; fi; "\$fn" "\$@"; } $
+let commands = ["add milk", "add bread and eggs", "show", "frobnicate", "clear", "show"]
+let errors = 0
+for line in commands {
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\${nameof(line)}" $
+    trust $ dispatch "\$\{{nameof(parts)}[@]}" || (( {nameof(errors)}++ )) $
+}
+echo("errors={errors} items={len(items)}")
+trust $ case "\$\{{nameof(items)}[*]:-none}" in none) echo "empty list" ;;& *) echo "non-empty" ;; esac $
+exit(status())
+
+// === realistic3__13_text_report ===
+let records = ["alice:engineering:120000:3", "bob:marketing:85000:1", "carol:engineering:134500:5", "dan:sales:70250:2"]
+trust $ print_row() \{ printf '| %-8s | %-12s | %10s | %3s |\\n' "\$@"; } $
+let line = trust $ printf '%.0s-' \{1..43} $
+echo(line)
+trust $ print_row NAME DEPT SALARY YRS $
+echo(line)
+let sum = 0
+let max = "0"
+let maxname = ""
+for rec in records {
+    let name = ""
+    let dept = ""
+    let sal = ""
+    let yrs = ""
+    trust $ IFS=: read -r {nameof(name)} {nameof(dept)} {nameof(sal)} {nameof(yrs)} <<< "\${nameof(rec)}" $
+    trust $ print_row "\${nameof(name)}" "\${nameof(dept)}" "\${nameof(sal)}" "\${nameof(yrs)}" $
+    sum = sum + (sal as Int)
+    if (sal as Int) > (max as Int) {
+        max = sal
+        maxname = name
+    }
+}
+echo(line)
+trust $ cat <<<"count:   \$\{#{nameof(records)}[@]}
+total:   \${nameof(sum)}
+average: \$(({nameof(sum)} / \$\{#{nameof(records)}[@]}))
+top:     \${nameof(maxname)} (\${nameof(max)})" $
+exit(status())
+
+// === realistic3_min__m1_fn_via_var ===
+trust $ f() \{ echo hi; } $
+fun g(arg1: Text) {
+    trust $ "\$1" $
+}
+g("f")
+
+// === realistic3_min__m2_fn_via_var_dyn ===
+trust $ f() \{ echo hi; } $
+fun g() {
+    let fn = "f"
+    trust $ "\${nameof(fn)}" $
+}
+g()
+
+// === realistic3_min__m3_fn_via_args ===
+trust $ f() \{ echo hi; } $
+trust $ g() \{ "\$@"; } $
+trust $ g f $
+exit(status())
+
+// === realistic3_min__m4_fn_ret_via_until ===
+let n = 0
+trust $ f() \{ {nameof(n)}=\$(({nameof(n)}+1)); if (( {nameof(n)} < 2 )); then return 1; fi; echo ok; } $
+trust $ g() \{ until "\$@"; do :; done; echo done; } $
+trust $ g f $
+exit(status())
+
+// === realistic3_min__m5_unset_trap ===
+trust $ set -u $
+trust $ work=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$work"' EXIT $
+trust $ echo "in \$work" >/dev/null $
+exit(status())
+
+// === realistic3_min__m6_set_u_trap ===
+trust $ set -u $
+trust $ work=abc $
+trust $ trap 'echo "bye \$work"' EXIT $
+exit(status())
+
+// === realistic3_min__m7_trap_var_unused ===
+trust $ work=abc $
+trust $ trap 'echo "bye \$work"' EXIT $
+exit(status())
+
+// === realistic4__01_task_runner ===
+trust $ declare -A deps=(
+    [all]="build test"
+    [build]="gen compile"
+    [gen]=""
+    [compile]="gen"
+    [test]="build"
+    [clean]=""
+) $
+trust $ declare -A recipe=(
+    [gen]="echo generating sources"
+    [compile]="echo compiling objects"
+    [build]="echo linking binary"
+    [test]="echo running tests"
+    [clean]="echo cleaning"
+    [all]=""
+) $
+trust $ declare -A done_set $
+trust $ order=() $
+trust $ visit() \{ local target=\$1 depth=\$\{2:-0}; if [[ -n \$\{done_set[\$target]:-} ]]; then return 0; fi; if [[ -z \$\{deps[\$target]+x} ]]; then echo "no rule to make target '\$target'" >&2; return 2; fi; local d; for d in \$\{deps[\$target]}; do visit "\$d" \$((depth + 1)) || return \$?; done; done_set[\$target]=1; order+=("\$target"); printf '%*s[%s]\\n' "\$((depth * 2))" '' "\$target"; if [ -n "\$\{recipe[\$target]}" ]; then eval "\$\{recipe[\$target]}"; fi; } $
+trust $ visit all $
+trust $ echo "order: \$\{order[*]}" $
+trust $ echo "count: \$\{#order[@]}" $
+trust $ visit clean $
+trust $ echo "after clean: \$\{#order[@]}" $
+trust $ done_set=() $
+trust $ order=() $
+trust $ visit nosuch $
+echo("rc={status()}")
+
+// === realistic4__02_cron_explain ===
+let name_month = ["x", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+let name_day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+trust $ describe_field() \{ local value=\$1 label=\$2 min=\$3 max=\$4; case \$value in '*') echo "every \$label" ;; */*) local step=\$\{value#*/}; echo "every \$step \$\{label}s" ;; *-*) local lo=\$\{value%-*} hi=\$\{value#*-}; echo "\$label \$lo through \$hi" ;; *,*) echo "\$label in \{\$\{value//,/, }}" ;; *) if (( value < min || value > max )); then echo "INVALID \$label: \$value"; return 1; fi; echo "\$label \$value" ;; esac; } $
+fun explain(expr: Text): Null? {
+    let f = [Text]
+    trust $ read -r -a {nameof(f)} <<< "\${nameof(expr)}" $
+    if len(f) != 5 {
+        echo("error: expected 5 fields, got {len(f)}")
+        fail 1
+    }
+    let minute = ""
+    trust $ local {nameof(minute)}=\$\{{nameof(f)}[0]} $
+    let hour = ""
+    trust $ local {nameof(hour)}=\$\{{nameof(f)}[1]} $
+    let dom = ""
+    trust $ local {nameof(dom)}=\$\{{nameof(f)}[2]} $
+    let month = ""
+    trust $ local {nameof(month)}=\$\{{nameof(f)}[3]} $
+    let dow = ""
+    trust $ local {nameof(dow)}=\$\{{nameof(f)}[4]} $
+    let out = ""
+    trust $ local {nameof(out)}="at minute \$(describe_field "\${nameof(minute)}" minute 0 59)" $
+    trust $ {nameof(out)}+=", hour: \$(describe_field "\${nameof(hour)}" hour 0 23)" $
+    if month != "*" {
+        trust $ {nameof(out)}+=", months: \$\{{nameof(name_month)}[\$\{{nameof(month)}%%-*}]:-\${nameof(month)}}" $
+    }
+    trust $ [[ \${nameof(dow)} == [0-6] ]] $
+    if status() == 0 {
+        trust $ {nameof(out)}+=" on \$\{{nameof(name_day)}[\${nameof(dow)}]}" $
+    }
+    echo(out)
+}
+for e in ["30 9 * * 1", "*/15 * * * *", "0 0-5 1,15 * *", "0 12 * 3 *", "5 * * * 6", "70 1 * * *", "1 2 3"] {
+    trust $ printf '%-18s => ' "\${nameof(e)}" $
+    trust explain(e)
+    if status() != 0 {
+        echo("  (rejected)")
+    }
+}
+
+// === realistic4__03_tictactoe ===
+let board = [".", ".", ".", ".", ".", ".", ".", ".", "."]
+let winner = ""
+let ln = ""
+fun render() {
+    let r = ""
+    let c = ""
+    let line = ""
+    for r_2 in [0, 1, 2] {
+        line = ""
+        for c_2 in [0, 1, 2] {
+            trust $ {nameof(line)}+=" \$\{{nameof(board)}[{nameof(r_2)}*3+{nameof(c_2)}]}" $
+        }
+        echo(line)
+    }
+}
+trust $ check_win() \{ local p=\$1 i; local -a lines=(0,1,2 3,4,5 6,7,8 0,3,6 1,4,7 2,5,8 0,4,8 2,4,6); for {nameof(ln)} in "\$\{lines[@]}"; do IFS=, read -r a b c <<< "\${nameof(ln)}"; if [[ \$\{{nameof(board)}[a]} == "\$p" && \$\{{nameof(board)}[b]} == "\$p" && \$\{{nameof(board)}[c]} == "\$p" ]]; then {nameof(winner)}=\$p; return 0; fi; done; return 1; } $
+let moves = "X:0 O:4 X:2 O:6 X:1 O:3 X:5 O:8 X:7"
+let turn = 0
+trust $ for m in \${nameof(moves)}; do player=\$\{m%%:*}; pos=\$\{m##*:}; if [[ -n \${nameof(winner)} ]]; then echo "game already over, ignoring \$m"; continue; fi; if [ "\$\{{nameof(board)}[pos]}" != "." ]; then echo "illegal move \$m: cell taken"; continue; fi; {nameof(board)}[pos]=\$player; {nameof(turn)}=\$(({nameof(turn)} + 1)); if check_win "\$player"; then echo "after move \${nameof(turn)}: \$player wins"; fi; done $
+render()
+trust $ echo "winner='\$\{{nameof(winner)}:-none}' moves=\${nameof(turn)}" $
+if winner != "" {
+    exit(0)
+}
+exit(1)
+
+// === realistic4__04_password_policy ===
+trust $ check_password() \{ local pw="\$1" errors=0 codes=""; if [ \$\{#pw} -lt 8 ]; then codes+="L1 "; errors=\$((errors + 1)); fi; if ! [[ \$pw =~ [A-Z] ]]; then codes+="U1 "; (( errors++ )); fi; if ! [[ \$pw =~ [0-9] ]]; then codes+="D1 "; (( errors++ )); fi; if ! [[ \$pw =~ [^[:alnum:]] ]]; then codes+="S1 "; (( errors++ )); fi; if [[ \$pw == *password* || \$pw == *123* ]]; then codes+="W1 "; (( errors++ )); fi; local stripped=\$\{pw//[^a-z]/}; if [ "\$\{#stripped}" -lt 2 ]; then codes+="A2 "; (( errors++ )); fi; if [ \$errors -eq 0 ]; then echo "OK"; else echo "FAIL(\$errors): \$\{codes% }"; fi; return \$errors; } $
+let passwords = ["Tr0ub4dor&3", "short", "alllowercase1!", "NoDigits!!", "Password123!", "Xk9#mQ2wZ", "ab"]
+let pass = 0
+for p in passwords {
+    let res = trust $ check_password "\${nameof(p)}" $
+    let rc = status()
+    trust $ printf '%-16s %s (rc=%d)\\n' "\${nameof(p)}" "\${nameof(res)}" "\${nameof(rc)}" $
+    if rc == 0 {
+        pass = pass + 1
+    }
+}
+echo("passed {pass} of {len(passwords)}")
+
+// === realistic4__05_url_parser ===
+fun parse_url(url: Text) {
+    let scheme = ""
+    let userinfo = ""
+    let hostport = ""
+    let host = ""
+    let port = ""
+    let path = ""
+    let query = ""
+    let fragment = ""
+    trust $ {nameof(scheme)}=\$\{{nameof(url)}%%://*} $
+    let rest = ""
+    trust $ local {nameof(rest)}=\$\{{nameof(url)}#*://} $
+    fragment = ""
+    trust $ [[ \${nameof(rest)} == *'#'* ]] $
+    if status() == 0 {
+        trust $ {nameof(fragment)}=\$\{{nameof(rest)}#*#} $
+        trust $ {nameof(rest)}=\$\{{nameof(rest)}%%#*} $
+    }
+    query = ""
+    trust $ [[ \${nameof(rest)} == *\\?* ]] $
+    if status() == 0 {
+        trust $ {nameof(query)}=\$\{{nameof(rest)}#*\\?} $
+        trust $ {nameof(rest)}=\$\{{nameof(rest)}%%\\?*} $
+    }
+    trust $ {nameof(hostport)}=\$\{{nameof(rest)}%%/*} $
+    trust $ {nameof(path)}=/\$\{{nameof(rest)}#*/} $
+    trust $ [[ \${nameof(rest)} == */* ]] || {nameof(path)}=/ $
+    userinfo = ""
+    trust $ [[ \${nameof(hostport)} == *@* ]] $
+    if status() == 0 {
+        trust $ {nameof(userinfo)}=\$\{{nameof(hostport)}%@*} $
+        trust $ {nameof(hostport)}=\$\{{nameof(hostport)}##*@} $
+    }
+    trust $ {nameof(host)}=\$\{{nameof(hostport)}%%:*} $
+    port = ""
+    trust $ [[ \${nameof(hostport)} == *:* ]] $
+    if status() == 0 {
+        trust $ {nameof(port)}=\$\{{nameof(hostport)}##*:} $
+    }
+    trust $ printf 'scheme=%s\\nuser=%s\\nhost=%s\\nport=%s\\npath=%s\\n' "\${nameof(scheme)}" "\$\{{nameof(userinfo)}:-<none>}" "\${nameof(host)}" "\$\{{nameof(port)}:-default}" "\${nameof(path)}" $
+    if query != "" {
+        trust $ local IFS='&' $
+        let pair = ""
+        trust $ for {nameof(pair)} in \${nameof(query)}; do printf '  param %s -> %s\\n' "\$\{{nameof(pair)}%%=*}" "\$\{{nameof(pair)}#*=}"; done $
+    }
+    trust $ echo "  fragment=\$\{{nameof(fragment)}:-<none>}" $
+}
+parse_url("https://alice:secret@example.com:8443/api/v1/items?page=2&sort=name#top")
+parse_url("http://localhost/index.html")
+parse_url("ftp://files.example.org:21")
+
+// === realistic4__06_json_pretty ===
+trust $ json_escape() \{ local s=\$1; s=\$\{s//\\\\/\\\\\\\\}; s=\$\{s//\\"/\\\\\\"}; s=\$\{s//\$'\\t'/\\\\t}; printf '%s' "\$s"; } $
+trust $ is_number() \{ [[ \$1 =~ ^-?[0-9]+(\\.[0-9]+)?\$ ]]; } $
+let input = trust $ cat <<<'name = "widget"
+count=42
+ratio = 0.75
+path=C:\\tmp\\new
+note = hello "quoted" world
+enabled=true' $
+echo("\{")
+let total = 0
+trust $ while IFS= read -r line; do [[ -z \$line || \$line == \\#* ]] && continue; key=\$\{line%%=*}; val=\$\{line#*=}; key=\$\{key//[[:space:]]/}; val=\$\{val#"\$\{val%%[![:space:]]*}"}; val=\$\{val%"\$\{val##*[![:space:]]}"}; {nameof(total)}=\$(({nameof(total)} + 1)); if is_number "\$val"; then out=\$val; else if [[ \$val == true || \$val == false ]]; then out=\$val; else val=\$\{val#\\"}; val=\$\{val%\\"}; out="\\"\$(json_escape "\$val")\\""; fi; fi; printf '  "%s": %s,\\n' "\$key" "\$out"; done <<< "\${nameof(input)}" $
+echo("  \"_count\": {total}")
+echo("}")
+
+// === realistic4__07_md_table ===
+let rows = ["Tool|Language|Stars", "bash|C|95", "amber|Rust|1200", "shellcheck|Haskell|3"]
+let widths = [Text]
+let len_var = ""
+for row in rows {
+    let cells = [Int]
+    trust $ IFS='|' read -ra {nameof(cells)} <<< "\${nameof(row)}" $
+    let i = "0"
+    for c in cells {
+        trust $ {nameof(len_var)}=\$\{#{nameof(c)}} $
+        trust $ [[ -z \$\{{nameof(widths)}[{nameof(i)}]} || \${nameof(len_var)} -gt \$\{{nameof(widths)}[{nameof(i)}]} ]] $
+        if status() == 0 {
+            widths[(i as Int) + 0] = len_var
+        }
+        i = "{(i as Int) + 1}"
+    }
+}
+let cell = ""
+trust $ print_row() \{ local -a cells; IFS='|' read -ra cells <<< "\$1"; local out="|" i w; for i in "\$\{!cells[@]}"; do w=\$\{{nameof(widths)}[i]}; printf -v {nameof(cell)} ' %-*s |' "\$w" "\$\{cells[i]}"; out+=\${nameof(cell)}; done; echo "\$out"; } $
+trust $ print_row "\$\{{nameof(rows)}[0]}" $
+let sep = "|"
+for w in widths {
+    let dashes = trust $ printf '%*s' "\$(({nameof(w)} + 2))" '' | tr ' ' '-' $
+    sep = sep + "{dashes}|"
+}
+echo(sep)
+trust $ for (( r = 1; r < \$\{#{nameof(rows)}[@]}; r++ )); do print_row "\$\{{nameof(rows)}[r]}"; done $
+trust $ echo "columns: \$\{#{nameof(widths)}[@]}, widest stars cell: \$\{{nameof(widths)}[2]}" $
+exit(status())
+
+// === realistic4__08_dir_diff ===
+trust $ tmp=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$tmp"' EXIT $
+let left = ""
+trust $ {nameof(left)}="\$tmp/left" $
+let right = ""
+trust $ {nameof(right)}="\$tmp/right" $
+trust $ mkdir -p "\${nameof(left)}/sub" "\${nameof(right)}/sub" "\${nameof(right)}/only_right" $
+trust $ echo "alpha" > "\${nameof(left)}/a.txt" $
+trust $ echo "alpha" > "\${nameof(right)}/a.txt" $
+trust $ echo "beta" > "\${nameof(left)}/b.txt" $
+trust $ echo "BETA" > "\${nameof(right)}/b.txt" $
+trust $ echo "gamma" > "\${nameof(left)}/sub/c.txt" $
+trust $ echo "only" > "\${nameof(left)}/d.txt" $
+trust $ echo "x" > "\${nameof(right)}/sub/e.txt" $
+trust $ list_tree() \{ ( cd "\$1" && find . -type f | sed 's|^\\./||' | sort ); } $
+trust $ list_tree "\${nameof(left)}" > "\$tmp/l.lst" $
+trust $ list_tree "\${nameof(right)}" > "\$tmp/r.lst" $
+trust $ echo "left files: \$(wc -l < "\$tmp/l.lst" | tr -d ' ')" $
+trust $ echo "right files: \$(wc -l < "\$tmp/r.lst" | tr -d ' ')" $
+let status_var = 0
+trust $ while read -r f; do if [ ! -e "\${nameof(right)}/\$f" ]; then echo "only in left: \$f"; {nameof(status_var)}=1; else if ! cmp -s "\${nameof(left)}/\$f" "\${nameof(right)}/\$f"; then echo "differs: \$f"; {nameof(status_var)}=1; fi; fi; done < "\$tmp/l.lst" $
+trust $ comm -13 "\$tmp/l.lst" "\$tmp/r.lst" | while read -r f; do echo "only in right: \$f"; done $
+trust $ [[ -d \${nameof(right)}/only_right ]] $
+if status() == 0 {
+    trust $ echo "empty dir on right: \$(find "\${nameof(right)}/only_right" -mindepth 1 | wc -l) entries" $
+}
+exit(status_var)
+
+// === realistic4__09_mini_assert ===
+trust $ pass=0 $
+trust $ fail=0 $
+trust $ failures=() $
+trust $ assert_eq() \{ local expected=\$1 actual=\$2 msg=\$\{3:-values differ}; if [ "\$expected" = "\$actual" ]; then pass=\$((pass + 1)); else fail=\$((fail + 1)); failures+=("\$msg: expected [\$expected] got [\$actual]"); fi; } $
+trust $ assert_true() \{ if eval "\$1"; then pass=\$((pass + 1)); else fail=\$((fail + 1)); failures+=("condition failed: \$1"); fi; } $
+trust $ test_string_ops() \{ local s="hello world"; assert_eq "HELLO WORLD" "\$\{s^^}" "uppercase"; assert_eq "hello" "\$\{s%% *}" "first word"; assert_eq "11" "\$\{#s}" "length"; assert_true '[[ \$s == hel* ]]'; } $
+trust $ test_arith() \{ assert_eq 7 \$((3 + 4)) "addition"; assert_eq 1 \$((7 % 3 - 1 + 0)) "modulo"; assert_eq 8 \$((2 ** 3)) "power"; assert_true '(( 5 > 3 ))'; } $
+trust $ test_arrays() \{ local -a a=(one two three); assert_eq 3 "\$\{#a[@]}" "count"; assert_eq "two three" "\$\{a[*]:1}" "slice"; assert_eq "" "\$\{a[5]}" "missing index"; } $
+trust $ for t in test_string_ops test_arith test_arrays; do \$t; done $
+trust $ echo "passed: \$pass failed: \$fail" $
+trust $ for f in "\$\{failures[@]}"; do echo "FAIL \$f"; done $
+trust $ [ "\$fail" -eq 0 ] $
+exit(status())
+
+// === realistic4__10_calc_repl ===
+let stack = [Text]
+let mem = 0
+let errors = 0
+trust $ push() \{ {nameof(stack)}+=("\$1"); } $
+trust $ pop() \{ if [ \$\{#{nameof(stack)}[@]} -eq 0 ]; then echo "stack underflow" >&2; return 1; fi; REPLY=\$\{{nameof(stack)}[-1]}; unset '{nameof(stack)}[-1]'; return 0; } $
+trust $ apply() \{ local op=\$1 a b; pop || return 1; b=\$REPLY; pop || return 1; a=\$REPLY; case \$op in +) push \$((a + b)) ;; -) push \$((a - b)) ;; '*') push \$((a * b)) ;; /) if [ "\$b" -eq 0 ]; then echo "division by zero" >&2; return 2; fi; push \$((a / b)) ;; %) push \$((a % b)) ;; esac; } $
+trust $ while read -r tok; do case \$tok in ''|'#'*) continue ;; [0-9]*|-[0-9]*) push "\$tok" ;; [-+*/%]) if ! apply "\$tok"; then {nameof(errors)}=\$(({nameof(errors)} + 1)); fi ;; m+) pop && {nameof(mem)}=\$(({nameof(mem)} + REPLY)) ;; mr) push "\${nameof(mem)}" ;; p) echo "top: \$\{{nameof(stack)}[-1]:-empty} depth=\$\{#{nameof(stack)}[@]}" ;; q) break ;; *) echo "unknown token: \$tok"; {nameof(errors)}=\$(({nameof(errors)} + 1)) ;; esac; done <<<'3
+4
++
+# comment line
+10
+*
+2
+/
+0
+p
+mr
+5
+-
+p
+m+
+mr
++
+p
+q
+7' $
+trust $ echo "errors=\${nameof(errors)} mem=\${nameof(mem)} stack=(\$\{{nameof(stack)}[*]})" $
+exit(status())
+
+// === realistic4__11_log_rotate_sim ===
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+let keep = 3
+let prev = 0
+let src = ""
+for i in [1, 2, 3, 4, 5] {
+    trust $ printf 'entry %d\\n' "\${nameof(i)}" > app.log $
+    trust $ echo "generation \${nameof(i)}" >> app.log $
+    let n = keep
+    while n >= 1 {
+        prev = n - 1
+        src = n == 1 then "app.log" else "app.log.{prev}"
+        trust $ [ -f "\${nameof(src)}" ] $
+        if status() == 0 {
+            if n > keep {
+                trust rm("app.log.{n}", false, true)
+            }
+            trust mv(src, "app.log.{n}")
+        }
+        n = n - 1
+    }
+    trust $ : > app.log $
+}
+trust $ ls $
+trust $ for f in app.log.*; do printf '%s: %s\\n' "\$f" "\$(head -n1 "\$f")"; done $
+let cnt = trust $ ls app.log.* 2>/dev/null | wc -l $
+echo("rotated files kept: {cnt}")
+trust cd("/")
+trust rm(work, true, true)
+
+// === realistic4__12_ledger_errors ===
+let E_OK = 0
+let E_FORMAT = 10
+let E_AMOUNT = 11
+let E_ACCOUNT = 12
+let E_BALANCE = 13
+trust $ declare -A balance=() $
+let line_no = 0
+let last_err = E_OK
+trust $ validate() \{ local acct=\$1 amt=\$2; if [[ ! \$acct =~ ^[A-Z]\{2}[0-9]\{3}\$ ]]; then return \${nameof(E_ACCOUNT)}; fi; if [[ ! \$amt =~ ^[+-]?[0-9]+\$ ]]; then return \${nameof(E_AMOUNT)}; fi; return \${nameof(E_OK)}; } $
+trust $ post() \{ local acct=\$1 amt=\$2; validate "\$acct" "\$amt"; local rc=\$?; if [ \$rc -ne 0 ]; then return \$rc; fi; local cur=\$\{balance[\$acct]:-0}; local new=\$((cur + amt)); if (( new < 0 )); then return \${nameof(E_BALANCE)}; fi; balance[\$acct]=\$new; return 0; } $
+let ledger = trust $ cat <<<'AB123 +500
+AB123 -200
+XY999 +50
+AB1234 +10
+CD456 abc
+CD456 +75
+CD456 -100
+AB123 -400
+CD456 -75' $
+trust $ while read -r acct amt; do {nameof(line_no)}=\$(({nameof(line_no)} + 1)); if [ -z "\$acct" ] || [ -z "\$amt" ]; then echo "line \${nameof(line_no)}: E_FORMAT"; {nameof(last_err)}=\${nameof(E_FORMAT)}; continue; fi; if post "\$acct" "\$amt"; then echo "line \${nameof(line_no)}: ok \$acct \$amt"; else rc=\$?; {nameof(last_err)}=\$rc; case \$rc in 11) label=bad-amount ;; 12) label=bad-account ;; 13) label=overdraft ;; *) label=unknown ;; esac; echo "line \${nameof(line_no)}: error \$rc (\$label)"; fi; done <<< "\${nameof(ledger)}" $
+trust $ for k in \$(printf '%s\\n' "\$\{!balance[@]}" | sort); do echo "\$k=\$\{balance[\$k]}"; done $
+exit(last_err)
+
+// === realistic4__13_layered_config ===
+let APP_HOST = "localhost"
+let APP_PORT = "8080"
+let APP_DEBUG = ""
+let APP_TAGS = [Text]
+trust $ apply_file() \{ local line key val; while IFS='=' read -r key val; do case \$key in host) {nameof(APP_HOST)}=\$val ;; port) {nameof(APP_PORT)}=\$val ;; debug) {nameof(APP_DEBUG)}=\$val ;; tag) {nameof(APP_TAGS)}+=("\$val") ;; *) echo "ignored key '\$key'" ;; esac; done; } $
+trust $ apply_file <<<'host=example.org
+tag=alpha
+tag=beta
+verbose=1' $
+trust $ : "\$\{{nameof(APP_PORT)}:=9000}" $
+trust $ : "\$\{APP_LOG:=/var/log/app.log}" $
+trust $ echo "host=\${nameof(APP_HOST)} port=\${nameof(APP_PORT)} log=\$APP_LOG" $
+trust $ echo "debug=\$\{{nameof(APP_DEBUG)}:+on}\$\{{nameof(APP_DEBUG)}:-off}" $
+trust $ echo "tags=\$\{#{nameof(APP_TAGS)}[@]} first=\$\{{nameof(APP_TAGS)}[0]:-none} last=\$\{{nameof(APP_TAGS)}[-1]}" $
+let FOO = "1"
+trust $ unset BAR $
+trust $ echo "foo-set=\$\{{nameof(FOO)}:+yes} bar-set=\$\{BAR:+yes} bar-default=\$\{BAR-unset}" $
+for t in APP_TAGS {
+    trust $ printf 'tag:%s ' "\${nameof(t)}" $
+}
+echo("")
+if APP_DEBUG == "" {
+    echo("debug disabled")
+}
+
+// === realistic4__14_wrap_text ===
+let width = 28
+let text = "The quick brown fox jumps over the lazy dog. Bash arrays make it easy to juggle words, but splitting on spaces needs care with   extra   spaces."
+trust $ wrap() \{ local {nameof(width)}=\$1; shift; local line="" word; local -a words; read -r -a words <<< "\$*"; for word in "\$\{words[@]}"; do if [ -z "\$line" ]; then line=\$word; else if [ \$(( \$\{#line} + 1 + \$\{#word} )) -le "\${nameof(width)}" ]; then line="\$line \$word"; else printf '%s\\n' "\$line"; line=\$word; fi; fi; done; [ -n "\$line" ] && printf '%s\\n' "\$line"; } $
+fun justify(arg1: Text, arg2: Int) {
+    let line = arg1
+    let w = arg2
+    let parts = [Int]
+    trust $ IFS=' ' read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
+    let gaps = 0
+    trust $ local {nameof(gaps)}=\$(( \$\{#{nameof(parts)}[@]} - 1 )) $
+    if gaps <= 0 {
+        trust $ printf '%s\\n' "\${nameof(line)}" $
+        return null
+    }
+    let extra = 0
+    trust $ local {nameof(extra)}=\$(( {nameof(w)} - \$\{#{nameof(line)}} )) $
+    let out = ""
+    let i = ""
+    let pad = ""
+    trust $ for (( {nameof(i)} = 0; {nameof(i)} < \$\{#{nameof(parts)}[@]}; {nameof(i)}++ )); do {nameof(out)}+=\$\{{nameof(parts)}[{nameof(i)}]}; if [ "\${nameof(i)}" -lt "\${nameof(gaps)}" ]; then {nameof(pad)}=\$(( {nameof(extra)} / {nameof(gaps)} + ({nameof(i)} < {nameof(extra)} % {nameof(gaps)} ? 1 : 0) )); {nameof(out)}+=\$(printf '%*s' \$(({nameof(pad)} + 1)) ''); fi; done $
+    trust $ printf '|%s|\\n' "\${nameof(out)}" $
+}
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < <(wrap "\${nameof(width)}" "\${nameof(text)}") $
+for l in lines_var {
+    justify(l, width)
+}
+echo("lines: {len(lines_var)}")
+
+// === realistic4__15_stack_queue_args ===
+let jobs = [Text]
+trust $ queue() \{ set -- "\$@" "\$1"; } $
+jobs = [Text]
+fun add_job(arg1: Text) {
+    jobs += [arg1]
+}
+add_job("compress logs")
+add_job("upload 'big file.tar'")
+add_job("notify \"ops team\"")
+add_job("cleanup $HOME/tmp")
+let processed = 0
+while len(jobs) > 0 {
+    let job = ""
+    trust $ {nameof(job)}=\$\{{nameof(jobs)}[0]} $
+    trust $ {nameof(jobs)}=("\$\{{nameof(jobs)}[@]:1}") $
+    trust $ set -- \${nameof(job)} $
+    let cmd = ""
+    trust $ {nameof(cmd)}=\$1 $
+    trust $ shift $
+    processed = processed + 1
+    trust $ printf 'job %d: cmd=%s args=%d\\n' "\${nameof(processed)}" "\${nameof(cmd)}" "\$#" $
+    if {
+        cmd == "upload" {
+            trust $ printf '  upload target: %s\\n' "\$*" $
+        }
+        cmd == "notify" {
+            trust $ printf '  notify: [%s]\\n' "\$*" $
+        }
+        else {
+            trust $ printf '  generic: %q\\n' "\${nameof(job)}" $
+        }
+    }
+}
+trust $ set -- alpha beta gamma delta $
+trust $ echo "before: \$# args, first=\$1" $
+trust $ shift 2 $
+trust $ echo "after shift 2: \$*" $
+trust $ set -- "\$\{@:2}" tail $
+trust $ echo "rebuilt: \$# => \$*" $
+trust $ printf '%s|' "\$@" $
+echo("")
+
+// === realistic4_min__bug_A2_assign_then_let_in_fn ===
+fun parse(url: Text) {
+    let rest = ""
+    trust $ local {nameof(rest)}=\$\{{nameof(url)}#*://} $
+    trust $ [[ \${nameof(rest)} == *b* ]] $
+    if status() == 0 {
+        trust $ {nameof(rest)}=\$\{{nameof(rest)}%%b*} $
+    }
+    echo("rest={rest}")
+}
+parse("https://a/b")
+
+// === realistic4_min__bug_A_assign_then_let_global ===
+let url = "https://a/b"
+let rest = ""
+trust $ {nameof(rest)}=\$\{{nameof(url)}#*://} $
+trust $ [[ \${nameof(rest)} == *b* ]] $
+if status() == 0 {
+    trust $ {nameof(rest)}=\$\{{nameof(rest)}%%b*} $
+}
+echo("rest={rest}")
+
+// === realistic4_min__bug_B_declare_index_then_call_with_args ===
+let widths = [Int]
+widths[0] = 5
+trust $ show() \{ echo "\$\{{nameof(widths)}[0]}"; } $
+trust $ show "x" $
+exit(status())
+
+// === realistic4_min__bug_C_fn_called_via_loop_var ===
+trust $ f() \{ echo "in f"; } $
+for t in ["f"] {
+    trust $ \${nameof(t)} $
+}
+
+// === realistic4_min__bug_D_fn_only_in_procsub ===
+trust $ f() \{ echo hi; } $
+let l = [Text]
+trust $ mapfile -t {nameof(l)} < <(f) $
+echo("n={len(l)}")
+
+// === realistic5__01_git_status_summary ===
+trust $ set -u $
+let entries = ["M  src/main.c", " M src/util.c", "?? docs/notes.txt", "A  tests/new_test.sh", "MM lib/core.h", " D old/legacy.c", "R  README.md -> README.rst", "?? build/", "UU conflict.txt"]
+trust $ declare -A counts=() $
+let staged = 0
+let unstaged = 0
+let untracked = 0
+let conflicts = [Text]
+let kind = ""
+let x = ""
+let y = ""
+for entry in entries {
+    let code = ""
+    trust $ {nameof(code)}=\$\{{nameof(entry)}:0:2} $
+    let path = ""
+    trust $ {nameof(path)}=\$\{{nameof(entry)}:3} $
+    if {
+        code == "??" {
+            untracked = untracked + 1
+            kind = "untracked"
+        }
+        code == "UU" or code == "AA" or code == "DD" {
+            conflicts += [path]
+            kind = "conflict"
+        }
+        else {
+            trust $ {nameof(x)}=\$\{{nameof(code)}:0:1} $
+            trust $ {nameof(y)}=\$\{{nameof(code)}:1:1} $
+            if x != " " {
+                staged = staged + 1
+            }
+            if y != " " {
+                unstaged = unstaged + 1
+            }
+            kind = "{x}/{y}"
+        }
+    }
+    trust $ counts[\${nameof(kind)}]=\$(( \$\{counts[\${nameof(kind)}]:-0} + 1 )) $
+    trust $ printf '%-10s %s\\n' "[\${nameof(kind)}]" "\${nameof(path)}" $
+}
+echo("---")
+echo("staged:    {staged}")
+echo("unstaged:  {unstaged}")
+echo("untracked: {untracked}")
+echo("conflicts: {len(conflicts)}")
+for c in conflicts {
+    echo("  ! {c}")
+}
+trust $ for k in "\$\{!counts[@]}"; do echo "\$k=\$\{counts[\$k]}"; done | sort $
+trust $ exit \$(( \$\{#{nameof(conflicts)}[@]} > 0 )) $
+
+// === realistic5__02_release_notes ===
+let commits = "feat(parser): support nested blocks
+fix: handle empty input
+feat!: drop legacy flag syntax
+docs: clarify install steps
+fix(cli): exit 2 on bad option
+chore: bump deps
+perf(lexer): avoid re-scan
+Merge branch dev
+feat(cli): add --json output"
+let version = "2.0.0"
+let features = [Text]
+let fixes = [Text]
+let breaking = [Text]
+let other = 0
+trust $ while IFS= read -r msg; do [[ \$msg == Merge* ]] && continue; if [[ \$msg =~ ^([a-z]+)(\\(([a-z]+)\\))?(!)?:\\ (.*)\$ ]]; then type=\$\{BASH_REMATCH[1]}; scope=\$\{BASH_REMATCH[3]}; bang=\$\{BASH_REMATCH[4]}; subject=\$\{BASH_REMATCH[5]}; line="- \$\{scope:+\$scope: }\$subject"; [[ -n \$bang ]] && {nameof(breaking)}+=("\$line"); case \$type in feat) {nameof(features)}+=("\$line") ;; fix|perf) {nameof(fixes)}+=("\$line") ;; *) (( {nameof(other)}++ )) ;; esac; else (( {nameof(other)}++ )); fi; done <<< "\${nameof(commits)}" $
+trust $ print_section() \{ local title=\$1; shift; (( \$# == 0 )) && return; echo; echo "### \$title"; printf '%s\\n' "\$@"; } $
+echo("# Release {version}")
+trust $ print_section "Breaking changes" "\$\{{nameof(breaking)}[@]}" $
+trust $ print_section "Features" "\$\{{nameof(features)}[@]}" $
+trust $ print_section "Fixes" "\$\{{nameof(fixes)}[@]}" $
+echo("")
+echo("Other commits skipped: {other}")
+
+// === realistic5__03_env_check ===
+trust $ export APP_HOME=/opt/app $
+trust $ export APP_LOG_LEVEL= $
+trust $ export APP_PORT=8080 $
+trust $ unset APP_TOKEN $
+trust $ required=(APP_HOME APP_PORT APP_TOKEN) $
+trust $ optional=(APP_LOG_LEVEL APP_REGION) $
+trust $ missing=0 $
+trust $ check_var() \{ local name=\$1 kind=\$2; local value=\$\{!name-}; if [[ -z \$\{value+set} ]]; then status="UNSET"; else if [[ -z \$value ]]; then status="EMPTY"; else status="ok"; fi; fi; printf '%-14s %-9s %-6s %s\\n' "\$name" "\$kind" "\$status" "\$\{value:-<none>}"; [[ \$kind == required && \$status != ok ]] && missing=\$((missing + 1)); } $
+echo("== variables ==")
+trust $ for v in "\$\{required[@]}"; do check_var "\$v" required; done $
+trust $ for v in "\$\{optional[@]}"; do check_var "\$v" optional; done $
+echo("== tools ==")
+trust $ for tool in sh cat definitely_not_a_tool; do if command -v "\$tool" >/dev/null 2>&1; then echo "found: \$tool"; else echo "missing: \$tool"; (( missing++ )); fi; done $
+echo("== summary ==")
+trust $ \{ (( missing )); } $
+if status() == 0 {
+    trust $ echo "\$missing problem(s) found" $
+    exit(1)
+}
+echo("all good")
+
+// === realistic5__04_kv_db ===
+let db = ""
+$ {nameof(db)}=\$(mktemp -d)/store.db $ failed(code) { exit(code) }
+touch(db) failed(code) { exit(code) }
+let line = ""
+fun kv_set(arg1: Text, arg2: Text) {
+    let key = arg1
+    let value = arg2
+    trust $ kv_delete "\${nameof(key)}" >/dev/null || true $
+    $ printf '%s=%s\\n' "\${nameof(key)}" "\${nameof(value)}" >> "\${nameof(db)}" $ failed(code) { exit(code) }
+}
+trust $ kv_get() \{ local key=\$1 {nameof(line)}; while IFS='=' read -r k v; do if [ "\$k" = "\$key" ]; then printf '%s\\n' "\$v"; return 0; fi; done < "\${nameof(db)}"; return 1; } $
+trust $ kv_delete() \{ local tmp="\${nameof(db)}.tmp" found=0; : > "\$tmp"; while IFS= read -r {nameof(line)}; do if [[ \$\{{nameof(line)}%%=*} == "\$1" ]]; then found=1; continue; fi; printf '%s\\n' "\${nameof(line)}" >> "\$tmp"; done < "\${nameof(db)}"; mv "\$tmp" "\${nameof(db)}"; return \$((1 - found)); } $
+kv_set("name", "Ada Lovelace")
+kv_set("lang", "bash")
+kv_set("lang", "amber")
+kv_set("path", "/usr/local/bin:/usr/bin")
+$ echo "lang=\$(kv_get lang)" $ failed(code) { exit(code) }
+$ echo "path=\$(kv_get path)" $ failed(code) { exit(code) }
+trust $ kv_delete lang && echo "deleted lang" $
+trust $ kv_get lang || echo "lang is gone" $
+trust $ kv_delete missing || echo "missing key not deleted" $
+echo("-- dump --")
+$ cat "\${nameof(db)}" $ failed(code) { exit(code) }
+$ echo "-- count: \$(wc -l < "\${nameof(db)}" | tr -d ' ')" $ failed(code) { exit(code) }
+rm(db, false, true) failed(code) { exit(code) }
+
+// === realistic5__05_roman ===
+trust $ declare -A VAL=( [I]=1 [V]=5 [X]=10 [L]=50 [C]=100 [D]=500 [M]=1000 ) $
+trust $ to_roman() \{ local n=\$1 out="" i; local -a pairs=(1000 M 900 CM 500 D 400 CD 100 C 90 XC 50 L 40 XL 10 X 9 IX 5 V 4 IV 1 I); for (( i = 0; i < \$\{#pairs[@]}; i += 2 )); do while (( n >= pairs[i] )); do out+=\$\{pairs[i+1]}; (( n -= pairs[i] )); done; done; printf '%s' "\$out"; } $
+trust $ from_roman() \{ local s=\$\{1^^} total=0 i cur nxt len=\$\{#1}; for (( i = 0; i < len; i++ )); do cur=\$\{VAL[\$\{s:i:1}]:-0}; nxt=\$\{VAL[\$\{s:i+1:1}]:-0}; if (( cur < nxt )); then total=\$(( total - cur )); else total=\$(( total + cur )); fi; done; echo "\$total"; } $
+for n in [1, 4, 9, 14, 40, 90, 400, 1994, 2024, 3999] {
+    let r = trust $ to_roman "\${nameof(n)}" $
+    let back = 0
+    trust $ {nameof(back)}=\$(from_roman "\${nameof(r)}") $
+    let status_var = "OK"
+    if not (back == n) {
+        status_var = "MISMATCH"
+    }
+    trust $ printf '%5d -> %-12s -> %5d %s\\n' "\${nameof(n)}" "\${nameof(r)}" "\${nameof(back)}" "\${nameof(status_var)}" $
+}
+for bad in ["mcmxc", "xlii", "Q"] {
+    trust $ printf '%s = %s\\n' "\${nameof(bad)}" "\$(from_roman "\${nameof(bad)}")" $
+}
+
+// === realistic5__06_calendar ===
+let year = 2024
+let month = 2
+fun days_in_month(arg1: Int, arg2: Int): Text {
+    if {
+        "{arg1}" == "4" or "{arg1}" == "6" or "{arg1}" == "9" or "{arg1}" == "11" {
+            return "30"
+        }
+        "{arg1}" == "2" {
+            if (arg2 % 4 == 0 and arg2 % 100 != 0) or arg2 % 400 == 0 {
+                return "29"
+            } else {
+                return "28"
+            }
+        }
+        else {
+            return "31"
+        }
+    }
+}
+fun first_weekday(arg1: Int, arg2: Int): Int {
+    let y = arg1
+    let m = arg2
+    let d = 1
+    if m < 3 {
+        m = m + 12
+        y = y - 1
+    }
+    let k = y % 100
+    let j = y / 100
+    let h = (d + (13 * (m + 1)) / 5 + k + k / 4 + j / 4 + 5 * j) % 7
+    return (h + 6) % 7
+}
+let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+let header = ""
+trust $ {nameof(header)}="\$\{{nameof(names)}[{nameof(month)}-1]} \${nameof(year)}" $
+trust $ printf '%*s\\n' \$(( (20 + \$\{#{nameof(header)}}) / 2 )) "\${nameof(header)}" $
+echo("Su Mo Tu We Th Fr Sa")
+let ndays = days_in_month(month, year)
+let offset = first_weekday(year, month)
+let line = ""
+let i = 0
+while i < offset {
+    line = line + "   "
+    i = i + 1
+}
+let d = 1
+while d <= (ndays as Int) {
+    line = line + trust $ printf '%2d' "\${nameof(d)}" $
+    if (d + offset) % 7 == 0 {
+        trust $ echo "\$\{{nameof(line)}% }" $
+        line = ""
+    } else {
+        line = line + " "
+    }
+    d = d + 1
+}
+if line != "" {
+    trust $ echo "\$\{{nameof(line)}% }" $
+}
+echo("days: {ndays}, starts on weekday {offset}")
+
+// === realistic5__07_mini_grep ===
+trust $ usage() \{ echo "usage: \$0 [-ivnc] -e PATTERN [file...]" >&2; exit 2; } $
+trust $ set -- -in -e error $
+let ignore = 0
+let invert = 0
+let number = 0
+let count = 0
+let pattern = ""
+while true {
+    trust $ getopts "ivnce:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in i) {nameof(ignore)}=1 ;; v) {nameof(invert)}=1 ;; n) {nameof(number)}=1 ;; c) {nameof(count)}=1 ;; e) {nameof(pattern)}=\$OPTARG ;; *) usage ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+if pattern == "" {
+    trust $ usage $
+}
+let input = trust $ mktemp $
+trust $ cat > "\${nameof(input)}" <<<'The quick brown fox
+jumps over the lazy dog
+Error: disk full
+error: retry later
+all systems nominal' $
+let matches = 0
+let lineno = 0
+for line in trust lines(input) {
+    lineno = lineno + 1
+    let test_line = line
+    let test_pat = pattern
+    if ignore != 0 {
+        trust $ {nameof(test_line)}=\$\{{nameof(line)},,} $
+        trust $ {nameof(test_pat)}=\$\{{nameof(pattern)},,} $
+    }
+    let hit = 0
+    trust $ [[ \${nameof(test_line)} == *"\${nameof(test_pat)}"* ]] $
+    if status() == 0 {
+        hit = 1
+    } else {
+        hit = 0
+    }
+    if invert != 0 {
+        hit = 1 - hit
+    }
+    if hit != 0 {
+        matches = matches + 1
+        if count != 0 {
+            trust $ continue $
+        }
+        if number != 0 {
+            trust $ printf '%d:' "\${nameof(lineno)}" $
+        }
+        trust $ printf '%s\\n' "\${nameof(line)}" $
+    }
+}
+if count != 0 {
+    echo(matches)
+}
+trust rm(input, false, true)
+exit(matches == 0 then 1 else 0)
+
+// === realistic5__08_histogram ===
+let samples = "200 200 404 200 500 301 404 200 200 503 301 404 404 404 200"
+trust $ declare -A hist $
+let total = 0
+trust $ for s in \${nameof(samples)}; do hist[\$s]=\$(( \$\{hist[\$s]:-0} + 1 )); {nameof(total)}=\$(({nameof(total)} + 1)); done $
+let max = "0"
+trust $ for k in "\$\{!hist[@]}"; do (( hist[\$k] > {nameof(max)} )) && {nameof(max)}=\$\{hist[\$k]}; done $
+let scale = 20
+trust $ bar() \{ local n=\$1 width=\$2 out=""; local filled=\$(( n * width / {nameof(max)} )); printf -v out '%*s' "\$filled" ''; out=\$\{out// /#}; printf '%s' "\$out"; } $
+trust $ printf '%-6s %-5s %-6s %s\\n' CODE COUNT PCT BAR $
+trust $ for code in \$(printf '%s\\n' "\$\{!hist[@]}" | sort -n); do n=\$\{hist[\$code]}; pct=\$(( n * 100 / {nameof(total)} )); printf '%-6s %5d %5d%% %s\\n' "\$code" "\$n" "\$pct" "\$(bar "\$n" "\${nameof(scale)}")"; done $
+echo("total={total} max={max}")
+
+// === realistic5__09_cycle_detect ===
+trust $ declare -A deps=(
+  [app]="core ui"
+  [core]="util"
+  [ui]="core render"
+  [render]="util"
+  [util]=""
+  [plugin]="app"
+  [loopA]="loopB"
+  [loopB]="loopC"
+  [loopC]="loopA"
+) $
+trust $ declare -A color=() $
+let stack = [Text]
+let cycles = 0
+trust $ visit() \{ local node=\$1 dep; color[\$node]=1; {nameof(stack)}+=("\$node"); for dep in \$\{deps[\$node]}; do case \$\{color[\$dep]:-0} in 0) visit "\$dep" ;; 1) local path="" started=0 n; for n in "\$\{{nameof(stack)}[@]}"; do [[ \$n == "\$dep" ]] && started=1; (( started )) && path+="\$n -> "; done; echo "cycle: \$\{path}\$dep"; (( {nameof(cycles)}++ )) ;; esac; done; unset '{nameof(stack)}[\$\{#{nameof(stack)}[@]}-1]'; color[\$node]=2; } $
+trust $ for node in \$(printf '%s\\n' "\$\{!deps[@]}" | sort); do [[ \$\{color[\$node]:-0} == 0 ]] && visit "\$node"; done $
+echo("cycles found: {cycles}")
+
+// === realistic5__10_csv_join ===
+let work = trust $ mktemp -d $
+trust $ cat > "\${nameof(work)}/users.csv" <<<'id,name,team
+3,carol,ops
+1,alice,dev
+2,bob,dev
+5,erin,qa' $
+trust $ cat > "\${nameof(work)}/scores.csv" <<<'id,score
+1,91
+2,78
+4,66
+3,85' $
+trust $ declare -A score_of $
+trust $ \{ read -r _; while IFS=, read -r id score; do score_of[\$id]=\$score; done; } < "\${nameof(work)}/scores.csv" $
+trust $ \{ read -r header; echo "\$header,score"; } < "\${nameof(work)}/users.csv" $
+trust $ tail -n +2 "\${nameof(work)}/users.csv" | sort -t, -k1,1n | while IFS=, read -r id name team; do if [[ -n \$\{score_of[\$id]+x} ]]; then printf '%s,%s,%s,%s\\n' "\$id" "\$name" "\$team" "\$\{score_of[\$id]}"; else printf '%s,%s,%s,-\\n' "\$id" "\$name" "\$team" >&2; fi; done $
+trust $ echo "scores without user: \$(( \$(wc -l < "\${nameof(work)}/scores.csv") - 1 - 3 ))" $
+trust rm(work, true, true)
+
+// === realistic5__11_du_report ===
+trust $ root=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$root"' EXIT $
+fun mk(arg1: Text, arg2: Int) {
+    trust $ mkdir -p "\$root/\$(dirname "\$1")" $
+    trust $ head -c "\$2" /dev/zero > "\$root/\$1" $
+}
+mk("projects/alpha/main.c", 1200)
+mk("projects/alpha/util.c", 300)
+mk("projects/alpha/data/table.bin", 4096)
+mk("projects/beta/readme.md", 150)
+mk("projects/beta/assets/logo.png", 2048)
+mk("logs/app.log", 9000)
+mk("logs/old/app.1.log", 500)
+trust $ human() \{ local b=\$1; if (( b >= 1024 )); then printf '%d.%dK' \$((b / 1024)) \$(( (b % 1024) * 10 / 1024 )); else printf '%dB' "\$b"; fi; } $
+let total = 0
+trust $ while IFS= read -r -d '' f; do sz=\$(wc -c < "\$f" | tr -d ' '); {nameof(total)}=\$(({nameof(total)} + sz)); printf '%8s  %s\\n' "\$(human "\$sz")" "\$\{f#"\$root"/}"; done < <(find "\$root" -type f -print0 | sort -z) $
+echo("--- per directory ---")
+for d in ["projects/alpha", "projects/beta", "logs"] {
+    let sum = trust $ find "\$root/\${nameof(d)}" -type f -exec cat \{} + | wc -c | tr -d ' ' $
+    trust $ printf '%-16s %8s\\n' "\${nameof(d)}" "\$(human "\${nameof(sum)}")" $
+}
+trust $ echo "total: \$(human "\${nameof(total)}") (\${nameof(total)} bytes)" $
+exit(status())
+
+// === realistic5__12_permissions ===
+let j = 0
+trust $ mode_to_str() \{ local m=\$1 out="" i shift_amt bits; local chars=(r w x); for (( i = 2; i >= 0; i-- )); do bits=\$(( (m >> (i * 3)) & 7 )); for (( {nameof(j)} = 0; {nameof(j)} < 3; {nameof(j)}++ )); do if (( bits & ( 4 >> {nameof(j)} ) )); then out+=\$\{chars[{nameof(j)}]}; else out+=-; fi; done; done; printf '%s\\n' "\$out"; } $
+trust $ str_to_mode() \{ local s=\$1 m=0 idx; for (( idx = 0; idx < 9; idx++ )); do if [ "\$\{s:idx:1}" != "-" ]; then m=\$(( m | (1 << (8 - idx)) )); fi; done; printf '%04o\\n' "\$m"; } $
+for m in ["0755", "0644", "0600", "0777", "0000", "0751"] {
+    let s = trust $ mode_to_str \$((8#\$\{{nameof(m)}#0})) $
+    let back = trust $ str_to_mode "\${nameof(s)}" $
+    echo("{m}  {s}  {back}")
+}
+let umask_val = "022"
+trust $ printf 'default file: %04o\\n' \$(( 0666 & ~{nameof(umask_val)} )) $
+trust $ printf 'default dir:  %04o\\n' \$(( 0777 & ~{nameof(umask_val)} )) $
+exit(status())
+
+// === realistic5__13_flag_parse_tokens ===
+trust $ tokenize() \{ local input=\$1 tok="" in_q="" ch i; local -a out=(); for (( i = 0; i < \$\{#input}; i++ )); do ch=\$\{input:i:1}; if [[ -n \$in_q ]]; then if [[ \$ch == "\$in_q" ]]; then in_q=""; else tok+=\$ch; fi; else if [[ \$ch == [\\"\\'] ]]; then in_q=\$ch; else if [[ \$ch == " " ]]; then if [[ -n \$tok ]]; then out+=("\$tok"); tok=""; fi; else tok+=\$ch; fi; fi; fi; done; [[ -n \$tok ]] && out+=("\$tok"); printf '%s\\n' "\$\{out[@]}"; } $
+trust $ show_argv() \{ local i=0 arg; for arg in "\$@"; do printf 'argv[%d]=<%s>\\n' "\$i" "\$arg"; (( i++ )); done; } $
+let line = "deploy --env \"prod east\" -m 'hello world' --dry  run"
+let words = [Text]
+trust $ mapfile -t {nameof(words)} < <(tokenize "\${nameof(line)}") $
+trust $ show_argv "\$\{{nameof(words)}[@]}" $
+echo("count={len(words)}")
+
+// === realistic5__14_mini_make ===
+trust $ declare -A rule_deps=(
+  [all]="app test"
+  [app]="obj/main.o obj/util.o"
+  [test]="obj/util.o"
+  [obj/main.o]="src/main.c"
+  [obj/util.o]="src/util.c src/util.h"
+) $
+trust $ declare -A rule_cmd=(
+  [app]="link app"
+  [test]="run tests"
+  [obj/main.o]="cc -c main"
+  [obj/util.o]="cc -c util"
+) $
+trust $ declare -A built=() $
+let step = 0
+trust $ build() \{ local target=\$1 dep needs=0; if [[ -n \$\{built[\$target]:-} ]]; then return 0; fi; for dep in \$\{rule_deps[\$target]:-}; do build "\$dep"; if [[ \$\{built[\$dep]:-} -gt 0 ]]; then needs=1; fi; done; if [[ -z \$\{rule_deps[\$target]:-} ]]; then built[\$target]=1; return 0; fi; if (( needs )) || [[ -z \$\{rule_cmd[\$target]:-} ]]; then {nameof(step)}=\$(({nameof(step)} + 1)); if [[ -n \$\{rule_cmd[\$target]:-} ]]; then echo "[\${nameof(step)}] \$\{rule_cmd[\$target]}  (\$target)"; else echo "[\${nameof(step)}] phony \$target"; fi; built[\$target]=\${nameof(step)}; else built[\$target]=0; fi; } $
+trust $ build all $
+echo("steps run: {step}")
+trust $ echo "\$\{!built[@]}" | tr ' ' '\\n' | sort | while read -r t; do printf '  %-12s %s\\n' "\$t" "\$\{built[\$t]}"; done $
+exit(status())
+
+// === realistic5__15_stack_rpn_fn ===
+trust $ set -f $
+let stack = [Text]
+trust $ push() \{ {nameof(stack)}+=("\$1"); } $
+trust $ pop() \{ if (( \$\{#{nameof(stack)}[@]} == 0 )); then echo "stack underflow" >&2; return 1; fi; REPLY=\$\{{nameof(stack)}[-1]}; unset '{nameof(stack)}[-1]'; } $
+trust $ op_add() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a + b)); } $
+trust $ op_sub() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a - b)); } $
+trust $ op_mul() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a * b)); } $
+trust $ op_div() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; if (( b == 0 )); then echo "division by zero" >&2; return 2; fi; push \$((a / b)); } $
+trust $ declare -A ops=([+]=op_add [-]=op_sub [x]=op_mul [/]=op_div) $
+trust $ eval_rpn() \{ {nameof(stack)}=(); local tok; for tok in \$1; do if [[ -n \$\{ops[\$tok]:-} ]]; then \$\{ops[\$tok]} || return \$?; else if [[ \$tok =~ ^-?[0-9]+\$ ]]; then push "\$tok"; else echo "bad token: \$tok" >&2; return 3; fi; fi; done; pop && echo "\$\{REPLY}"; } $
+let out = ""
+for expr in ["3 4 + 2 x", "10 2 8 * + 3 -", "1 0 /", "5 +", "2 3 ^"] {
+    trust $ printf '%-14s => ' "\${nameof(expr)}" $
+    trust $ {nameof(out)}=\$(eval_rpn "\${nameof(expr)}" 2>&1) $
+    if status() == 0 {
+        echo(out)
+    } else {
+        echo("error ({status()}): {out}")
+    }
+}
+
+// === realistic5_min__min1 ===
+trust $ set -- -in -e error $
+trust $ echo "\$#" $
+trust $ echo "\$@" $
+exit(status())
+
+// === realistic5_min__min2 ===
+trust $ set -- -e x $
+trust $ echo "\$#: \$1 \$2" $
+exit(status())
+
+// === realistic5_min__min3 ===
+trust $ set -- -in x $
+trust $ echo "\$#: \$1 \$2" $
+exit(status())
+
+// === realistic5_min__min4 ===
+trust $ set -- -a -b -c $
+trust $ echo "\$#: \$1 \$2 \$3" $
+exit(status())
+
+// === realistic5_min__min5 ===
+trust $ set -- -n x $
+trust $ echo "\$#: \$1 \$2" $
+exit(status())
+
+// === realistic5_min__min6 ===
+trust $ set -- -x $
+trust $ echo "\$#: \$1" $
+exit(status())
+
+// === realistic5_min__min7 ===
+trust $ set -- -e $
+trust $ echo "\$#: \$1" $
+exit(status())
+
+// === realistic5_min__min8 ===
+trust $ set -- a -e b $
+trust $ echo "\$#: \$1 \$2 \$3" $
+exit(status())
+
+// === realistic6__01_installer ===
+trust $ set -u $
+let PREFIX = ""
+trust $ {nameof(PREFIX)}="\$(mktemp -d)" $
+let STEPS_OK = 0
+let STEPS_FAIL = 0
+let LOG = [Text]
+trust $ step() \{ local name="\$1"; shift; if "\$@" >/dev/null 2>&1; then {nameof(STEPS_OK)}=\$(({nameof(STEPS_OK)} + 1)); {nameof(LOG)}+=("ok:\$name"); echo "[ OK ] \$name"; else {nameof(STEPS_FAIL)}=\$(({nameof(STEPS_FAIL)} + 1)); {nameof(LOG)}+=("fail:\$name"); echo "[FAIL] \$name"; fi; } $
+trust $ make_dirs() \{ mkdir -p "\${nameof(PREFIX)}/bin" "\${nameof(PREFIX)}/share/tool" "\${nameof(PREFIX)}/etc"; } $
+trust $ write_bin() \{ cat > "\${nameof(PREFIX)}/bin/tool" <<<"#!/bin/sh
+echo \\"tool v1.2.3\\""; chmod +x "\${nameof(PREFIX)}/bin/tool"; } $
+trust $ write_conf() \{ printf 'verbose=%s\\nprefix=%s\\n' 0 "/usr" > "\${nameof(PREFIX)}/etc/tool.conf"; } $
+trust $ check_missing() \{ [ -f "\${nameof(PREFIX)}/nope" ]; } $
+trust $ step "create dirs" make_dirs $
+trust $ step "write binary" write_bin $
+trust $ step "write config" write_conf $
+trust $ step "check nope" check_missing $
+echo("--- summary ---")
+echo("ok={STEPS_OK} fail={STEPS_FAIL} total={len(LOG)}")
+for entry in LOG {
+    trust $ echo "  \$\{{nameof(entry)}%%:*} -> \$\{{nameof(entry)}#*:}" $
+}
+trust $ [ -x "\${nameof(PREFIX)}/bin/tool" ] $
+if status() == 0 {
+    trust $ "\${nameof(PREFIX)}/bin/tool" $
+}
+trust $ cat "\${nameof(PREFIX)}/etc/tool.conf" $
+trust rm(PREFIX, true, true)
+if not (STEPS_FAIL == 0) {
+    trust $ echo "install incomplete" >&2 $
+    exit(3)
+}
+echo("done")
+
+// === realistic6__02_test_runner ===
+let PASS = 0
+let FAIL = 0
+let SKIP = 0
+trust $ assert_eq() \{ if [ "\$1" == "\$2" ]; then return 0; fi; echo "    expected [\$2] got [\$1]" >&2; return 1; } $
+trust $ assert_contains() \{ case "\$1" in *"\$2"*) return 0 ;; esac; echo "    '\$1' does not contain '\$2'" >&2; return 1; } $
+trust $ test_upper() \{ assert_eq "\$(echo abc | tr a-z A-Z)" "ABC"; } $
+trust $ test_len() \{ local s="hello world"; assert_eq "\$\{#s}" 11; } $
+trust $ test_split() \{ local IFS=,; local -a parts=( a,b,c ); assert_eq "\$\{#parts[@]}" 3; } $
+trust $ test_contains() \{ assert_contains "foobar" "oba"; } $
+trust $ test_broken() \{ assert_eq "x" "y"; } $
+trust $ test_skipped() \{ {nameof(SKIP)}=\$(({nameof(SKIP)} + 1)); return 2; } $
+trust $ test_math() \{ assert_eq \$(( (7 * 6) % 5 )) 2; } $
+fun run_test(name: Text) {
+    trust $ echo -n "RUN  \${nameof(name)} ... " $
+    trust $ \${nameof(name)} $
+    if {
+        "{status()}" == "0" {
+            echo("pass")
+            PASS = PASS + 1
+        }
+        "{status()}" == "2" {
+            echo("skip")
+        }
+        else {
+            echo("FAIL")
+            FAIL = FAIL + 1
+        }
+    }
+}
+for t in ["test_upper", "test_len", "test_split", "test_contains", "test_broken", "test_skipped", "test_math"] {
+    run_test(t)
+}
+trust $ printf 'passed=%d failed=%d skipped=%d\\n' "\${nameof(PASS)}" "\${nameof(FAIL)}" "\${nameof(SKIP)}" $
+exit(FAIL)
+
+// === realistic6__03_changelog_bump ===
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+trust $ cat > VERSION <<<'2.4.9' $
+trust $ cat > CHANGELOG.md <<<'# Changelog
+
+## 2.4.9
+- fixed parser crash' $
+let new = ""
+trust $ bump() \{ local kind=\$1 cur major minor patch; cur=\$(< VERSION); IFS=. read -r major minor patch <<< "\$cur"; case \$kind in major) major=\$((major + 1)); minor=0; patch=0 ;; minor) minor=\$((minor + 1)); patch=0 ;; patch) patch=\$((patch + 1)) ;; *) echo "bad kind: \$kind" >&2; return 1 ;; esac; {nameof(new)}="\$major.\$minor.\$patch"; echo "\${nameof(new)}" > VERSION; printf '%s\\n' "\${nameof(new)}"; } $
+let entry = ""
+let v = ""
+for kind in ["minor", "patch", "major", "bogus"] {
+    trust $ {nameof(v)}=\$(bump "\${nameof(kind)}") $
+    if status() == 0 {
+        trust $ {nameof(entry)}+="* \${nameof(kind)} -> \${nameof(v)}"\$'\\n' $
+        echo("now {v}")
+    } else {
+        trust $ echo "error for \${nameof(kind)}" >&2 $
+    }
+}
+trust $ \{ head -n 1 CHANGELOG.md; echo; printf '%s' "\${nameof(entry)}"; tail -n +2 CHANGELOG.md; } > CHANGELOG.new && mv CHANGELOG.new CHANGELOG.md $
+trust $ cat CHANGELOG.md $
+trust $ echo "final: \$(cat VERSION)" $
+trust rm(work, true, true)
+
+// === realistic6__04_todo_extract ===
+let dir = trust $ mktemp -d $
+trust $ cat > "\${nameof(dir)}/a.py" <<<'def f():
+    # TODO: handle empty input
+    return 1  # FIXME later' $
+trust $ cat > "\${nameof(dir)}/b.c" <<<'/* nothing here */
+int x; // TODO(bob) remove' $
+trust $ printf 'plain text\\nTODO without colon\\n' > "\${nameof(dir)}/notes.txt" $
+let total = 0
+trust $ declare -A per_file=() $
+trust $ while IFS= read -r line; do file=\$\{line%%:*}; rest=\$\{line#*:}; rest=\$\{rest#*:}; base=\$\{file##*/}; per_file[\$base]=\$(( \$\{per_file[\$base]:-0} + 1 )); {nameof(total)}=\$(({nameof(total)} + 1)); tag=\$(printf '%s' "\$rest" | grep -oE 'TODO|FIXME' | head -1); echo "\$\{base}: [\$\{tag:-?}] \$(echo "\$rest" | sed -E 's/^.*(TODO|FIXME)//; s/^[:( )]*//' | cut -c1-30)"; done < <(grep -n -E 'TODO|FIXME' "\${nameof(dir)}"/* 2>/dev/null) $
+trust $ for k in "\$\{!per_file[@]}"; do echo "\$k=\$\{per_file[\$k]}"; done | sort $
+echo("total={total}")
+trust rm(dir, true, true)
+
+// === realistic6__05_env_loader ===
+let tmp = trust $ mktemp -d $
+let envfile = "{tmp}/.env"
+trust $ cat > "\${nameof(envfile)}" <<<'# sample config
+APP_NAME="demo app"
+PORT=8080
+DEBUG=true
+EMPTY=
+BAD-KEY=1
+HOST = localhost' $
+let errors = 0
+trust $ declare -A cfg $
+let lineno = 0
+trust $ while IFS= read -r raw || [[ -n \$raw ]]; do {nameof(lineno)}=\$(({nameof(lineno)} + 1)); line="\$\{raw%%#*}"; line="\$\{line#"\$\{line%%[![:space:]]*}"}"; [[ -z \$line ]] && continue; if [[ \$line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)\$ ]]; then key=\$\{BASH_REMATCH[1]}; val=\$\{BASH_REMATCH[2]}; val=\$\{val%\\"}; val=\$\{val#\\"}; cfg[\$key]=\$val; else echo "line \${nameof(lineno)}: invalid entry: \$line" >&2; {nameof(errors)}=\$(({nameof(errors)} + 1)); fi; done < "\${nameof(envfile)}" $
+trust $ require() \{ local k; for k in "\$@"; do if [[ -z \$\{cfg[\$k]+set} ]]; then echo "missing required: \$k"; {nameof(errors)}=\$(({nameof(errors)} + 1)); fi; done; } $
+trust $ require APP_NAME PORT HOST $
+trust $ [[ \$\{cfg[PORT]} =~ ^[0-9]+\$ ]] && (( cfg[PORT] > 1024 )) $
+if status() == 0 {
+    trust $ echo "port ok: \$\{cfg[PORT]}" $
+} else {
+    echo("port bad")
+}
+for k in ["APP_NAME", "PORT", "DEBUG", "EMPTY"] {
+    trust $ printf '%-9s = <%s>\\n' "\${nameof(k)}" "\$\{cfg[\${nameof(k)}]}" $
+}
+echo("errors: {errors}")
+trust rm(tmp, true, true)
+exit(errors > 0 then 1 else 0)
+
+// === realistic6__06_job_scheduler ===
+trust $ declare -A deps=(
+  [fetch]=""
+  [compile]="fetch"
+  [lint]="fetch"
+  [test]="compile"
+  [package]="test lint"
+) $
+let order = ["fetch", "compile", "lint", "test", "package"]
+trust $ declare -A status $
+trust $ run_job() \{ local job=\$1 d; for d in \$\{deps[\$job]}; do if [[ \$\{status[\$d]} != done ]]; then echo "  \$job blocked by \$d"; status[\$job]=blocked; return 1; fi; done; if [[ \$job == lint ]]; then echo "  lint: warnings=2"; fi; if [[ \$job == test ]]; then echo "  test: 3 passed"; fi; status[\$job]=done; return 0; } $
+let round = 0
+let pending = "{len(order)}"
+let job = ""
+while (pending as Int) > 0 and round < 10 {
+    round = round + 1
+    pending = "0"
+    for job_item in order {
+        job = job_item
+        trust $ [[ \$\{status[\${nameof(job)}]:-} == done ]] && continue $
+        pending = "{(pending as Int) + 1}"
+        echo("round {round}: {job}")
+        trust $ run_job "\${nameof(job)}" $
+    }
+}
+echo("rounds={round}")
+for job_2 in order {
+    trust $ printf '%-8s %s\\n' "\${nameof(job_2)}" "\$\{status[\${nameof(job_2)}]:-none}" $
+}
+
+// === realistic6__07_bank_recon ===
+let dir = trust $ mktemp -d $
+trust $ cat > "\${nameof(dir)}/ledger.csv" <<<'2024-01-02,rent,-1200.00
+2024-01-03,salary,3000.00
+2024-01-05,coffee,-4.50
+2024-01-09,utilities,-88.10
+2024-01-11,refund,20.00' $
+trust $ cat > "\${nameof(dir)}/bank.csv" <<<'2024-01-02,rent,-1200.00
+2024-01-03,salary,3000.00
+2024-01-05,coffee,-4.75
+2024-01-09,utilities,-88.10
+2024-01-12,transfer,-500.00' $
+let matched = 0
+let unmatched = 0
+let mismatch = 0
+let balance = "0"
+trust $ while IFS=, read -r date desc amt; do if grep -q "^\$date,\$desc,\$amt\\\$" "\${nameof(dir)}/bank.csv"; then {nameof(matched)}=\$(({nameof(matched)} + 1)); else if grep -q "^\$date,\$desc," "\${nameof(dir)}/bank.csv"; then bank_amt=\$(grep "^\$date,\$desc," "\${nameof(dir)}/bank.csv" | cut -d, -f3); printf 'MISMATCH %s %s ledger=%s bank=%s\\n' "\$date" "\$desc" "\$amt" "\$bank_amt"; {nameof(mismatch)}=\$(({nameof(mismatch)} + 1)); else echo "UNMATCHED ledger: \$date \$desc \$amt"; {nameof(unmatched)}=\$(({nameof(unmatched)} + 1)); fi; fi; {nameof(balance)}=\$(echo "\${nameof(balance)} + \$amt" | bc 2>/dev/null || echo "\${nameof(balance)}"); done < "\${nameof(dir)}/ledger.csv" $
+trust $ while IFS=, read -r date desc amt; do if ! grep -q "^\$date,\$desc," "\${nameof(dir)}/ledger.csv"; then echo "UNMATCHED bank: \$date \$desc \$amt"; {nameof(unmatched)}=\$(({nameof(unmatched)} + 1)); fi; done < "\${nameof(dir)}/bank.csv" $
+echo("matched={matched} mismatch={mismatch} unmatched={unmatched}")
+trust rm(dir, true, true)
+if mismatch + unmatched > 0 {
+    exit(1)
+}
+
+// === realistic6__08_dep_resolver ===
+let manifest = "app: web db
+web: http json
+db: json
+http:
+json:
+cli: app log
+log:"
+trust $ declare -A requires $
+let names = [Text]
+trust $ while IFS=: read -r pkg rest; do [ -z "\$pkg" ] && continue; {nameof(names)}+=("\$pkg"); requires[\$pkg]=\$(echo \$rest); done <<< "\${nameof(manifest)}" $
+trust $ declare -A state $
+let out = [Text]
+trust $ visit() \{ local p=\$1 dep; case \$\{state[\$p]:-} in done) return 0 ;; visiting) echo "cycle at \$p" >&2; return 1 ;; esac; state[\$p]=visiting; for dep in \$\{requires[\$p]}; do if [ -z "\$\{requires[\$dep]+x}" ]; then echo "unknown dependency '\$dep' of '\$p'" >&2; return 1; fi; visit "\$dep" || return 1; done; state[\$p]=done; {nameof(out)}+=("\$p"); } $
+let rc = 0
+for n in names {
+    trust $ visit "\${nameof(n)}" || \{ {nameof(rc)}=\$?; break; } $
+}
+trust $ echo "install order: \$\{{nameof(out)}[*]}" $
+echo("count: {len(out)} rc={rc}")
+trust $ requires[json]="app" $
+trust $ state=() $
+out = [Text]
+trust $ visit app $
+echo("after cycle injection rc={status()}")
+exit(rc)
+
+// === realistic6__09_word_ladder ===
+trust $ check_step() \{ local a=\$1 b=\$2 i diff=0; [ "\$\{#a}" -eq "\$\{#b}" ] || return 1; for (( i=0; i<\$\{#a}; i++ )); do [ "\$\{a:i:1}" != "\$\{b:i:1}" ] && diff=\$((diff+1)); done; [ "\$diff" -eq 1 ]; } $
+let dict_file = trust $ mktemp $
+trust $ printf '%s\\n' cold cord card ward warm word wore core bore >"\${nameof(dict_file)}" $
+let ladder = ["cold", "cord", "card", "ward", "warm"]
+let valid = 1
+trust $ for (( k = 0; k + 1 < \$\{#{nameof(ladder)}[@]}; k++ )); do from=\$\{{nameof(ladder)}[k]}; to=\$\{{nameof(ladder)}[k+1]}; if check_step "\$from" "\$to"; then if grep -qx -- "\$to" "\${nameof(dict_file)}"; then echo "step \$k ok: \$from -> \$to"; else echo "step \$k not in dictionary: \$to"; {nameof(valid)}=0; fi; else echo "step \$k invalid: \$from -> \$to"; {nameof(valid)}=0; fi; done $
+let bad = ["cold", "core", "warm"]
+for w in bad {
+    trust $ grep -qx "\${nameof(w)}" "\${nameof(dict_file)}" && echo "\${nameof(w)}: in dict" || echo "\${nameof(w)}: missing" $
+}
+trust rm(dict_file, false, true)
+if "{valid}" == "1" {
+    echo("ladder valid")
+} else {
+    echo("ladder invalid")
+    exit(1)
+}
+
+// === realistic6__10_logfilter_getopts ===
+trust $ usage() \{ echo "usage: \$0 [-l LEVEL] [-n N] [-v] [-c]" >&2; } $
+let min_level = "INFO"
+let limit = "0"
+let verbose = 0
+let count_only = 0
+trust $ level_num() \{ case \$1 in DEBUG) echo 0 ;; INFO) echo 1 ;; WARN) echo 2 ;; ERROR) echo 3 ;; *) echo -1 ;; esac; } $
+while true {
+    trust $ getopts ":l:n:vc" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in l) {nameof(min_level)}=\$OPTARG ;; n) {nameof(limit)}=\$OPTARG ;; v) {nameof(verbose)}=\$(({nameof(verbose)} + 1)) ;; c) {nameof(count_only)}=1 ;; :) echo "option -\$OPTARG needs a value" >&2; usage; exit 2 ;; \\?) echo "unknown option -\$OPTARG" >&2; usage; exit 2 ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ [ "\$(level_num "\${nameof(min_level)}")" -lt 0 ] $
+if status() == 0 {
+    trust $ echo "bad level: \${nameof(min_level)}" >&2 $
+    exit(2)
+}
+let min = trust $ level_num "\${nameof(min_level)}" $
+let log = trust $ cat <<<'DEBUG boot start
+INFO listening on 8080
+WARN disk 85%
+ERROR db timeout
+INFO request /a
+ERROR request /b failed' $
+let shown = 0
+let total = 0
+trust $ while IFS= read -r line; do lvl=\$\{line%% *}; msg=\$\{line#* }; {nameof(total)}=\$(({nameof(total)} + 1)); (( \$(level_num "\$lvl") < {nameof(min)} )) && continue; if (( {nameof(limit)} > 0 && {nameof(shown)} >= {nameof(limit)} )); then break; fi; {nameof(shown)}=\$(({nameof(shown)} + 1)); if (( {nameof(count_only)} )); then continue; fi; if (( {nameof(verbose)} )); then printf '%02d %-5s %s\\n' "\${nameof(total)}" "\$lvl" "\$msg"; else echo "\$msg"; fi; done <<< "\${nameof(log)}" $
+echo("shown={shown} of {total}")
+
+// === realistic6__11_dup_finder ===
+let root = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(root)}/a/sub" "\${nameof(root)}/b" $
+trust $ printf 'alpha\\n' > "\${nameof(root)}/a/one.txt" $
+trust $ printf 'beta\\n' > "\${nameof(root)}/a/two.txt" $
+trust $ printf 'alpha\\n' > "\${nameof(root)}/a/sub/copy_of_one.txt" $
+trust $ printf 'gamma\\n' > "\${nameof(root)}/b/three.txt" $
+trust $ printf 'beta\\n' > "\${nameof(root)}/b/two_again.txt" $
+trust $ printf 'delta\\n' > "\${nameof(root)}/b/unique.txt" $
+trust $ declare -A seen $
+let dups = 0
+trust $ cd "\${nameof(root)}" || exit 1 $
+trust $ while read -r sum size path; do if [ -n "\$\{seen[\$sum]:-}" ]; then echo "dup: \$path (same as \$\{seen[\$sum]}, \$size bytes)"; {nameof(dups)}=\$(({nameof(dups)} + 1)); else seen[\$sum]=\$path; fi; done < <(find . -type f -print0 | sort -z | xargs -0 cksum | awk '\{print \$1, \$2, \$3}') $
+echo("duplicates found: {dups}")
+trust $ echo "unique files: \$\{#seen[@]}" $
+trust $ cd / && rm -rf "\${nameof(root)}" $
+exit(status())
+
+// === realistic6__12_snapshot_rollback ===
+let work = $ mktemp -d $ failed(code) { exit(code) }
+cd(work) failed(code) { exit(code) }
+$ mkdir data $ failed(code) { exit(code) }
+$ echo "v1 config" > data/app.conf $ failed(code) { exit(code) }
+$ echo "users=10" > data/users.txt $ failed(code) { exit(code) }
+fun snapshot(name: Text) {
+    $ tar -cf "snap_\${nameof(name)}.tar" -C data . $ failed(code) { exit(code) }
+    echo("snapshot {name} created")
+}
+fun rollback(name: Text): Null? {
+    trust $ [ ! -f "snap_\${nameof(name)}.tar" ] $
+    if status() == 0 {
+        $ echo "no such snapshot: \${nameof(name)}" >&2 $ failed(code) { exit(code) }
+        fail 1
+    }
+    rm("data", true, true) failed(code) { exit(code) }
+    $ mkdir data $ failed(code) { exit(code) }
+    $ tar -xf "snap_\${nameof(name)}.tar" -C data $ failed(code) { exit(code) }
+    echo("rolled back to {name}")
+}
+snapshot("base")
+$ echo "v2 config" > data/app.conf $ failed(code) { exit(code) }
+$ echo "extra" > data/new.txt $ failed(code) { exit(code) }
+snapshot("changed")
+$ set -e; ls data | sort; set +e $ failed(code) { exit(code) }
+rollback("base") failed(code) { exit(code) }
+$ set -e; ls data | sort; set +e $ failed(code) { exit(code) }
+$ cat data/app.conf $ failed(code) { exit(code) }
+trust rollback("missing")
+if status() != 0 {
+    echo("rollback failed as expected")
+}
+rm("data/users.txt", false, true) failed(code) { exit(code) }
+rollback("changed") failed(code) { exit(code) }
+$ cat data/app.conf $ failed(code) { exit(code) }
+cd("/") failed(code) { exit(code) }
+rm(work, true, true) failed(code) { exit(code) }
+
+// === realistic6__13_histogram_wc ===
+let text = "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs!
+How vexingly quick daft zebras jump."
+let hist = [Text]
+let longest = "0"
+let words = 0
+trust $ for w in \$(echo "\${nameof(text)}" | tr -cs 'A-Za-z' '\\n'); do n=\$\{#w}; {nameof(hist)}[\$n]=\$(( \$\{{nameof(hist)}[\$n]:-0} + 1 )); (( n > {nameof(longest)} )) && {nameof(longest)}=\$n; {nameof(words)}=\$(({nameof(words)} + 1)); done $
+let len_var = 1
+while len_var <= (longest as Int) {
+    let count = ""
+    trust $ {nameof(count)}=\$\{{nameof(hist)}[{nameof(len_var)}]:-0} $
+    let bar = ""
+    let i = 0
+    while i < (count as Int) {
+        bar = bar + "#"
+        i = i + 1
+    }
+    trust $ printf '%2d | %-8s %d\\n' "\${nameof(len_var)}" "\${nameof(bar)}" "\${nameof(count)}" $
+    len_var = len_var + 1
+}
+echo("words: {words}, longest: {longest}")
+let lines_var = trust $ printf '%s\\n' "\${nameof(text)}" | wc -l $
+trust $ echo "lines: \$\{{nameof(lines_var)}// /}" $
+exit(status())
+
+// === realistic6__14_retry_queue ===
+let state = trust $ mktemp $
+trust $ echo 0 > "\${nameof(state)}" $
+trust $ flaky() \{ local n; n=\$(cat "\${nameof(state)}"); n=\$((n + 1)); echo "\$n" > "\${nameof(state)}"; if (( n < 3 )); then echo "attempt \$n: failed" >&2; return 1; fi; echo "attempt \$n: ok"; return 0; } $
+trust $ retry() \{ local max=\$1; shift; local attempt=1 delay=1; until "\$@"; do if (( attempt >= max )); then echo "giving up after \$attempt attempts"; return 1; fi; echo "  wait \$\{delay}s before retry"; attempt=\$((attempt + 1)); delay=\$((delay * 2)); done; echo "succeeded after \$attempt"; } $
+trust $ retry 5 flaky && echo "outer ok" $
+trust $ echo 0 > "\${nameof(state)}" $
+trust $ retry 2 flaky || echo "outer failed with \$?" $
+trust rm(state, false, true)
+
+// === realistic6__15_csv_report_pivot ===
+let input = trust $ cat <<<'region,product,units,price
+north,widget,4,2.50
+south,gadget,1,10.00
+north,gadget,2,10.00
+east,widget,10,2.50
+south,widget,3,2.50' $
+trust $ declare -A totals units $
+let regions = [Text]
+let first = 1
+trust $ while IFS=, read -r region product qty price; do if (( {nameof(first)} )); then {nameof(first)}=0; continue; fi; [[ -v totals[\$region] ]] || {nameof(regions)}+=("\$region"); revenue=\$(awk -v q="\$qty" -v p="\$price" 'BEGIN \{ printf "%.2f", q * p }'); totals[\$region]=\$(awk -v a="\$\{totals[\$region]:-0}" -v b="\$revenue" 'BEGIN \{ printf "%.2f", a + b }'); units[\$region]=\$(( \$\{units[\$region]:-0} + qty )); done <<< "\${nameof(input)}" $
+trust $ IFS=\$'\\n' $
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(regions)}[@]}" | sort)) $
+trust $ unset IFS $
+trust $ printf '%-8s %6s %10s\\n' REGION UNITS REVENUE $
+for r in sorted {
+    trust $ printf '%-8s %6d %10s\\n' "\${nameof(r)}" "\$\{units[\${nameof(r)}]}" "\$\{totals[\${nameof(r)}]}" $
+}
+let grand = trust $ printf '%s\\n' "\$\{totals[@]}" | awk '\{s+=\$1} END \{printf "%.2f", s}' $
+echo("grand total: {grand}")
+
+// === realistic7__01_ssg ===
+$ SRC=\$(mktemp -d) $ failed(code) { exit(code) }
+$ OUT=\$(mktemp -d) $ failed(code) { exit(code) }
+$ trap 'rm -rf "\$SRC" "\$OUT"' EXIT $ failed(code) { exit(code) }
+$ cat > "\$SRC/index.md" <<<'# Welcome
+This is the home page.
+- link one
+- link two' $ failed(code) { exit(code) }
+$ cat > "\$SRC/about.md" <<<'# About us
+We *build* things & break them.' $ failed(code) { exit(code) }
+$ cat > "\$SRC/blog-first.md" <<<'## First post
+Hello <world>.' $ failed(code) { exit(code) }
+trust $ escape_html() \{ local s=\$1; s=\$\{s//&/&amp;}; s=\$\{s//</&lt;}; s=\$\{s//>/&gt;}; printf '%s' "\$s"; } $
+trust $ render_line() \{ local line=\$1 out; case \$line in '# '*) out="<h1>\$\{line#\\# }</h1>" ;; '## '*) out="<h2>\$\{line#\\#\\# }</h2>" ;; '- '*) out="<li>\$(escape_html "\$\{line:2}")</li>" ;; '') out="" ;; *) out="<p>\$(escape_html "\$line")</p>" ;; esac; out=\$\{out//\\*build\\*/<em>build<\\/em>}; printf '%s\\n' "\$out"; } $
+let count = 0
+let html = ""
+$ set -e; for md in "\$SRC"/*.md; do name=\$(basename "\$md" .md); body=""; in_list=0; while IFS= read -r line; do {nameof(html)}=\$(render_line "\$line"); if [[ \$line == -* && \$in_list -eq 0 ]]; then body+="<ul>"\$'\\n'; in_list=1; else if [[ \$line != -* && \$in_list -eq 1 ]]; then body+="</ul>"\$'\\n'; in_list=0; fi; fi; body+="\${nameof(html)}"\$'\\n'; done < "\$md"; (( in_list )) && body+="</ul>"\$'\\n'; printf '<html><head><title>%s</title></head>\\n<body>\\n%s</body></html>\\n' "\$name" "\$body" > "\$OUT/\$name.html"; (( {nameof(count)}++ )); done; set +e $ failed(code) { exit(code) }
+echo("built {count} pages")
+$ set -e; for f in "\$OUT"/*.html; do echo "== \$(basename "\$f") (\$(wc -l < "\$f") lines)"; grep -E '<(h[12]|li|em)' "\$f" | sed 's/^ *//'; done; set +e $ failed(code) { exit(code) }
+
+// === realistic7__02_gradebook ===
+trust $ declare -A scores $
+let names = [Text]
+fun load() {
+    let name = ""
+    let rest = ""
+    trust $ while IFS=: read -r {nameof(name)} {nameof(rest)}; do [[ -z \${nameof(name)} || \${nameof(name)} == \\#* ]] && continue; {nameof(names)}+=("\${nameof(name)}"); scores[\${nameof(name)}]=\${nameof(rest)}; done <<<'# name:scores
+alice:90 85 77
+bob:60 72 58 65
+carol:100 95
+dan:
+erin:88 91 79 84 90' $
+}
+fun letter(avg: Int): Text {
+    if avg >= 90 {
+        return "A"
+    } else {
+        if avg >= 80 {
+            return "B"
+        } else {
+            if avg >= 70 {
+                return "C"
+            } else {
+                if avg >= 60 {
+                    return "D"
+                } else {
+                    return "F"
+                }
+            }
+        }
+    }
+}
+load()
+let total_all = 0
+let n_all = 0
+trust $ declare -A hist=() $
+for n in names {
+    let s = [Text]
+    trust $ read -ra {nameof(s)} <<< "\$\{scores[\${nameof(n)}]}" $
+    trust $ \{ (( \$\{#{nameof(s)}[@]} == 0 )); } $
+    if status() == 0 {
+        trust $ printf '%-6s %s\\n' "\${nameof(n)}" "no scores" $
+        trust $ continue $
+    }
+    let sum = 0
+    let min = "101"
+    let max = "-1"
+    for v in s {
+        sum = sum + (v as Int)
+        if (v as Int) < (min as Int) {
+            min = v
+        }
+        if (v as Int) > (max as Int) {
+            max = v
+        }
+    }
+    let avg = 0
+    trust $ {nameof(avg)}=\$(( {nameof(sum)} / \$\{#{nameof(s)}[@]} )) $
+    let L = letter(avg)
+    trust $ hist[\${nameof(L)}]=\$(( \$\{hist[\${nameof(L)}]:-0} + 1 )) $
+    trust $ printf '%-6s n=%d avg=%3d min=%3d max=%3d grade=%s\\n' "\${nameof(n)}" "\$\{#{nameof(s)}[@]}" "\${nameof(avg)}" "\${nameof(min)}" "\${nameof(max)}" "\${nameof(L)}" $
+    total_all = total_all + sum
+    trust $ {nameof(n_all)}=\$(( {nameof(n_all)} + \$\{#{nameof(s)}[@]} )) $
+}
+echo("overall: {total_all / n_all} over {n_all} scores")
+for g in ["A", "B", "C", "D", "F"] {
+    trust $ printf '%s %s\\n' "\${nameof(g)}" "\$(printf '#%.0s' \$(seq 1 "\$\{hist[\${nameof(g)}]:-0}"))" $
+}
+
+// === realistic7__03_log_anonymize ===
+trust $ set -u $
+trust $ LOG=\$(mktemp) $
+trust $ MAP=\$(mktemp) $
+trust $ trap 'rm -f "\$LOG" "\$MAP"' EXIT $
+trust $ cat > "\$LOG" <<<'2024-01-02 10:00:01 login user=alice ip=10.0.0.5 mail=alice@example.org
+2024-01-02 10:00:03 login user=bob ip=10.0.0.9 mail=bob@example.org
+2024-01-02 10:01:44 fail user=alice ip=10.0.0.5 mail=alice@example.org
+2024-01-02 10:02:10 logout user=bob ip=192.168.1.20' $
+trust $ declare -A pseudo $
+let next = 1
+trust $ pseudonym() \{ local kind=\$1 val=\$2 key="\$1:\$2"; if [[ -z \$\{pseudo[\$key]+x} ]]; then pseudo[\$key]="\$\{kind}\${nameof(next)}"; {nameof(next)}=\$(({nameof(next)} + 1)); fi; printf '%s' "\$\{pseudo[\$key]}"; } $
+trust $ anonymize_line() \{ local line=\$1 tok; local -a out=(); for tok in \$line; do case \$tok in user=*) out+=("user=\$(pseudonym U "\$\{tok#user=}")") ;; ip=*) out+=("ip=\$(pseudonym IP "\$\{tok#ip=}")") ;; mail=*) out+=("mail=\$(pseudonym M "\$\{tok#mail=}")") ;; *) out+=("\$tok") ;; esac; done; echo "\$\{out[*]}"; } $
+trust $ while IFS= read -r line; do anonymize_line "\$line"; done < "\$LOG" | tee "\$MAP.out" $
+echo("--- mapping")
+trust $ for k in "\$\{!pseudo[@]}"; do echo "\$k"; done | sort $
+trust $ echo "distinct: \$\{#pseudo[@]}" $
+trust $ grep -c 'alice' "\$MAP.out" || true $
+exit(status())
+
+// === realistic7__04_version_mgr ===
+trust $ ROOT=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$ROOT"' EXIT $
+trust $ cd "\$ROOT" || exit 1 $
+trust $ mkdir -p versions bin $
+fun install_version(v: Text) {
+    trust $ [[ -d versions/\${nameof(v)} ]] $
+    if status() == 0 {
+        echo("already installed: {v}")
+        return null
+    }
+    trust $ mkdir -p "versions/\${nameof(v)}/bin" $
+    trust $ printf '#!/bin/sh\\necho tool %s\\n' "\${nameof(v)}" > "versions/\${nameof(v)}/bin/tool" $
+    trust $ chmod +x "versions/\${nameof(v)}/bin/tool" $
+    echo("installed {v}")
+}
+trust $ use_version() \{ local v=\$1; [[ -d versions/\$v ]] || \{ echo "no such version: \$v" >&2; return 1; }; ln -sfn "../versions/\$v" current; echo "now using \$v"; } $
+fun list_versions() {
+    let d = ""
+    trust $ for {nameof(d)} in versions/*/; do {nameof(d)}=\$\{{nameof(d)}%/}; {nameof(d)}=\$\{{nameof(d)}#versions/}; if [[ -L current && \$(readlink current) == "../versions/\${nameof(d)}" ]]; then echo "* \${nameof(d)}"; else echo "  \${nameof(d)}"; fi; done $
+}
+fun prune(arg1: Int) {
+    let keep = arg1
+    let dirs = [Text]
+    let i = ""
+    trust $ mapfile -t {nameof(dirs)} < <(ls versions | sort -V) $
+    let total = "{len(dirs)}"
+    i = "0"
+    while (i as Int) < (total as Int) - keep {
+        trust $ rm -rf "versions/\$\{{nameof(dirs)}[{nameof(i)}]}" $
+        trust $ echo "pruned \$\{{nameof(dirs)}[{nameof(i)}]}" $
+        i = "{(i as Int) + 1}"
+    }
+}
+install_version("1.2.0")
+install_version("1.10.0")
+install_version("1.9.3")
+install_version("2.0.0")
+install_version("1.2.0")
+trust $ use_version 1.10.0 $
+trust $ use_version 9.9.9 || echo "failed as expected" $
+list_versions()
+prune(2)
+list_versions()
+trust $ [[ -L current ]] $
+if status() == 0 {
+    trust $ ./current/bin/tool $
+    trust $ echo "link target: \$(readlink current)" $
+}
+
+// === realistic7__05_quiz ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let questions = ["Capital of France?|paris", "2 + 2?|4", "Color of grass?|green", "Largest planet?|jupiter"]
+let responses = trust $ cat <<<'Paris
+5
+  GREEN  
+Jupiter' $
+let score = 0
+let total = "{len(questions)}"
+let idx = 0
+trust $ while IFS= read -r reply; do (( {nameof(idx)} >= {nameof(total)} )) && break; IFS='|' read -r prompt answer <<< "\$\{{nameof(questions)}[{nameof(idx)}]}"; reply=\$\{reply//[[:space:]]/}; reply=\$\{reply,,}; if [[ \$reply == "\$answer" ]]; then (( {nameof(score)}++ )); result=correct; else result="wrong (expected \$answer)"; fi; printf 'Q%d %-22s -> %s\\n' \$(({nameof(idx)} + 1)) "\$prompt" "\$result"; {nameof(idx)}=\$(({nameof(idx)} + 1)); done <<< "\${nameof(responses)}" $
+echo("score: {score}/{total}")
+let pct = 100 * score / (total as Int)
+if {
+    "{pct}" == "100" {
+        echo("perfect")
+    }
+    bash_glob_match("{pct}", "[5-9]?") {
+        echo("passed")
+    }
+    else {
+        echo("failed at {pct}%")
+    }
+}
+trust $ [[ \${nameof(score)} -eq \${nameof(total)} ]] $
+echo("exit check: {status()}")
+
+// === realistic7__06_sudoku_check ===
+let grid = ["534678912", "672195348", "198342567", "859761423", "426853791", "713924856", "961537284", "287419635", "345286179"]
+trust $ check_group() \{ local label=\$1; shift; local -A seen=(); local d; for d in "\$@"; do if [[ \$d == . || -z \$d ]]; then echo "\$label: empty cell"; return 1; fi; if [[ -n \$\{seen[\$d]} ]]; then echo "\$label: duplicate \$d"; return 1; fi; seen[\$d]=1; done; return 0; } $
+let errors = 0
+let r = 0
+r = 0
+while r < 9 {
+    trust $ check_group "row \$(({nameof(r)} + 1))" \$(echo "\$\{{nameof(grid)}[{nameof(r)}]}" | grep -o .) || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+    r = r + 1
+}
+let c = 0
+c = 0
+while c < 9 {
+    let col = [Text]
+    r = 0
+    while r < 9 {
+        trust $ {nameof(col)}+=("\$\{{nameof(grid)}[{nameof(r)}]:{nameof(c)}:1}") $
+        r = r + 1
+    }
+    trust $ check_group "col \$(({nameof(c)} + 1))" "\$\{{nameof(col)}[@]}" || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+    c = c + 1
+}
+let box = [Text]
+let br = 0
+while br < 9 {
+    let bc = 0
+    while bc < 9 {
+        box = [Text]
+        r = br
+        while r < br + 3 {
+            c = bc
+            while c < bc + 3 {
+                trust $ {nameof(box)}+=("\$\{{nameof(grid)}[{nameof(r)}]:{nameof(c)}:1}") $
+                c = c + 1
+            }
+            r = r + 1
+        }
+        trust $ check_group "box \$(({nameof(br)} / 3 * 3 + {nameof(bc)} / 3 + 1))" "\$\{{nameof(box)}[@]}" || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+        bc = bc + 3
+    }
+    br = br + 3
+}
+echo("errors: {errors}")
+exit(errors)
+
+// === realistic7__07_cart ===
+let sku = [Text]
+let qty = [Text]
+let price = [Text]
+fun add_item(arg1: Text, arg2: Int, arg3: Int) {
+    sku += [arg1]
+    qty += ["{arg2}"]
+    price += ["{arg3}"]
+}
+trust $ fmt_cents() \{ local c=\$1 sign=""; (( c < 0 )) && \{ sign="-"; c=\$(( -c )); }; printf '%s\$%d.%02d' "\$sign" \$(( c / 100 )) \$(( c % 100 )); } $
+add_item("widget", 3, 1250)
+add_item("gadget", 1, 9999)
+add_item("gizmo", 12, 199)
+add_item("doohickey", 0, 500)
+let subtotal = 0
+let disc = 0
+trust $ for i in "\$\{!{nameof(sku)}[@]}"; do line=\$(( {nameof(qty)}[i] * {nameof(price)}[i] )); if [ "\$\{{nameof(qty)}[\$i]}" -ge 10 ]; then {nameof(disc)}=\$(( line / 10 )); echo "bulk discount on \$\{{nameof(sku)}[\$i]}: -\$(fmt_cents \${nameof(disc)})"; line=\$(( line - {nameof(disc)} )); fi; if [ "\$\{{nameof(qty)}[\$i]}" -eq 0 ]; then echo "skipping \$\{{nameof(sku)}[\$i]} (qty 0)"; continue; fi; printf '%-10s x%-3s %10s\\n' "\$\{{nameof(sku)}[\$i]}" "\$\{{nameof(qty)}[\$i]}" "\$(fmt_cents "\$line")"; {nameof(subtotal)}=\$(( {nameof(subtotal)} + line )); done $
+let coupon = ""
+trust $ {nameof(coupon)}=\$\{1:-SAVE10} $
+let cart_disc = 0
+if {
+    coupon == "SAVE10" {
+        cart_disc = subtotal * 10 / 100
+    }
+    coupon == "FLAT5" {
+        cart_disc = 500
+    }
+    else {
+        cart_disc = 0
+    }
+}
+if cart_disc > subtotal {
+    cart_disc = subtotal
+}
+let tax = (subtotal - cart_disc) * 8 / 100
+let total = subtotal - cart_disc + tax
+trust $ echo "subtotal: \$(fmt_cents \${nameof(subtotal)})" $
+trust $ echo "coupon \${nameof(coupon)}: -\$(fmt_cents \${nameof(cart_disc)})" $
+trust $ echo "tax: \$(fmt_cents \${nameof(tax)})" $
+trust $ echo "total: \$(fmt_cents \${nameof(total)})" $
+echo(total > 10000 then "free shipping: no" else "free shipping: yes")
+
+// === realistic7__08_timesheet ===
+trust $ to_minutes() \{ local t=\$1; local h=\$\{t%%:*} m=\$\{t##*:}; echo \$(( 10#\$h * 60 + 10#\$m )); } $
+trust $ fmt_hm() \{ local m=\$1; printf '%d:%02d' \$(( m / 60 )) \$(( m % 60 )); } $
+let entries = "Mon 09:00-17:30 break=30
+Tue 08:15-12:00 break=0
+Wed 22:00-06:15 break=45
+Thu 10:00-10:00 break=0
+Fri 13:20-18:05 break=15"
+let grand = 0
+trust $ while read -r day span brk; do start=\$\{span%-*}; end=\$\{span#*-}; s=\$(to_minutes "\$start"); e=\$(to_minutes "\$end"); if (( e < s )); then e=\$(( e + 24 * 60 )); note=" (overnight)"; else if (( e == s )); then e=\$s; note=" (empty)"; else note=""; fi; fi; b=\$\{brk#break=}; worked=\$(( e - s - b )); {nameof(grand)}=\$(( {nameof(grand)} + worked )); printf '%s %s-%s worked %s%s\\n' "\$day" "\$start" "\$end" "\$(fmt_hm \$worked)" "\$note"; done <<< "\${nameof(entries)}" $
+trust $ echo "total: \$(fmt_hm \${nameof(grand)})" $
+let hours = grand / 60
+let rem = grand % 60
+if rem >= 30 {
+    echo("rounded hours: {hours + 1}")
+} else {
+    echo("rounded hours: {hours}")
+}
+
+// === realistic7__09_contacts ===
+trust $ declare -A phone email $
+let order = [Text]
+trust $ add() \{ local name=\$1 p=\$2 e=\$3; if [[ -n \$\{phone[\$name]:-} ]]; then echo "exists: \$name" >&2; return 1; fi; phone[\$name]=\$p; email[\$name]=\$e; {nameof(order)}+=("\$name"); } $
+fun remove(arg1: Text) {
+    let name = arg1
+    let new = [Text]
+    let x = ""
+    trust $ unset 'phone[\${nameof(name)}]' 'email[\${nameof(name)}]' $
+    for x_2 in order {
+        if x_2 != name {
+            new += [x_2]
+        }
+    }
+    trust $ {nameof(order)}=("\$\{{nameof(new)}[@]}") $
+}
+trust $ search() \{ local q=\$\{1,,} n; for n in "\$\{{nameof(order)}[@]}"; do local hay="\$\{n,,} \$\{phone[\$n]} \$\{email[\$n],,}"; if [[ \$hay == *"\$q"* ]]; then printf '%-8s %-12s %s\\n' "\$n" "\$\{phone[\$n]}" "\$\{email[\$n]}"; fi; done; } $
+trust $ add "Ada" "555-0101" "ada@example.com" $
+trust $ add "Grace" "555-0199" "grace@navy.example" $
+trust $ add "Linus" "555-0142" "linus@kernel.example" $
+trust $ add "Ada" "555-9999" "dup@example.com" || echo "duplicate rejected" $
+echo("search 'example':")
+trust $ search example $
+echo("search '01':")
+trust $ search 01 $
+remove("Grace")
+echo("after remove:")
+for n in order {
+    echo("  {n}")
+}
+trust $ echo "count: \$\{#{nameof(order)}[@]} keys: \$\{#phone[@]}" $
+trust $ search grace || echo "grace not found" $
+exit(status())
+
+// === realistic7__10_reorder ===
+let items = "SKU-100|Bolts M6|120|150|40
+SKU-205|Nuts M6|35|100|25
+SKU-310|Washers|500|200|0
+SKU-412|Springs|7|20|12
+SKU-507|Brackets|0|10|8"
+trust $ reorder_qty() \{ local onhand=\$1 min=\$2 pack=\$3 need; need=\$(( min * 2 - onhand )); (( need <= 0 )) && \{ echo 0; return; }; if (( pack > 0 )); then echo \$(( (need + pack - 1) / pack * pack )); else echo "\$need"; fi; } $
+trust $ printf '%-8s %-10s %6s %6s %8s %s\\n' SKU ITEM ONHAND MIN ORDER STATUS $
+let total_cost = 0
+let flagged = 0
+trust $ while IFS='|' read -r sku name onhand min pack; do qty=\$(reorder_qty "\$onhand" "\$min" "\$pack"); if (( onhand == 0 )); then status=OUT; else if (( onhand < min )); then status=LOW; else status=ok; fi; fi; if [[ \$status != ok ]]; then {nameof(flagged)}=\$(({nameof(flagged)} + 1)); fi; printf '%-8s %-10s %6d %6d %8d %s\\n' "\$sku" "\$name" "\$onhand" "\$min" "\$qty" "\$status"; {nameof(total_cost)}=\$(( {nameof(total_cost)} + qty * 3 )); done <<< "\${nameof(items)}" $
+echo("flagged: {flagged}, est cost: ${total_cost}.00")
+
+// === realistic7__11_diffsum ===
+trust $ old=\$(mktemp) $
+trust $ new=\$(mktemp) $
+trust $ trap 'rm -f "\$old" "\$new"' EXIT $
+trust $ printf '%s\\n' alpha beta gamma delta epsilon zeta > "\$old" $
+trust $ printf '%s\\n' alpha BETA gamma delta eta zeta theta > "\$new" $
+let added = 0
+let removed = 0
+let same = 0
+trust $ while IFS= read -r line; do case \$line in '<'*) {nameof(removed)}=\$(({nameof(removed)} + 1)); echo "- \$\{line:2}" ;; '>'*) {nameof(added)}=\$(({nameof(added)} + 1)); echo "+ \$\{line:2}" ;; *) {nameof(same)}=\$(({nameof(same)} + 1)) ;; esac; done < <(diff "\$old" "\$new") $
+echo("summary: +{added} -{removed} unchanged={same}")
+let common = trust $ comm -12 <(sort "\$old") <(sort "\$new") | wc -l $
+echo("common lines: {common}")
+let only_old = trust $ comm -23 <(sort "\$old") <(sort "\$new") | tr '\\n' ' ' $
+trust $ echo "only in old: \$\{{nameof(only_old)}% }" $
+trust $ diff -q "\$old" "\$new" >/dev/null $
+if status() == 0 {
+    echo("identical")
+} else {
+    echo("differ (exit {status()})")
+}
+
+// === realistic7__12_config_migrate ===
+trust $ cfg=\$(mktemp) $
+trust $ trap 'rm -f "\$cfg"' EXIT $
+trust $ cat > "\$cfg" <<<'# legacy config
+server_host = example.internal
+server_port=8080
+debug_mode = yes
+log_dir=/var/log/app
+timeout_secs = 30
+; deprecated section
+old_cache_size=512' $
+trust $ declare -A renames=( [server_host]=host [server_port]=port [log_dir]=logging.dir [timeout_secs]=timeout ) $
+let dropped = [Text]
+trust $ declare -A out=() $
+trust $ while IFS= read -r raw; do line=\$\{raw%%#*}; line=\$\{line%%;*}; line=\$(echo "\$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*\$//'); [[ -z \$line ]] && continue; key=\$\{line%%=*}; val=\$\{line#*=}; key=\$\{key// /}; val=\$\{val# }; case \$key in debug_mode) case \$val in yes|true|1) val=on ;; *) val=off ;; esac; key=debug ;; old_*) {nameof(dropped)}+=("\$key"); continue ;; esac; new=\$\{renames[\$key]:-\$key}; out[\$new]=\$val; done < "\$cfg" $
+trust $ out[version]=2 $
+trust $ out[timeout]=\$\{out[timeout]:-60} $
+trust $ for k in \$(printf '%s\\n' "\$\{!out[@]}" | sort); do printf '%s = %s\\n' "\$k" "\$\{out[\$k]}"; done $
+trust $ echo "dropped: \$\{{nameof(dropped)}[*]}" $
+exit(status())
+
+// === realistic7__13_maze_bfs ===
+let maze = ["S.#.....", ".##.###.", "....#...", "##.##.#.", "...#..#E"]
+let rows = "{len(maze)}"
+let cols = ""
+trust $ {nameof(cols)}=\$\{#{nameof(maze)}[0]} $
+trust $ cell() \{ echo "\$\{{nameof(maze)}[\$1]:\$2:1}"; } $
+trust $ find_char() \{ local ch=\$1 r c; for (( r = 0; r < {nameof(rows)}; r++ )); do for (( c = 0; c < {nameof(cols)}; c++ )); do if [[ \$(cell "\$r" "\$c") == "\$ch" ]]; then echo "\$r \$c"; return 0; fi; done; done; return 1; } $
+let sr = ""
+let sc = ""
+trust $ read -r {nameof(sr)} {nameof(sc)} < <(find_char S) $
+let er = ""
+let ec = ""
+trust $ read -r {nameof(er)} {nameof(ec)} < <(find_char E) $
+trust $ declare -A dist $
+let queue = ["{sr},{sc}"]
+trust $ dist["\${nameof(sr)},\${nameof(sc)}"]=0 $
+let head = 0
+let dirs = ["-1 0", "1 0", "0 -1", "0 1"]
+let nr = 0
+let nc = 0
+let key = ""
+while true {
+    trust $ \{ (( {nameof(head)} < \$\{#{nameof(queue)}[@]} )); } $
+    if status() != 0 { break }
+    let cur = ""
+    trust $ {nameof(cur)}=\$\{{nameof(queue)}[{nameof(head)}]} $
+    head = head + 1
+    let r = ""
+    trust $ {nameof(r)}=\$\{{nameof(cur)}%,*} $
+    let c = ""
+    trust $ {nameof(c)}=\$\{{nameof(cur)}#*,} $
+    if (r as Int) == (er as Int) and (c as Int) == (ec as Int) {
+        trust $ break $
+    }
+    for d in dirs {
+        let dr = ""
+        let dc = ""
+        trust $ read -r {nameof(dr)} {nameof(dc)} <<< "\${nameof(d)}" $
+        nr = (r as Int) + (dr as Int)
+        nc = (c as Int) + (dc as Int)
+        if nr < 0 or nr >= (rows as Int) or nc < 0 or nc >= (cols as Int) {
+            trust $ continue $
+        }
+        trust $ [[ \$(cell "\${nameof(nr)}" "\${nameof(nc)}") == "#" ]] && continue $
+        key = "{nr},{nc}"
+        trust $ [[ -n \$\{dist[\${nameof(key)}]:-} ]] && continue $
+        trust $ dist[\${nameof(key)}]=\$(( dist[\${nameof(cur)}] + 1 )) $
+        queue += [key]
+    }
+}
+trust $ [[ -n \$\{dist["\${nameof(er)},\${nameof(ec)}"]:-} ]] $
+if status() == 0 {
+    trust $ echo "shortest path: \$\{dist["\${nameof(er)},\${nameof(ec)}"]} steps" $
+} else {
+    echo("no path")
+}
+trust $ echo "visited: \$\{#dist[@]} cells" $
+exit(status())
+
+// === realistic7_min__min_postinc_set_e ===
+let count = 0
+$ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
+echo("after increment: {count}")
+
+// === realistic7_min__min_postinc_set_e2 ===
+let count = 0
+for f in ["a", "b"] {
+    $ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
+}
+echo("count={count}")
+
+// === realistic8__01_ci_runner ===
+trust $ set -uo pipefail $
+$ declare -A STAGE_CMD=( [lint]="echo linting src" [build]="echo building app" [test]="echo testing; false" [package]="echo packaging" [deploy]="echo deploying" ) $ failed(code) { exit(code) }
+$ declare -A STAGE_NEEDS=( [lint]="" [build]="lint" [test]="build" [package]="build test" [deploy]="package" ) $ failed(code) { exit(code) }
+let ORDER = ["lint", "build", "test", "package", "deploy"]
+$ declare -A STATUS=() $ failed(code) { exit(code) }
+let SKIP_DEPLOY = 1
+let output = ""
+trust $ run_stage() \{ local name=\$1; local dep; for dep in \$\{STAGE_NEEDS[\$name]}; do case \$\{STATUS[\$dep]:-none} in ok) : ;; *) STATUS[\$name]="skipped(dep:\$dep)"; return 0 ;; esac; done; if [[ \$name == deploy && \${nameof(SKIP_DEPLOY)} -eq 1 ]]; then STATUS[\$name]="skipped(flag)"; return 0; fi; echo "--> stage \$name: \$\{STAGE_CMD[\$name]}"; if {nameof(output)}=\$(eval "\$\{STAGE_CMD[\$name]}" 2>&1); then STATUS[\$name]=ok; else STATUS[\$name]="failed"; echo "    output: \${nameof(output)}" | sed 's/^/    /'; fi; echo "\${nameof(output)}" | head -n 3; } $
+let s = ""
+for s_item in ORDER {
+    s = s_item
+    $ set -e; run_stage "\${nameof(s)}"; set +e $ failed(code) { exit(code) }
+}
+echo("== summary ==")
+let passed = 0
+let failed_var = 0
+let skipped = 0
+for s_2 in ORDER {
+    let st = ""
+    $ {nameof(st)}=\$\{STATUS[\${nameof(s_2)}]} $ failed(code) { exit(code) }
+    $ printf '%-10s %s\\n' "\${nameof(s_2)}" "\${nameof(st)}" $ failed(code) { exit(code) }
+    if {
+        st == "ok" {
+            $ (( {nameof(passed)}++ )) $ failed(code) { exit(code) }
+        }
+        st == "failed" {
+            $ (( {nameof(failed_var)}++ )) $ failed(code) { exit(code) }
+        }
+        else {
+            trust $ \{ (( {nameof(skipped)}++ )) || true; } $
+        }
+    }
+}
+echo("passed={passed} failed={failed_var} skipped={skipped}")
+$ set -e; [[ \${nameof(failed_var)} -eq 0 ]] || exit 3; set +e $ failed(code) { exit(code) }
+
+// === realistic8__02_release_checklist ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+trust $ set -u $
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+trust $ mkdir -p docs src $
+trust $ printf 'Version: 1.4.0\\n' > VERSION $
+trust $ printf '# Changelog\\n\\n## 1.4.0\\n- fixed bugs\\n' > CHANGELOG.md $
+trust $ printf 'print("hi")\\n' > src/main.py $
+trust touch("docs/README.md")
+trust rm("LICENSE", false, true)
+let failures = 0
+trust $ check() \{ local label=\$1; shift; if "\$@" >/dev/null 2>&1; then printf '[PASS] %s\\n' "\$label"; else printf '[FAIL] %s\\n' "\$label"; {nameof(failures)}=\$(({nameof(failures)} + 1)); fi; } $
+trust $ check "VERSION file exists" test -f VERSION $
+trust $ check "changelog has entry" grep -q "^## \$(cat VERSION | sed 's/Version: //')" CHANGELOG.md $
+trust $ check "LICENSE present" test -f LICENSE $
+trust $ check "docs dir not empty" test -n "\$(ls -A docs)" $
+trust $ check "no TODO in src" bash -c '! grep -rn TODO src' $
+trust $ check "main.py has print" grep -q "print" src/main.py $
+let version = trust $ sed -n 's/^Version: *//p' VERSION $
+if {
+    bash_glob_match(version, "[0-9]*.[0-9]*.[0-9]*") {
+        echo("version format ok: {version}")
+    }
+    else {
+        echo("bad version: {version}")
+        failures = failures + 1
+    }
+}
+if failures > 0 {
+    echo("{failures} check(s) failed")
+    trust rm(work, true, true)
+    exit(1)
+}
+echo("all checks passed")
+trust rm(work, true, true)
+
+// === realistic8__03_passwd_parser ===
+trust $ tmp=\$(mktemp) $
+trust $ trap 'rm -f "\$tmp"' EXIT $
+trust $ cat > "\$tmp" <<<'root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+alice:x:1000:1000:Alice Smith,,,:/home/alice:/bin/bash
+bob:x:1001:1000:Bob:/home/bob:/bin/zsh
+# comment line
+svc:x:999:999:service:/var/lib/svc:/usr/sbin/nologin
+carol:x:1002:1002:Carol Jones:/home/carol:/bin/sh' $
+trust $ declare -A by_shell $
+let system_users = [Text]
+let human = 0
+trust $ while IFS=: read -r user _ uid gid gecos home shell; do [[ -z "\$user" || "\$user" == \\#* ]] && continue; by_shell[\$shell]+="\$user "; if (( uid < 1000 )); then {nameof(system_users)}+=("\$user"); else (( {nameof(human)}++ )); name=\$\{gecos%%,*}; echo "human: \$\{user} (\$\{name:-?}) uid=\$uid home=\$home"; fi; done < "\$tmp" $
+trust $ echo "system accounts: \$\{#{nameof(system_users)}[@]} -> \$\{{nameof(system_users)}[*]}" $
+echo("human accounts: {human}")
+let sh = ""
+trust $ for {nameof(sh)} in "\$\{!by_shell[@]}"; do :; done $
+trust $ for {nameof(sh)} in \$(printf '%s\\n' "\$\{!by_shell[@]}" | sort); do members=(\$\{by_shell[\${nameof(sh)}]}); printf '%-20s %d: %s\\n' "\${nameof(sh)}" "\$\{#members[@]}" "\$\{members[*]}"; done $
+exit(status())
+
+// === realistic8__04_hosts_editor ===
+$ hosts=\$(mktemp) $ failed(code) { exit(code) }
+$ trap 'rm -f "\$hosts"' EXIT $ failed(code) { exit(code) }
+$ printf '%s\\n' "127.0.0.1 localhost" "10.0.0.5 db.local" "10.0.0.6 cache.local" > "\$hosts" $ failed(code) { exit(code) }
+fun set_host(arg1: Text, arg2: Text) {
+    let ip = arg1
+    let name = arg2
+    let tmp = ""
+    tmp = $ mktemp $ failed(code) { exit(code) }
+    $ awk -v name="\${nameof(name)}" '\$2 != name' "\$hosts" > "\${nameof(tmp)}" $ failed(code) { exit(code) }
+    $ printf '%s %s\\n' "\${nameof(ip)}" "\${nameof(name)}" >> "\${nameof(tmp)}" $ failed(code) { exit(code) }
+    $ mv "\${nameof(tmp)}" "\$hosts" $ failed(code) { exit(code) }
+}
+fun remove_host(name: Text) {
+    let before = ""
+    let after = ""
+    before = $ wc -l < "\$hosts" $ failed(code) { exit(code) }
+    $ sed -i.bak "/[[:space:]]\${nameof(name)}\\\$/d" "\$hosts" $ failed(code) { exit(code) }
+    $ rm -f "\$hosts.bak" $ failed(code) { exit(code) }
+    after = $ wc -l < "\$hosts" $ failed(code) { exit(code) }
+    echo("removed {(before as Int) - (after as Int)} line(s) for {name}")
+}
+set_host("10.0.0.7", "db.local")
+set_host("10.0.0.9", "api.local")
+set_host("10.0.0.9", "api.local")
+remove_host("cache.local")
+remove_host("nothere.local")
+echo("--- contents")
+$ cat "\$hosts" $ failed(code) { exit(code) }
+echo("--- lookup")
+let ip = ""
+for h in ["db.local", "api.local", "cache.local"] {
+    trust $ {nameof(ip)}=\$(awk -v n="\${nameof(h)}" '\$2 == n \{print \$1; exit}' "\$hosts") $
+    if status() == 0 {
+        $ echo "\${nameof(h)} -> \$\{{nameof(ip)}:-none}" $ failed(code) { exit(code) }
+    } else {
+        echo("{h} -> missing")
+    }
+}
+$ echo "total: \$(grep -c . "\$hosts")" $ failed(code) { exit(code) }
+
+// === realistic8__05_log_by_hour ===
+trust $ set -uo pipefail $
+$ log=\$(mktemp) $ failed(code) { exit(code) }
+$ trap 'rm -f "\$log"' EXIT $ failed(code) { exit(code) }
+$ cat >"\$log" <<<'10.0.0.1 - - [12/Mar/2024:08:01:12 +0000] "GET /index.html HTTP/1.1" 200 512
+10.0.0.2 - - [12/Mar/2024:08:17:44 +0000] "GET /api/items HTTP/1.1" 500 37
+10.0.0.1 - - [12/Mar/2024:09:03:01 +0000] "POST /api/items HTTP/1.1" 201 99
+10.0.0.3 - - [12/Mar/2024:09:45:59 +0000] "GET /missing HTTP/1.1" 404 0
+10.0.0.2 - - [12/Mar/2024:09:46:00 +0000] "GET /index.html HTTP/1.1" 304 0
+10.0.0.4 - - [12/Mar/2024:11:12:00 +0000] "GET /api/items HTTP/1.1" 200 2048
+malformed line here
+10.0.0.4 - - [12/Mar/2024:11:59:59 +0000] "DELETE /api/items/3 HTTP/1.1" 503 12' $ failed(code) { exit(code) }
+$ declare -A hits errs $ failed(code) { exit(code) }
+let total = 0
+$ set -e; while read -r ip _ _ stamp _ method path _ status bytes; do [[ \$stamp =~ :([0-9]\{2}): ]] || continue; hour=\$\{BASH_REMATCH[1]}; {nameof(total)}=\$(({nameof(total)} + 1)); hits[\$hour]=\$(( \$\{hits[\$hour]:-0} + 1 )); case "\$status" in 5??|4??) errs[\$hour]=\$(( \$\{errs[\$hour]:-0} + 1 )) ;; esac; done < "\$log"; set +e $ failed(code) { exit(code) }
+echo("total requests: {total}")
+let h = ""
+$ set -e; for {nameof(h)} in \$(printf '%s\\n' "\$\{!hits[@]}" | sort -n); do printf 'hour %s: %2d hits, %d errors\\n' "\${nameof(h)}" "\$\{hits[\${nameof(h)}]}" "\$\{errs[\${nameof(h)}]:-0}"; done; set +e $ failed(code) { exit(code) }
+let busiest = ""
+let max = "-1"
+$ set -e; for {nameof(h)} in "\$\{!hits[@]}"; do if (( hits[\${nameof(h)}] > {nameof(max)} )); then {nameof(max)}=\$\{hits[\${nameof(h)}]}; {nameof(busiest)}=\${nameof(h)}; fi; done; set +e $ failed(code) { exit(code) }
+echo("busiest hour: {busiest} ({max})")
+
+// === realistic8__06_crontab_lint ===
+trust $ lint_line() \{ local lineno=\$1 line=\$2; local -a f; read -r -a f <<< "\$line"; if (( \$\{#f[@]} < 6 )); then echo "line \$lineno: expected >=6 fields, got \$\{#f[@]}"; return 1; fi; local names=(minute hour dom month dow); local limits=(59 23 31 12 7); local i v; for i in 0 1 2 3 4; do v=\$\{f[i]}; if [[ \$v == "*" ]]; then continue; fi; if [[ \$v =~ ^[0-9]+\$ ]]; then if (( 10#\$v > \$\{limits[i]} )); then echo "line \$lineno: \$\{names[i]} out of range: \$v"; return 1; fi; else if [[ \$v =~ ^\\*/[0-9]+\$ || \$v =~ ^[0-9]+-[0-9]+\$ || \$v =~ ^[0-9,]+\$ ]]; then :; else echo "line \$lineno: bad \$\{names[i]} field '\$v'"; return 1; fi; fi; done; local cmd="\$\{f[*]:5}"; local prog=\$\{cmd%% *}; if [[ \$prog == /* ]]; then echo "line \$lineno: ok (absolute: \$prog)"; else echo "line \$lineno: ok (relative: \$prog)"; fi; } $
+let crontab_text = "# nightly jobs
+0 3 * * * /usr/bin/backup --full
+*/15 * * * * /usr/local/bin/poll
+61 2 * * * /bin/true
+30 4 1-5 * 1 cleanup.sh
+5 6 * *
+0,30 9-17 * * 1-5 /opt/report
+x 1 * * * /bin/oops"
+let lineno = 0
+let errors = 0
+trust $ while IFS= read -r line; do {nameof(lineno)}=\$(({nameof(lineno)} + 1)); [[ -z \$line || \$line == '#'* ]] && continue; lint_line "\${nameof(lineno)}" "\$line" || {nameof(errors)}=\$(({nameof(errors)} + 1)); done <<< "\${nameof(crontab_text)}" $
+echo("errors: {errors}")
+
+// === realistic8__07_arith_eval ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+trust $ set -u $
+let tokens = [Text]
+let pos = 0
+let RESULT = ""
+fun tokenize(arg1: Text): Null? {
+    let s = arg1
+    let c = ""
+    let num = ""
+    tokens = [Text]
+    while s != "" {
+        trust $ {nameof(c)}=\$\{{nameof(s)}:0:1} $
+        if {
+            c == " " {
+                trust $ {nameof(s)}=\$\{{nameof(s)}:1} $
+            }
+            bash_glob_match(c, "[0-9]") {
+                trust $ {nameof(num)}=\$\{{nameof(s)}%%[!0-9]*} $
+                tokens += [num]
+                trust $ {nameof(s)}=\$\{{nameof(s)}:\$\{#{nameof(num)}}} $
+            }
+            c == "+" or c == "-" or c == "*" or c == "/" or c == "%" or c == "(" or c == ")" {
+                tokens += [c]
+                trust $ {nameof(s)}=\$\{{nameof(s)}:1} $
+            }
+            else {
+                trust $ echo "bad char '\${nameof(c)}'" >&2 $
+                fail 1
+            }
+        }
+    }
+}
+trust $ peek() \{ printf '%s' "\$\{{nameof(tokens)}[{nameof(pos)}]:-EOF}"; } $
+trust $ advance() \{ {nameof(pos)}=\$(({nameof(pos)} + 1)); } $
+trust $ parse_expr() \{ local left right op; parse_term; left=\${nameof(RESULT)}; while [[ \$(peek) == [+-] ]]; do op=\$(peek); advance; parse_term; right=\${nameof(RESULT)}; if [[ \$op == + ]]; then left=\$((left + right)); else left=\$((left - right)); fi; done; {nameof(RESULT)}=\$left; } $
+trust $ parse_term() \{ local left right op; parse_factor; left=\${nameof(RESULT)}; while [[ \$(peek) == [*/%] ]]; do op=\$(peek); advance; parse_factor; right=\${nameof(RESULT)}; case \$op in '*') left=\$((left * right)) ;; '/') (( right == 0 )) && \{ echo "division by zero" >&2; return 1; }; left=\$((left / right)) ;; '%') left=\$((left % right)) ;; esac; done; {nameof(RESULT)}=\$left; } $
+trust $ parse_factor() \{ local t; t=\$(peek); if [[ \$t == '(' ]]; then advance; parse_expr; advance; else if [[ \$t == '-' ]]; then advance; parse_factor; {nameof(RESULT)}=\$((-{nameof(RESULT)})); else {nameof(RESULT)}=\$t; advance; fi; fi; } $
+for expr in ["1 + 2 * 3", "(1 + 2) * 3", "10 / (5 - 5)", "-4 + 10 % 4", "2 * (3 + 4) * 5", "7 / 2 + x"] {
+    trust tokenize(expr)
+    if status() != 0 {
+        echo("{expr} => tokenize error")
+        trust $ continue $
+    }
+    pos = 0
+    trust $ parse_expr 2>/dev/null $
+    if status() == 0 {
+        echo("{expr} => {RESULT}")
+    } else {
+        echo("{expr} => error")
+    }
+}
+
+// === realistic8__08_recipe_scaler ===
+trust $ scale_qty() \{ local qty=\$1 factor=\$2; awk -v q="\$qty" -v f="\$factor" 'BEGIN \{ printf "%.2f", q * f }' | sed -E 's/\\.?0+\$//'; } $
+let recipe = ["flour|2.5|cup", "sugar|0.75|cup", "eggs|3|each", "milk|1.25|cup", "salt|0.5|tsp"]
+let servings_base = 4
+let servings_new = ""
+trust $ {nameof(servings_new)}=\$\{1:-6} $
+let factor = trust $ awk -v a="\${nameof(servings_new)}" -v b="\${nameof(servings_base)}" 'BEGIN \{ print a / b }' $
+echo("Scaling from {servings_base} to {servings_new} servings (x{factor})")
+echo("----------------------------------")
+let total_items = 0
+for row in recipe {
+    let name = ""
+    let qty = ""
+    let unit = ""
+    trust $ IFS='|' read -r {nameof(name)} {nameof(qty)} {nameof(unit)} <<< "\${nameof(row)}" $
+    let scaled = trust $ scale_qty "\${nameof(qty)}" "\${nameof(factor)}" $
+    trust $ printf '%-8s %6s %-5s\\n' "\${nameof(name)}" "\${nameof(scaled)}" "\${nameof(unit)}" $
+    total_items = total_items + 1
+}
+echo("----------------------------------")
+echo("ingredients: {total_items}")
+trust $ [ "\${nameof(servings_new)}" -gt 12 ] $
+if status() == 0 {
+    echo("warning: large batch, check pan size")
+    exit(2)
+}
+
+// === realistic8__09_library_checkout ===
+trust $ set -uo pipefail $
+$ readonly MAX_LOANS=2 $ failed(code) { exit(code) }
+$ declare -A owner=() $ failed(code) { exit(code) }
+$ declare -A loans=() $ failed(code) { exit(code) }
+$ declare -A books=( [b1]="Dune" [b2]="Emma" [b3]="Ulysses" [b4]="Beloved" ) $ failed(code) { exit(code) }
+let log = [Text]
+trust $ checkout() \{ local book=\$1 member=\$2; if [[ -z \$\{books[\$book]+x} ]]; then {nameof(log)}+=("ERR no such book \$book"); return 1; fi; if [[ -n \$\{owner[\$book]:-} ]]; then {nameof(log)}+=("ERR \$\{books[\$book]} already out to \$\{owner[\$book]}"); return 1; fi; local n=\$\{loans[\$member]:-0}; if (( n >= MAX_LOANS )); then {nameof(log)}+=("ERR \$member at limit (\$n)"); return 1; fi; owner[\$book]=\$member; loans[\$member]=\$((n + 1)); {nameof(log)}+=("OK \$member took \$\{books[\$book]}"); } $
+trust $ checkin() \{ local book=\$1; local member=\$\{owner[\$book]:-}; [[ -n \$member ]] || \{ {nameof(log)}+=("ERR \$book not checked out"); return 1; }; unset "owner[\$book]"; loans[\$member]=\$(( loans[\$member] - 1 )); {nameof(log)}+=("OK \$member returned \$\{books[\$book]}"); } $
+$ set -e; checkout b1 ann; set +e $ failed(code) { exit(code) }
+$ set -e; checkout b2 ann; set +e $ failed(code) { exit(code) }
+trust $ checkout b3 ann || true $
+trust $ checkout b9 bo || true $
+trust $ checkout b1 bo || true $
+$ set -e; checkin b1; set +e $ failed(code) { exit(code) }
+$ set -e; checkout b3 ann; set +e $ failed(code) { exit(code) }
+trust $ checkin b4 || true $
+trust $ checkin b1 || true $
+$ printf '%s\\n' "\$\{{nameof(log)}[@]}" $ failed(code) { exit(code) }
+echo("--- still out:")
+$ set -e; for b in \$(printf '%s\\n' "\$\{!owner[@]}" | sort); do echo "  \$\{books[\$b]} -> \$\{owner[\$b]}"; done; set +e $ failed(code) { exit(code) }
+$ echo "ann loans: \$\{loans[ann]}" $ failed(code) { exit(code) }
+$ echo "bo loans: \$\{loans[bo]:-0}" $ failed(code) { exit(code) }
+
+// === realistic8__10_timetable ===
+let dest = ""
+let dir = ""
+let time = ""
+trust $ timetable() \{ cat <<<'EAST 07:10 Central
+EAST 08:05 Central
+EAST 09:30 Riverside
+WEST 07:45 Central
+WEST 08:50 Harbor
+WEST 10:00 Harbor
+EAST 11:15 Central'; } $
+trust $ to_min() \{ local hh=\$\{1%%:*} mm=\$\{1##*:}; echo \$(( 10#\$hh * 60 + 10#\$mm )); } $
+trust $ query() \{ local from=\$1 after=\$2 limit=\$\{3:-2}; local after_min found=0; after_min=\$(to_min "\$after"); while read -r {nameof(dir)} {nameof(time)} {nameof(dest)}; do if (( \$(to_min "\${nameof(time)}") >= after_min )) && [[ \${nameof(dir)} == "\$from" ]]; then printf '%s to %-9s at %s\\n' "\${nameof(dir)}" "\${nameof(dest)}" "\${nameof(time)}"; found=\$((found + 1)); (( found >= limit )) && break; fi; done < <(timetable); if (( found == 0 )); then echo "no departures \$from after \$after"; return 1; fi; } $
+trust $ query EAST 08:00 $
+trust $ query WEST 08:00 1 $
+trust $ query WEST 23:00 || echo "exit status \$?" $
+exit(status())
+
+// === realistic8__11_json_lines_extract ===
+trust $ data=\$(mktemp) $
+trust $ trap 'rm -f "\$data"' EXIT $
+trust $ cat > "\$data" <<<'\{"id": 1, "user": "ann", "event": "login", "ms": 120}
+\{"id": 2, "user": "bob", "event": "upload", "ms": 3400}
+\{"id": 3, "user": "ann", "event": "logout", "ms": 15}
+\{"id": 4, "user": "cy", "event": "upload", "ms": 980}
+\{"id": 5, "user": "bob", "event": "login", "ms": 95}' $
+trust $ field() \{ local key=\$1; sed -n -E "s/.*\\"\$key\\": *\\"?([^,\\"}]*)\\"?.*/\\1/p"; } $
+echo("users:")
+trust $ field user < "\$data" | sort | uniq -c | awk '\{ printf "  %-5s %s\\n", \$2, \$1 }' $
+echo("uploads total ms:")
+trust $ grep '"event": "upload"' "\$data" | field ms | awk '\{ s += \$1 } END \{ print "  " s }' $
+echo("slow events (>500ms):")
+trust $ while IFS= read -r rec; do ms=\$(printf '%s\\n' "\$rec" | field ms); if [ "\$ms" -gt 500 ]; then id=\$(printf '%s\\n' "\$rec" | field id); ev=\$(printf '%s\\n' "\$rec" | field event); echo "  #\$id \$ev (\$ms)"; fi; done < "\$data" $
+let count_by = trust $ field event < "\$data" | sort | uniq -c | sort -rn | head -1 $
+trust $ echo "most common event:\$\{{nameof(count_by)}% *}" | tr -s ' ' $
+exit(status())
+
+// === realistic8__12_version_compare ===
+trust $ vcmp() \{ local a=\$1 b=\$2; local IFS=.; local -a pa pb; read -ra pa <<< "\$\{a%%-*}"; read -ra pb <<< "\$\{b%%-*}"; local i len=\$\{#pa[@]}; (( \$\{#pb[@]} > len )) && len=\$\{#pb[@]}; for (( i = 0; i < len; i++ )); do local x=\$\{pa[i]:-0} y=\$\{pb[i]:-0}; if (( x > y )); then return 1; fi; if (( x < y )); then return 2; fi; done; local ra=""; [[ \$a == *-* ]] && ra=\$\{a#*-}; local rb=""; [[ \$b == *-* ]] && rb=\$\{b#*-}; if [[ -z \$ra && -n \$rb ]]; then return 1; fi; if [[ -n \$ra && -z \$rb ]]; then return 2; fi; if [[ \$ra > \$rb ]]; then return 1; fi; if [[ \$ra < \$rb ]]; then return 2; fi; return 0; } $
+let installed = ["libfoo 1.2.9", "libbar 2.0.0-rc1", "libbaz 0.9", "libqux 3.1.4"]
+let available = ["libfoo 1.10.0", "libbar 2.0.0", "libbaz 0.9.0", "libqux 3.1.4-beta"]
+let status_var = ""
+trust $ for i in "\$\{!{nameof(installed)}[@]}"; do read -r name cur <<< "\$\{{nameof(installed)}[i]}"; read -r _ new <<< "\$\{{nameof(available)}[i]}"; vcmp "\$new" "\$cur"; case \$? in 0) {nameof(status_var)}="up to date" ;; 1) {nameof(status_var)}="UPGRADE" ;; 2) {nameof(status_var)}="downgrade?" ;; esac; printf '%-8s %-10s -> %-10s %s\\n' "\$name" "\$cur" "\$new" "\${nameof(status_var)}"; done $
+trust $ vcmp 1.2.3 1.2.3 $
+echo("1.2.3 vs 1.2.3 -> {status()}")
+trust $ vcmp 1.2 1.2.0 $
+echo("1.2 vs 1.2.0 -> {status()}")
+trust $ vcmp 2.0.0-rc2 2.0.0-rc10 $
+echo("rc2 vs rc10 -> {status()}")
+
+// === realistic8__13_cookie_jar ===
+let now = 1000
+trust $ declare -A jar=() $
+trust $ declare -A expires=() $
+fun store(line: Text) {
+    let pair = ""
+    trust $ local {nameof(pair)}=\$\{{nameof(line)}%%;*} $
+    let name = ""
+    trust $ local {nameof(name)}=\$\{{nameof(pair)}%%=*} $
+    let value = ""
+    trust $ local {nameof(value)}=\$\{{nameof(pair)}#*=} $
+    let maxage = ""
+    trust $ [[ \${nameof(line)} =~ [Mm]ax-[Aa]ge=([0-9-]+) ]] $
+    if status() == 0 {
+        trust $ {nameof(maxage)}=\$\{BASH_REMATCH[1]} $
+    }
+    if maxage != "" {
+        if (maxage as Int) <= 0 {
+            trust $ unset "jar[\${nameof(name)}]" "expires[\${nameof(name)}]" $
+            echo("deleted {name}")
+            return null
+        }
+        trust $ expires[\${nameof(name)}]=\$(( {nameof(now)} + {nameof(maxage)} )) $
+    }
+    trust $ jar[\${nameof(name)}]=\${nameof(value)} $
+    echo("stored {name}")
+}
+fun expire_old() {
+    let k = ""
+    trust $ for {nameof(k)} in "\$\{!expires[@]}"; do if (( expires[\${nameof(k)}] <= {nameof(now)} )); then echo "expired \${nameof(k)}"; unset "jar[\${nameof(k)}]" "expires[\${nameof(k)}]"; fi; done $
+}
+store("session=abc123; Path=/; Max-Age=60")
+store("theme=dark; Path=/")
+store("token=xyz; max-age=5")
+store("lang=en; Max-Age=0")
+now = 1010
+expire_old()
+let header = ""
+trust $ for k in \$(printf '%s\\n' "\$\{!jar[@]}" | sort); do {nameof(header)}+="\$k=\$\{jar[\$k]}; "; done $
+trust $ {nameof(header)}=\$\{{nameof(header)}%; } $
+echo("Cookie: {header}")
+trust $ echo "count=\$\{#jar[@]}" $
+exit(status())
+
+// === realistic8__14_pipeline_status ===
+trust $ set -o pipefail $
+trust $ fail_on_third() \{ local n=0; while IFS= read -r line; do n=\$((n + 1)); if (( n == 3 )); then echo "stage broke at \$line" >&2; return 4; fi; echo "\$line"; done; } $
+trust $ upper() \{ tr 'a-z' 'A-Z'; } $
+trust $ printf '%s\\n' alpha beta gamma delta | upper | fail_on_third | sort $
+echo("rc={status()}")
+trust $ printf '%s\\n' one two | upper | sort -r $
+echo("rc={status()}")
+trust $ printf '%s\\n' x y z | fail_on_third > /dev/null 2>&1 $
+echo("status: {status()}")
+
+// === realistic8__15_mini_make_targets ===
+trust $ declare -A deps=(
+    [all]="app docs"
+    [app]="obj/main.o obj/util.o"
+    [obj/main.o]="src/main.c"
+    [obj/util.o]="src/util.c src/util.h"
+    [docs]="README.md"
+) $
+trust $ declare -A recipe=(
+    [all]=":"
+    [app]="link app"
+    [obj/main.o]="compile main"
+    [obj/util.o]="compile util"
+    [docs]="render docs"
+    [README.md]=""
+) $
+trust $ declare -A done_set=() $
+trust $ visit() \{ local t=\$1 d; if [[ -n \$\{done_set[\$t]:-} ]]; then return; fi; done_set[\$t]=visiting; for d in \$\{deps[\$t]:-}; do visit "\$d"; done; if [[ -n \$\{recipe[\$t]:-} && \$\{recipe[\$t]} != ":" ]]; then echo "build \$t <- [\$\{deps[\$t]:-}] (\$\{recipe[\$t]})"; fi; done_set[\$t]=built; } $
+trust $ visit all $
+trust $ echo "targets built: \$\{#done_set[@]}" $
+trust $ for k in "\$\{!done_set[@]}"; do [[ \$\{done_set[\$k]} == built ]] || echo "unbuilt: \$k"; done $
+exit(status())
+
+// === realistic8_min__local_same_stmt ===
+let book = "G"
+fun f() {
+    let other = book
+    let book_2 = "L"
+    echo("other={other}")
+}
+f()
+
+// === realistic8_min__local_same_stmt_nou ===
+trust $ set -u $
+fun f() {
+    let b = 0
+    trust $ local {nameof(b)}=\$a $
+    let a = 1
+    echo("b={b}")
+}
+f()
+
+// === realistic8_min__local_same_stmt_unset ===
+fun f() {
+    let b = 0
+    trust $ local {nameof(b)}=\$a $
+    let a = 1
+    echo("b=[{b}]")
+}
+f()
+
+// === realistic9__01_dotfile_install ===
+trust $ set -u $
+let DRY_RUN = 0
+trust $ usage() \{ echo "usage: \$0 [-n] [-h HOME]" >&2; exit 2; } $
+while true {
+    trust $ getopts ":nh:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in n) {nameof(DRY_RUN)}=1 ;; h) TARGET_HOME=\$OPTARG ;; *) usage ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ TARGET_HOME=\$\{TARGET_HOME:-\$(mktemp -d)} $
+trust $ trap 'rm -rf "\$REPO" "\$TARGET_HOME"' EXIT $
+trust $ REPO=\$(mktemp -d) $
+let FILES = ["bashrc", "gitconfig", "vimrc", "config/nvim/init.lua"]
+let f = ""
+for f_item in FILES {
+    f = f_item
+    trust $ mkdir -p "\$REPO/\$(dirname "\${nameof(f)}")" $
+    trust $ printf '# %s\\n' "\${nameof(f)}" > "\$REPO/\${nameof(f)}" $
+}
+trust $ mkdir -p "\$TARGET_HOME/config/nvim" $
+trust $ echo "old vimrc" > "\$TARGET_HOME/vimrc" $
+trust $ link_one() \{ local src=\$1 dst=\$2; if [[ -L \$dst ]]; then echo "skip (already linked): \$\{dst#"\$TARGET_HOME"/}"; return 0; fi; if [[ -e \$dst ]]; then echo "backup: \$\{dst#"\$TARGET_HOME"/} -> \$\{dst#"\$TARGET_HOME"/}.bak"; (( {nameof(DRY_RUN)} )) || mv "\$dst" "\$dst.bak"; fi; echo "link: \$\{dst#"\$TARGET_HOME"/}"; if (( ! {nameof(DRY_RUN)} )); then ln -s "\$src" "\$dst"; fi; } $
+let count = 0
+for f_item in FILES {
+    f = f_item
+    let dst = ""
+    trust $ {nameof(dst)}="\$TARGET_HOME/.\$\{{nameof(f)}##*/}" $
+    if f == "config/nvim/init.lua" {
+        trust $ {nameof(dst)}="\$TARGET_HOME/config/nvim/init.lua" $
+    }
+    trust $ link_one "\$REPO/\${nameof(f)}" "\${nameof(dst)}" $
+    count = count + 1
+}
+echo("processed {count} file(s), dry_run={DRY_RUN}")
+if not (DRY_RUN != 0) {
+    trust $ for {nameof(f)} in "\$TARGET_HOME"/.*; do [[ -L \${nameof(f)} ]] && echo "\$(basename "\${nameof(f)}") is a symlink"; done | sort $
+}
+exit(0)
+
+// === realistic9__02_deploy_dryrun ===
+$ declare -A HOSTS=(
+    [staging]="deploy@stg.example.test"
+    [prod]="deploy@prod.example.test"
+) $ failed(code) { exit(code) }
+$ declare -A PORTS=([staging]=2222 [prod]=22) $ failed(code) { exit(code) }
+let APPLY = "false"
+let ENV = "staging"
+$ VERSION="" $ failed(code) { exit(code) }
+while true {
+    trust $ [[ \$# -gt 0 ]] $
+    if status() != 0 { break }
+    $ set -e; case "\$1" in --apply) {nameof(APPLY)}=true ;; --env=*) {nameof(ENV)}="\$\{1#*=}" ;; --version) shift; VERSION=\$1 ;; -*) echo "unknown option: \$1" >&2; exit 2 ;; *) break ;; esac; set +e $ failed(code) { exit(code) }
+    $ shift $ failed(code) { exit(code) }
+}
+trust $ [[ -z \$\{HOSTS[\${nameof(ENV)}]:-} ]] $
+if status() == 0 {
+    $ echo "error: unknown env '\${nameof(ENV)}'" >&2 $ failed(code) { exit(code) }
+    exit(1)
+}
+$ : "\$\{VERSION:?--version is required}" $ failed(code) { exit(code) }
+trust $ run() \{ printf '+ %q ' "\$@"; echo; if \${nameof(APPLY)}; then "\$@"; fi; } $
+let target = ""
+$ {nameof(target)}=\$\{HOSTS[\${nameof(ENV)}]} $ failed(code) { exit(code) }
+let port = ""
+$ {nameof(port)}=\$\{PORTS[\${nameof(ENV)}]} $ failed(code) { exit(code) }
+let artifact = ""
+$ {nameof(artifact)}="app-\$VERSION.tar.gz" $ failed(code) { exit(code) }
+let remote_dir = ""
+$ {nameof(remote_dir)}="/srv/app/releases/\$VERSION" $ failed(code) { exit(code) }
+$ set -e; run tar -czf "\${nameof(artifact)}" --files-from /dev/null; set +e $ failed(code) { exit(code) }
+$ set -e; run scp -P "\${nameof(port)}" "\${nameof(artifact)}" "\${nameof(target)}:/tmp/\${nameof(artifact)}"; set +e $ failed(code) { exit(code) }
+$ set -e; run ssh -p "\${nameof(port)}" "\${nameof(target)}" "mkdir -p '\${nameof(remote_dir)}' && tar -xzf /tmp/\${nameof(artifact)} -C '\${nameof(remote_dir)}'"; set +e $ failed(code) { exit(code) }
+$ set -e; run ssh -p "\${nameof(port)}" "\${nameof(target)}" "ln -sfn '\${nameof(remote_dir)}' /srv/app/current"; set +e $ failed(code) { exit(code) }
+$ echo "env=\${nameof(ENV)} version=\$VERSION apply=\${nameof(APPLY)}" $ failed(code) { exit(code) }
+
+// === realistic9__03_tap_runner ===
+let passed = 0
+let failed_var = 0
+let n = 0
+trust $ assert_eq() \{ local want=\$1 got=\$2 label=\$\{3:-value}; if [[ \$want == "\$got" ]]; then return 0; fi; printf '    # %s: want [%s] got [%s]\\n' "\$label" "\$want" "\$got"; return 1; } $
+trust $ assert_status() \{ local want=\$1; shift; "\$@" >/dev/null 2>&1; local st=\$?; [ "\$st" -eq "\$want" ]; } $
+trust $ test_addition() \{ assert_eq 4 \$((2 + 2)) "2+2"; } $
+trust $ test_string_upper() \{ local s=hello; assert_eq HELLO "\$\{s^^}" "upper"; } $
+trust $ test_array_len() \{ local a=(x y z); assert_eq 3 "\$\{#a[@]}" "len"; } $
+trust $ test_failing_on_purpose() \{ assert_eq yes no "answer"; } $
+trust $ test_status_true() \{ assert_status 0 true; } $
+trust $ test_status_false() \{ assert_status 1 false; } $
+trust $ test_error_cmd() \{ assert_status 0 ls /definitely/missing/path; } $
+let tests = trust $ compgen -A function | grep '^test_' | sort $
+let total = trust $ echo "\${nameof(tests)}" | wc -l $
+echo("1..{total}")
+trust $ for t in \${nameof(tests)}; do (( {nameof(n)}++ )); if \$t; then echo "ok \${nameof(n)} - \$t"; (( {nameof(passed)}++ )); else echo "not ok \${nameof(n)} - \$t"; (( {nameof(failed_var)}++ )); fi; done $
+echo("# passed={passed} failed={failed_var}")
+trust $ [ "\${nameof(failed_var)}" -eq 0 ] $
+exit(status())
+
+// === realistic9__04_anagram_groups ===
+let words = ["listen", "silent", "enlist", "google", "tinsel", "banana", "inlets", "gooegl", "nab", "ban"]
+trust $ sort_letters() \{ local w=\$1 i c; local -a chars=(); for (( i = 0; i < \$\{#w}; i++ )); do chars+=("\$\{w:i:1}"); done; printf '%s\\n' "\$\{chars[@]}" | sort | tr -d '\\n'; } $
+trust $ declare -A groups $
+let order = [Text]
+let key = ""
+for w in words {
+    key = trust $ sort_letters "\${nameof(w)}" $
+    trust $ [[ -z \$\{groups[\${nameof(key)}]+set} ]] $
+    if status() == 0 {
+        order += [key]
+        trust $ groups[\${nameof(key)}]=\${nameof(w)} $
+    } else {
+        trust $ groups[\${nameof(key)}]+=" \${nameof(w)}" $
+    }
+}
+let multi = 0
+for key_item in order {
+    key = key_item
+    let members = [Text]
+    trust $ {nameof(members)}=(\$\{groups[\${nameof(key)}]}) $
+    trust $ echo "\${nameof(key)} (\$\{#{nameof(members)}[@]}): \$\{groups[\${nameof(key)}]}" $
+    trust $ \{ (( \$\{#{nameof(members)}[@]} > 1 )); } $
+    if status() == 0 {
+        multi = multi + 1
+    }
+}
+echo("classes={len(order)} multi={multi}")
+let longest = ""
+for key_2 in order {
+    trust $ \{ (( \$\{#{nameof(key_2)}} > \$\{#{nameof(longest)}} )); } $
+    if status() == 0 {
+        longest = key_2
+    }
+}
+echo("longest key: {longest}")
+
+// === realistic9__05_path_normalize ===
+trust $ normalize() \{ local input=\$1; local absolute=0; [[ \$input == /* ]] && absolute=1; local -a stack=(); local IFS=/; local part; for part in \$input; do case \$part in ''|.) continue ;; ..) if (( \$\{#stack[@]} > 0 )) && [[ \$\{stack[-1]} != .. ]]; then unset 'stack[-1]'; else if (( ! absolute )); then stack+=(".."); fi; fi ;; *) stack+=("\$part") ;; esac; done; local out; out=\$(IFS=/; echo "\$\{stack[*]}"); if (( absolute )); then echo "/\$out"; else if [[ -z \$out ]]; then echo "."; else echo "\$out"; fi; fi; } $
+trust $ dirname_of() \{ local p=\$1; p=\$\{p%/}; if [[ \$p != */* ]]; then echo "."; else echo "\$\{p%/*}"; fi; } $
+let tests = ["/usr//local/./bin/../lib/", "a/b/../../../c", "./", "/../../etc/passwd", "foo/bar/baz/.."]
+for t in tests {
+    trust $ printf '%-28s -> %-16s dir=%s\\n' "\${nameof(t)}" "\$(normalize "\${nameof(t)}")" "\$(dirname_of "\${nameof(t)}")" $
+}
+
+// === realistic9__06_getopts_release ===
+trust $ usage() \{ cat <<<"Usage: \$(basename "\$0") [-v] [-t TAG] [-c CHANNEL] [-x] COMPONENT...
+  -t TAG      release tag (default: none)
+  -c CHANNEL  stable|beta|nightly (default: stable)
+  -x          exclude components listed in EXCLUDE
+  -v          verbose"; } $
+let verbose = 0
+let tag = ""
+let channel = "stable"
+let exclude_mode = 0
+while true {
+    trust $ getopts ":vt:c:xh" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in v) {nameof(verbose)}=\$(({nameof(verbose)} + 1)) ;; t) {nameof(tag)}=\$OPTARG ;; c) {nameof(channel)}=\$OPTARG ;; x) {nameof(exclude_mode)}=1 ;; h) usage; exit 0 ;; :) echo "option -\$OPTARG needs an argument" >&2; exit 2 ;; \\?) echo "unknown option -\$OPTARG" >&2; usage >&2; exit 2 ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+if {
+    channel == "stable" or channel == "beta" or channel == "nightly" {
+    }
+    else {
+        trust $ echo "bad channel: \${nameof(channel)}" >&2 $
+        exit(2)
+    }
+}
+trust $ [ \$# -eq 0 ] $
+if status() == 0 {
+    trust $ echo "no components given" >&2 $
+    exit(2)
+}
+let EXCLUDE = "legacy-ui"
+trust $ for comp in "\$@"; do if [ "\${nameof(exclude_mode)}" -eq 1 ] && [ "\$comp" = "\${nameof(EXCLUDE)}" ]; then [ "\${nameof(verbose)}" -gt 0 ] && echo "skipping \$comp"; continue; fi; line="release \$comp channel=\${nameof(channel)}"; [ -n "\${nameof(tag)}" ] && line+=" tag=\${nameof(tag)}"; echo "\$line"; [ "\${nameof(verbose)}" -gt 1 ] && echo "  verbose level \${nameof(verbose)}"; done $
+trust $ echo "args consumed: \$OPTIND" $
+exit(status())
+
+// === realistic9__07_ini_export ===
+trust $ ini=\$(cat <<<'; global settings
+name = demo app
+retries = 3
+
+[database]
+host = localhost
+port = 5432
+password = p@ss word'\\''with"quotes
+
+[cache]
+enabled = yes
+ttl=  300'
+) $
+trust $ declare -A cfg $
+trust $ section=global $
+trust $ while IFS= read -r line || [[ -n \$line ]]; do line=\$\{line%%;*}; line=\$\{line#"\$\{line%%[![:space:]]*}"}; line=\$\{line%"\$\{line##*[![:space:]]}"}; [[ -z \$line ]] && continue; if [[ \$line =~ ^\\[([A-Za-z_]+)\\]\$ ]]; then section=\$\{BASH_REMATCH[1]}; continue; fi; if [[ \$line =~ ^([^=]+)=(.*)\$ ]]; then key=\$\{BASH_REMATCH[1]}; val=\$\{BASH_REMATCH[2]}; key=\$\{key%"\$\{key##*[![:space:]]}"}; val=\$\{val#"\$\{val%%[![:space:]]*}"}; cfg["\$\{section}_\$\{key// /_}"]=\$val; fi; done <<< "\$ini" $
+trust $ for k in \$(printf '%s\\n' "\$\{!cfg[@]}" | sort); do printf '%s=%q\\n' "\$k" "\$\{cfg[\$k]}"; done $
+trust $ eval "\$(printf 'export %s=%q\\n' DB_HOST "\$\{cfg[database_host]}")" $
+trust $ echo "DB_HOST is now \$DB_HOST" $
+trust $ echo "count=\$\{#cfg[@]}" $
+exit(status())
+
+// === realistic9__08_progress_bar ===
+let WIDTH = 20
+let done_n = 0
+let total = 0
+let filled = 0
+let empty = 0
+let pad = ""
+let gap = ""
+trust $ bar() \{ {nameof(done_n)}=\$1; {nameof(total)}=\$2; {nameof(filled)}=\$(( {nameof(done_n)} * {nameof(WIDTH)} / {nameof(total)} )); {nameof(empty)}=\$(( {nameof(WIDTH)} - {nameof(filled)} )); {nameof(pad)}=\$(printf '%*s' "\${nameof(filled)}" ''); {nameof(gap)}=\$(printf '%*s' "\${nameof(empty)}" ''); printf '[%s%s] %3d%%\\n' "\$(echo "\${nameof(pad)}" | tr ' ' '#')" "\${nameof(gap)}" \$(( {nameof(done_n)} * 100 / {nameof(total)} )); } $
+let steps = "fetch unpack configure build test install"
+total = 0
+let s = ""
+trust $ for {nameof(s)} in \${nameof(steps)}; do {nameof(total)}=\$(({nameof(total)} + 1)); done $
+let n = 0
+trust $ for {nameof(s)} in \${nameof(steps)}; do {nameof(n)}=\$(({nameof(n)} + 1)); bar "\${nameof(n)}" "\${nameof(total)}"; printf '  step %d/%d: %s\\n' "\${nameof(n)}" "\${nameof(total)}" "\${nameof(s)}"; done $
+let ruler = trust $ printf '%*s' 10 '' $
+trust $ printf 'ruler:%s|\\n' "\$\{{nameof(ruler)}// /-}" $
+trust $ printf 'padded:[%-8s][%8s]\\n' ab cd $
+let title = "report"
+trust $ printf '%s\\n' "\$\{{nameof(title)}^}" "\$\{{nameof(title)}^^}" $
+exit(status())
+
+// === realistic9__09_json_escape ===
+trust $ json_escape() \{ local s=\$1 out="" c i code; for (( i = 0; i < \$\{#s}; i++ )); do c=\$\{s:i:1}; case \$c in '"') out+='\\"' ;; ''"\\\\"'') out+='\\'"\\\\"'' ;; \$'\\n') out+='\\n' ;; \$'\\t') out+='\\t' ;; *) printf -v code '%d' "'\$c"; if (( code < 32 )); then printf -v c '\\\\u%04x' "\$code"; fi; out+=\$c ;; esac; done; printf '%s' "\$out"; } $
+trust $ emit_record() \{ local name=\$1 value=\$2; printf '  \{"name": "%s", "value": "%s"}' "\$(json_escape "\$name")" "\$(json_escape "\$value")"; } $
+let records = ["plain|simple", "quote\"d|say \"hi\"", "back\\slash|C:\\temp\\new", "tab	here|line1
+line2"]
+echo("[")
+let count = "{len(records)}"
+trust $ for idx in "\$\{!{nameof(records)}[@]}"; do IFS='|' read -r name value <<< "\$\{{nameof(records)}[idx]}"; emit_record "\$name" "\$value"; if (( idx < {nameof(count)} - 1 )); then echo ","; else echo; fi; done $
+echo("]")
+
+// === realistic9__10_manifest_checksum ===
+trust $ work=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$work"' EXIT $
+trust $ mkdir -p "\$work/src/lib" "\$work/src/with space" "\$work/docs" $
+trust $ printf 'alpha\\n' > "\$work/src/a.txt" $
+trust $ printf 'beta beta\\n' > "\$work/src/lib/b.txt" $
+trust $ printf 'gamma\\n' > "\$work/src/with space/c file.txt" $
+trust $ printf '# readme\\n' > "\$work/docs/README.md" $
+trust $ : > "\$work/src/empty.txt" $
+let sum = ""
+trust $ manifest() \{ local root=\$1; ( cd "\$root" || exit 1; find . -type f -print0 | sort -z | while IFS= read -r -d '' f; do {nameof(sum)}=\$(cksum < "\$f"); set -- \${nameof(sum)}; printf '%10d %8d %s\\n' "\$1" "\$2" "\$\{f#./}"; done ); } $
+trust $ manifest "\$work" | tee "\$work/manifest.txt" $
+let count = trust $ wc -l < "\$work/manifest.txt" $
+echo("files: {(count as Int) + 0}")
+let bytes = 0
+trust $ while read -r crc size name; do {nameof(bytes)}=\$(( {nameof(bytes)} + size )); done < "\$work/manifest.txt" $
+echo("total bytes: {bytes}")
+
+// === realistic9__11_retry_wrapper ===
+let attempts = ""
+trust $ {nameof(attempts)}=\$\{RETRY_MAX:-4} $
+let delay = 1
+trust $ state=\$(mktemp) $
+trust $ trap 'rm -f "\$state"' EXIT $
+trust $ echo 0 > "\$state" $
+trust $ flaky() \{ local n; n=\$(< "\$state"); n=\$((n + 1)); echo "\$n" > "\$state"; echo "flaky attempt \$n" >&2; if (( n < 3 )); then return 75; fi; echo "success payload"; return 0; } $
+trust $ retry() \{ local tries=\$1; shift; local i rc out; for (( i = 1; i <= tries; i++ )); do if out=\$("\$@"); then printf '%s\\n' "\$out"; return 0; fi; rc=\$?; echo "attempt \$i failed rc=\$rc" >&2; if (( i < tries )); then echo "sleeping (simulated) \$\{{nameof(delay)}}s" >&2; {nameof(delay)}=\$(( {nameof(delay)} * 2 )); fi; done; echo "giving up after \$tries attempts" >&2; return "\$rc"; } $
+trust $ retry "\${nameof(attempts)}" flaky $
+let status_var = status()
+echo("final status: {status_var}")
+trust $ echo "state file says: \$(cat "\$state")" $
+exit(status())
+
+// === realistic9__12_env_gate ===
+trust $ : "\$\{JOB_NAME:=nightly}" $
+trust $ : "\$\{JOB_RETRIES:=2}" $
+trust $ export JOB_NAME JOB_RETRIES $
+trust $ require_cmd() \{ local c; for c in "\$@"; do if [[ -z \$(type -P "\$c") ]]; then echo "missing required command: \$c"; return 1; fi; done; return 0; } $
+trust $ require_cmd sh printf definitely_not_a_real_tool_xyz $
+if status() != 0 {
+    echo("requirements not met")
+}
+trust $ require_cmd sh cat && echo "basic tools present" $
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-} $
+let label = ""
+trust $ {nameof(label)}=\$\{{nameof(mode)}:+mode-\${nameof(mode)}} $
+trust $ {nameof(label)}=\$\{{nameof(label)}:-default-mode} $
+trust $ echo "label=\${nameof(label)} job=\$JOB_NAME retries=\$JOB_RETRIES" $
+trust $ [[ -n \$\{OPTIONAL_TOKEN+x} ]] $
+if status() == 0 {
+    trust $ echo "token set (\$\{#OPTIONAL_TOKEN} chars)" $
+} else {
+    echo("no token")
+}
+trust $ unset JOB_RETRIES $
+trust $ echo "after unset: retries=\$\{JOB_RETRIES:-fallback}" $
+trust $ : "\$\{JOB_RETRIES:?JOB_RETRIES is required}" 2>/dev/null $
+echo("status after gated expansion: {status()}")
+
+// === realistic9__13_heredoc_unit_gen ===
+let service = ""
+trust $ {nameof(service)}=\$\{SERVICE:-ledger} $
+let user = "svc"
+let workdir = "/opt/{service}"
+trust $ out=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$out"' EXIT $
+trust $ gen_unit() \{ cat <<<"[Unit]
+Description=\${nameof(service)} worker
+After=network.target
+
+[Service]
+User=\${nameof(user)}
+WorkingDirectory=\${nameof(workdir)}
+ExecStart=\${nameof(workdir)}/bin/\${nameof(service)} --workers \$(nproc_fake)
+Restart=on-failure
+Environment=\\"MODE=production\\"
+
+[Install]
+WantedBy=multi-user.target"; } $
+trust $ nproc_fake() \{ echo 4; } $
+trust $ gen_unit > "\$out/\${nameof(service)}.service" $
+trust $ \{ echo "# generated schedule"; for h in 2 14; do printf '%02d 00 * * * %s run-%s\\n' "\$h" "\${nameof(workdir)}/bin/\${nameof(service)}" "\$h"; done; } > "\$out/\${nameof(service)}.cron" $
+trust $ cat "\$out/\${nameof(service)}.service" $
+trust $ echo --- $
+trust $ cat "\$out/\${nameof(service)}.cron" $
+trust $ echo --- $
+let lines_var = trust $ wc -l < "\$out/\${nameof(service)}.service" $
+echo("unit lines: {lines_var}")
+trust $ grep -c '=' "\$out/\${nameof(service)}.service" $
+exit(status())
+
+// === realistic9__14_lockfile_mutex ===
+let lockdir = trust $ mktemp -d $
+let lockfile = "{lockdir}/job.lock"
+trust $ acquire() \{ local owner=\$1; set -o noclobber; if \{ echo "\$owner" > "\${nameof(lockfile)}"; } 2>/dev/null; then set +o noclobber; return 0; fi; set +o noclobber; echo "lock busy, held by \$(cat "\${nameof(lockfile)}")" >&2; return 1; } $
+trust $ release() \{ rm -f "\${nameof(lockfile)}"; echo "released"; } $
+trust $ cleanup() \{ release; rm -rf "\${nameof(lockdir)}"; } $
+trust $ trap cleanup EXIT $
+trust $ acquire "job-A" $
+if status() == 0 {
+    echo("job-A got the lock")
+} else {
+    echo("job-A could not lock")
+}
+trust $ acquire "job-B" $
+if status() == 0 {
+    echo("job-B got the lock")
+} else {
+    echo("job-B could not lock (status {status()})")
+}
+trust $ [ -f "\${nameof(lockfile)}" ] && echo "lock file contains: \$(cat "\${nameof(lockfile)}")" $
+trust $ release $
+trust $ acquire "job-C" $
+if status() == 0 {
+    echo("job-C got the lock after release")
+}
+echo("done")
+
+// === realistic9_min__min_02_ksh_msg ===
+trust $ VERSION="" $
+trust $ : "\$\{VERSION:?--version is required}" $
+exit(status())
+
+// === realistic9_min__min_02b_ksh_msg_set ===
+trust $ V= $
+trust $ : "\$\{V:?need it}" $
+echo("not reached")
+
+// === realistic9_min__min_03_compgen ===
+trust $ test_a() \{ :; } $
+trust $ test_b() \{ :; } $
+trust $ compgen -A function | grep '^test_' $
+exit(status())
+
+// === realistic9_min__min_03b_compgen_plain ===
+trust $ foo() \{ :; } $
+trust $ compgen -A function $
+exit(status())
+
+// === realistic__01_log_analyzer ===
+let LOG = trust $ mktemp $
+trust $ cat > "\${nameof(LOG)}" <<<'2024-01-01 10:00:01 INFO server started
+2024-01-01 10:00:05 DEBUG loading config
+2024-01-01 10:01:12 WARN disk usage 85%
+2024-01-01 10:02:44 ERROR connection refused
+2024-01-01 10:03:00 INFO request ok
+2024-01-01 10:03:10 ERROR timeout after 30s
+2024-01-01 10:04:00 WARN retry scheduled' $
+trust $ declare -A counts=() $
+let levels = "INFO DEBUG WARN ERROR"
+let lvl = ""
+trust $ for {nameof(lvl)} in \${nameof(levels)}; do counts[\${nameof(lvl)}]=\$(grep -c " \${nameof(lvl)} " "\${nameof(LOG)}"); done $
+echo("=== Report ===")
+let total = 0
+trust $ for {nameof(lvl)} in \${nameof(levels)}; do echo "\${nameof(lvl)}: \$\{counts[\${nameof(lvl)}]}"; {nameof(total)}=\$(({nameof(total)} + \$\{counts[\${nameof(lvl)}]})); done $
+echo("Total lines: {total}")
+let errors = trust $ awk '\$3 == "ERROR" \{ \$1=""; \$2=""; \$3=""; sub(/^ +/, ""); print }' "\${nameof(LOG)}" $
+if errors != "" {
+    echo("Errors:")
+    trust $ echo "\${nameof(errors)}" | sed 's/^/  - /' $
+}
+trust rm(LOG, false, true)
+
+// === realistic__02_arg_parser ===
+trust $ set -- --name Bob -v file1 file2 $
+let name = ""
+let verbose = 0
+let files = [Text]
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case "\$1" in --name) {nameof(name)}="\$2"; shift 2 ;; -v|--verbose) {nameof(verbose)}=1; shift ;; --) shift; {nameof(files)}+=("\$@"); break ;; -*) echo "unknown option: \$1" >&2; exit 2 ;; *) {nameof(files)}+=("\$1"); shift ;; esac $
+}
+echo("name={name}")
+echo("verbose={verbose}")
+echo("files={len(files)}")
+for f in files {
+    echo("file: {f}")
+}
+
+// === realistic__03_config_reader ===
+let CONF = trust $ mktemp $
+trust $ cat > "\${nameof(CONF)}" <<<'# sample config
+host=localhost
+port = 8080
+   # indented comment
+debug=true
+
+name=my app
+empty=' $
+let host = ""
+let port = ""
+let debug = ""
+let name = ""
+let timeout = 30
+trust $ while IFS='=' read -r key value; do case "\$key" in ''|\\#*) continue ;; esac; key="\$\{key// /}"; value="\$\{value## }"; value="\$\{value%% }"; case \$key in host) {nameof(host)}=\$value ;; port) {nameof(port)}=\$value ;; debug) {nameof(debug)}=\$value ;; name) {nameof(name)}="\$value" ;; *) echo "ignoring unknown key '\$key'" ;; esac; done < "\${nameof(CONF)}" $
+trust $ : "\$\{{nameof(host)}:=127.0.0.1}" $
+trust $ : "\$\{{nameof(port)}:=80}" $
+echo("host={host}")
+echo("port={port}")
+echo("debug={debug}")
+echo("name={name}")
+echo("timeout={timeout}")
+if debug == "true" {
+    echo("debug mode on")
+}
+trust rm(CONF, false, true)
+
+// === realistic__04_backup_rotate ===
+let WORK = trust $ mktemp -d $
+trust $ cd "\${nameof(WORK)}" || exit 1 $
+trust $ mkdir backups $
+for i in [1, 2, 3, 4, 5] {
+    trust $ echo "data \${nameof(i)}" > "data.txt" $
+    trust cp("data.txt", "backups/backup_{i}.txt")
+}
+let keep = 3
+let count = trust $ ls backups | wc -l $
+echo("before: {count}")
+while true {
+    trust $ [ "\$(ls backups | wc -l)" -gt "\${nameof(keep)}" ] $
+    if status() != 0 { break }
+    let oldest = trust $ ls backups | sort | head -n 1 $
+    trust rm("backups/{oldest}", false, true)
+    echo("removed {oldest}")
+}
+trust $ for f in backups/*; do echo "kept \$(basename "\$f"): \$(cat "\$f")"; done $
+trust $ cd / && rm -rf "\${nameof(WORK)}" $
+exit(status())
+
+// === realistic__05_todo_manager ===
+let TODO_FILE = trust $ mktemp $
+fun add_item(text: Text) {
+    let id = ""
+    trust $ {nameof(id)}=\$(( \$(wc -l < "\${nameof(TODO_FILE)}") + 1 )) $
+    trust $ echo "\${nameof(id)}|open|\${nameof(text)}" >> "\${nameof(TODO_FILE)}" $
+    echo("added #{id}")
+}
+fun complete_item(id: Int) {
+    trust $ sed -i.bak "s/^\${nameof(id)}|open|/\${nameof(id)}|done|/" "\${nameof(TODO_FILE)}" $
+    trust rm("{TODO_FILE}.bak", false, true)
+    echo("completed #{id}")
+}
+fun list_items() {
+    let line = ""
+    trust $ while IFS='|' read -r id status text; do mark=" "; [[ \$status == done ]] && mark="x"; printf '[%s] %s. %s\\n' "\$mark" "\$id" "\$text"; done < "\${nameof(TODO_FILE)}" $
+}
+add_item("buy milk")
+add_item("write report")
+add_item("call mom")
+complete_item(2)
+list_items()
+trust $ echo "open count: \$(grep -c '|open|' "\${nameof(TODO_FILE)}")" $
+trust rm(TODO_FILE, false, true)
+
+// === realistic__06_number_crunch ===
+trust $ fizzbuzz() \{ local i; for (( i = 1; i <= \$1; i++ )); do if (( i % 15 == 0 )); then echo "FizzBuzz"; else if (( i % 3 == 0 )); then echo "Fizz"; else if (( i % 5 == 0 )); then echo "Buzz"; else echo "\$i"; fi; fi; fi; done; } $
+trust $ is_prime() \{ local n=\$1 d; (( n < 2 )) && return 1; for (( d = 2; d * d <= n; d++ )); do (( n % d == 0 )) && return 1; done; return 0; } $
+trust $ fib() \{ local a=0 b=1 t n=\$1; for (( ; n > 0; n-- )); do t=\$((a + b)); a=\$b; b=\$t; done; echo "\$a"; } $
+trust $ fizzbuzz 15 | tr '\\n' ' ' $
+echo("")
+let primes = ""
+trust $ for n in \$(seq 1 30); do if is_prime "\$n"; then {nameof(primes)}+="\$n "; fi; done $
+trust $ echo "primes: \$\{{nameof(primes)}% }" $
+trust $ echo "fib(20)=\$(fib 20)" $
+trust $ printf 'fib(10)=%d\\n' "\$(fib 10)" $
+exit(status())
+
+// === realistic__07_csv_process ===
+let CSV = trust $ mktemp $
+trust $ printf '%s\\n' "name,dept,salary" "alice,eng,120" "bob,ops,90" "carol,eng,130" "dave,sales,70" > "\${nameof(CSV)}" $
+let total = 0
+let rows = 0
+let header = 1
+trust $ while IFS=, read -r name dept salary; do if [[ \${nameof(header)} -eq 1 ]]; then {nameof(header)}=0; continue; fi; {nameof(rows)}=\$(({nameof(rows)} + 1)); {nameof(total)}=\$(({nameof(total)} + salary)); echo "\$\{name^} works in \$\{dept^^}"; done < "\${nameof(CSV)}" $
+echo("rows={rows} total={total}")
+let avg = total / rows
+echo("average={avg}")
+echo("by dept:")
+trust $ tail -n +2 "\${nameof(CSV)}" | cut -d, -f2 | sort | uniq -c | while read -r cnt d; do echo "  \$d: \$cnt"; done $
+trust $ awk -F, 'NR>1 && \$3>100 \{print \$1}' "\${nameof(CSV)}" $
+trust rm(CSV, false, true)
+
+// === realistic__08_string_lib ===
+trust $ str_upper() \{ printf '%s' "\$\{1^^}"; } $
+fun str_reverse(arg1: Text) {
+    let s = arg1
+    let out = ""
+    let i = ""
+    trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(out)}+=\$\{{nameof(s)}:{nameof(i)}:1}; done $
+    trust $ printf '%s\\n' "\${nameof(out)}" $
+}
+trust $ str_trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s\\n' "\$s"; } $
+fun str_repeat(arg1: Text, arg2: Int) {
+    let n = arg2
+    let out = ""
+    while true {
+        trust $ \{ (( {nameof(n)}-- > 0 )); } $
+        if status() != 0 { break }
+        out = "{out}{arg1}"
+    }
+    trust $ printf '%s\\n' "\${nameof(out)}" $
+}
+trust $ str_contains() \{ [[ \$1 == *"\$2"* ]]; } $
+trust $ str_upper "hello" $
+echo("")
+str_reverse("abcdef")
+trust $ str_trim "   padded text   " | tr -d '\\n' $
+echo("|")
+str_repeat("ab", 3)
+trust $ str_contains "haystack needle" "needle" $
+if status() == 0 {
+    echo("found")
+}
+trust $ str_contains "abc" "z" $
+if status() != 0 {
+    echo("not found")
+}
+
+// === realistic__09_retry_loop ===
+let attempts = 0
+let max = 4
+fun attempt_op(): Null? {
+    attempts = attempts + 1
+    if attempts >= 3 {
+        return null
+    }
+    trust $ echo "attempt \${nameof(attempts)} failed" >&2 $
+    fail 1
+}
+while true {
+    trust attempt_op()
+    if status() == 0 { break }
+    if attempts >= max {
+        echo("giving up")
+        exit(1)
+    }
+    trust sleep(0)
+}
+echo("succeeded after {attempts} attempts")
+let n = 0
+while true {
+    n = n + 1
+    if n == 2 {
+        trust $ continue $
+    }
+    echo("loop {n}")
+    trust $ [ \${nameof(n)} -ge 4 ] && break $
+}
+
+// === realistic__10_menu_heredoc ===
+let choices = "1
+2
+x
+3"
+let total = 0
+fun show_menu() {
+    echo("--- menu ---")
+    echo("1) add 10")
+    echo("2) add 5")
+    echo("3) show")
+}
+trust $ while IFS= read -r choice; do case "\$choice" in 1) {nameof(total)}=\$(({nameof(total)} + 10)) ;; 2) {nameof(total)}=\$(({nameof(total)} + 5)) ;; 3) echo "total is \${nameof(total)}" ;; *) echo "invalid choice: \$choice" ;; esac; done <<< "\${nameof(choices)}" $
+show_menu()
+echo("final: {total}")
+
+// === realistic__11_string_tools ===
+trust $ greet() \{ local name=\$\{1:-world}; echo "Hello, \$name!"; } $
+trust $ count_words() \{ local -a words; read -ra words <<< "\$1"; echo "\$\{#words[@]}"; } $
+trust $ join_by() \{ local IFS="\$1"; shift; echo "\$*"; } $
+trust $ greet $
+trust $ greet Alice $
+trust $ echo "words: \$(count_words 'the quick brown fox')" $
+trust $ join_by , a b c $
+trust $ echo "path base: \$(basename /usr/local/bin/tool.sh .sh)" $
+let s = "Hello World"
+trust $ echo "lower: \$\{{nameof(s)},,}" $
+trust $ echo "replaced: \$\{{nameof(s)}/World/Bash}" $
+echo("length: {len(s)}")
+
+// === realistic__12_file_stats ===
+let DIR = trust $ mktemp -d $
+trust $ cd "\${nameof(DIR)}" || exit 1 $
+trust $ printf 'alpha\\nbeta\\n' > a.txt $
+trust $ printf 'gamma\\n' > b.log $
+trust $ printf 'delta\\nepsilon\\nzeta\\n' > c.txt $
+let total_lines = 0
+trust $ for f in *.txt; do n=\$(wc -l < "\$f"); {nameof(total_lines)}=\$(({nameof(total_lines)} + n)); printf '%-8s %3d\\n' "\$f" "\$n"; done $
+echo("total: {total_lines}")
+trust $ [[ -f b.log && ! -d b.log ]] $
+if status() == 0 {
+    echo("b.log is a file")
+}
+trust $ ls -1 | sed 's/\\.[^.]*\$//' | sort | paste -sd' ' - $
+trust $ cd / && rm -rf "\${nameof(DIR)}" $
+exit(status())
+

@@ -1,0 +1,3443 @@
+// bash2amber test corpus: every "// === name ===" section below is the expected
+// conversion of the same section in ../bash/strings.sh.
+// Regenerate with `BLESS=1 cargo test corpus` after an intended converter change.
+
+// === strings10__a01_csv_ifs_array_last ===
+let line = "alpha,beta,,gamma"
+let parts = ""
+trust $ IFS=',' read -ra {nameof(parts)} <<< "\${nameof(line)}" $
+trust $ echo "count=\$\{#{nameof(parts)}[@]}" $
+trust $ echo "last=\$\{{nameof(parts)}[-1]}" $
+trust $ for p in "\$\{{nameof(parts)}[@]}"; do printf '[%s]\\n' "\$p"; done $
+exit(status())
+
+// === strings10__a02_prefix_replace ===
+let path = "/usr/local/bin/tool"
+trust $ echo "\$\{{nameof(path)}/#\\/usr/\\/opt}" $
+let name = "foo.tar.gz"
+trust $ echo "\$\{{nameof(name)}/%.gz/.xz}" $
+trust $ echo "\$\{{nameof(name)}//./_}" $
+exit(status())
+
+// === strings10__a03_word_count_pipeline ===
+let text = "the quick brown fox
+jumps over the lazy dog"
+let words = trust $ echo "\${nameof(text)}" | wc -w $
+let lines_var = trust $ printf '%s\\n' "\${nameof(text)}" | wc -l $
+echo("words: {words}")
+echo("lines: {lines_var}")
+
+// === strings10__a04_regex_var_match ===
+let re = "^([a-z_]+)[[:space:]]*=[[:space:]]*(.*)$"
+trust $ while IFS= read -r line; do if [[ \$line =~ \${nameof(re)} ]]; then echo "key=\$\{BASH_REMATCH[1]} val=\$\{BASH_REMATCH[2]}"; else echo "skip: \$line"; fi; done <<<'name = demo
+  bad line
+path=/tmp/x y' $
+exit(status())
+
+// === strings10__a05_first_char_case ===
+let s = "hello world"
+trust $ echo "\$\{{nameof(s)}^}" $
+trust $ echo "\$\{{nameof(s)}^^}" $
+let t = "HELLO"
+trust $ echo "\$\{{nameof(t)},}" $
+trust $ echo "\$\{{nameof(t)},,}" $
+exit(status())
+
+// === strings10__a06_numeric_validate_case ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun check(arg1: Text) {
+    if {
+        arg1 == "" or bash_glob_match(arg1, "*[!0-9]*") {
+            echo("'{arg1}' not numeric")
+        }
+        else {
+            echo("'{arg1}' ok")
+        }
+    }
+}
+check("")
+check("123")
+check("12a")
+check("-5")
+
+// === strings10__a07_awk_var_passing ===
+let sep = ":"
+let data = "root:x:0:0
+user:x:1000:1000
+nobody:x:65534:65534"
+trust $ echo "\${nameof(data)}" | awk -F "\${nameof(sep)}" -v min=1000 '\$3 >= min \{ printf "%-8s %s\\n", \$1, \$3 }' $
+exit(status())
+
+// === strings10__a08_sed_line_range ===
+let text = ""
+trust $ {nameof(text)}=\$'one\\ntwo\\nthree\\nfour\\nfive' $
+trust $ sed -n '2,4p' <<< "\${nameof(text)}" $
+echo("---")
+trust $ sed 's/^/> /' <<< "\${nameof(text)}" | tail -n 2 $
+exit(status())
+
+// === strings10__a09_tr_strip_cr ===
+let raw = ""
+trust $ {nameof(raw)}=\$'line one\\r\\nline two\\r\\n' $
+let clean = trust $ printf '%s' "\${nameof(raw)}" | tr -d '\\r' $
+trust $ printf '%s\\n' "\${nameof(clean)}" | while read -r l; do echo "<\$l>"; done $
+echo(len(clean))
+
+// === strings10__a10_last_word_array ===
+let sentence = "  many   spaces  here  "
+let words = [Text]
+trust $ read -ra {nameof(words)} <<< "\${nameof(sentence)}" $
+trust $ echo "\$\{#{nameof(words)}[@]}: \$\{{nameof(words)}[*]}" $
+trust $ echo "last: \$\{{nameof(words)}[\$\{#{nameof(words)}[@]}-1]}" $
+trust $ echo "first: \$\{{nameof(words)}[0]}" $
+exit(status())
+
+// === strings10__a11_quoted_glob_words ===
+trust $ cd "\$(mktemp -d)" || exit 1 $
+trust $ touch a.txt b.txt $
+let pattern = "*.txt"
+let f = ""
+trust $ for {nameof(f)} in \${nameof(pattern)}; do echo "unquoted: \${nameof(f)}"; done $
+for f_2 in [pattern] {
+    echo("quoted: {f_2}")
+}
+
+// === strings10__a12_multiline_length ===
+let msg = "abc
+defg"
+echo("len={len(msg)}")
+trust $ echo "\$\{{nameof(msg)}:2:4}" | od -c | head -n 2 $
+trust $ echo "tail=\$\{{nameof(msg)}: -3}" $
+exit(status())
+
+// === strings10__a13_empty_trailing_newline_capture ===
+let d = trust $ mktemp -d $
+trust $ printf 'x\\n\\n\\n' > "\${nameof(d)}/f" $
+let v = trust $ cat "\${nameof(d)}/f" $
+echo("[{v}]")
+let w = trust $ cat "\${nameof(d)}/f"; echo . $
+echo("[{w}]")
+echo(len(v))
+trust rm(d, true, true)
+
+// === strings10__a14_readarray_process_sub ===
+let items = [Text]
+trust $ readarray -t {nameof(items)} < <(printf '%s\\n' "pear" "apple" "fig") $
+let sorted = trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" | sort $
+echo(sorted)
+echo("n={len(items)}")
+trust $ echo "\$\{{nameof(items)}[1]^^}" $
+exit(status())
+
+// === strings10__a15_string_equal_func_status ===
+trust $ same() \{ [ "\$1" = "\$2" ]; } $
+trust $ same "abc" "abc" $
+if status() == 0 {
+    echo("yes1")
+}
+trust $ same "abc" "ABC" $
+if status() == 0 {
+    echo("yes2")
+} else {
+    echo("no2")
+}
+trust $ same "x" "y" $
+echo("status={status()}")
+
+// === strings10__a16_printf_table_loop ===
+let rows = ["apple:1.5:3", "kiwi:0.25:12", "melon:3:1"]
+trust $ printf '%-8s|%6s|%4s\\n' NAME PRICE QTY $
+for r in rows {
+    let n = ""
+    let p = ""
+    let q = ""
+    trust $ IFS=: read -r {nameof(n)} {nameof(p)} {nameof(q)} <<< "\${nameof(r)}" $
+    trust $ printf '%-8s|%6.2f|%4d\\n' "\${nameof(n)}" "\${nameof(p)}" "\${nameof(q)}" $
+}
+
+// === strings10__a17_substring_from_end ===
+let f = "report-final.pdf"
+let ext = ""
+trust $ {nameof(ext)}=\$\{{nameof(f)}##*.} $
+let base = ""
+trust $ {nameof(base)}=\$\{{nameof(f)}%.*} $
+echo("{base} / {ext}")
+trust $ echo "\$\{{nameof(f)}:(-3)}" $
+trust $ echo "\$\{{nameof(f)}:0:6}" $
+trust $ echo "\$\{{nameof(f)}: -4:2}" $
+exit(status())
+
+// === strings10__a18_var_regex_bang ===
+let pat = "^[A-Z]\{3}-[0-9]+$"
+for id in ["ABC-12", "abc-12", "XYZ-7"] {
+    trust $ [[ \${nameof(id)} =~ \${nameof(pat)} ]] $
+    if status() == 0 {
+        echo("valid {id}")
+    } else {
+        echo("invalid {id}")
+    }
+}
+
+// === strings10__a19_heredoc_var_concat_trailing ===
+let name = "World"
+let out = trust $ cat <<<"Hello, \${nameof(name)}!
+  Indented line" $
+trust $ echo "\${nameof(out)}" | cat -n $
+echo("len={len(out)}")
+
+// === strings10__a20_join_with_ifs_star ===
+let items = ["one", "two", "three"]
+trust $ ( IFS=', '; echo "joined: \$\{{nameof(items)}[*]}" ) $
+trust $ IFS=- $
+trust $ echo "after: \$\{{nameof(items)}[*]}" $
+trust $ unset IFS $
+trust $ echo "reset: \$\{{nameof(items)}[*]}" $
+exit(status())
+
+// === strings10__a21_grep_count_var ===
+let log = "ERROR disk
+INFO ok
+ERROR net
+WARN slow"
+let n = trust $ grep -c '^ERROR' <<< "\${nameof(log)}" $
+echo("errors={n}")
+trust $ grep -q WARN <<< "\${nameof(log)}" $
+if status() == 0 {
+    echo("has warn")
+}
+trust $ grep -v INFO <<< "\${nameof(log)}" | while read -r l; do echo "kept: \$l"; done $
+exit(status())
+
+// === strings10__a22_ansi_colored_strip ===
+let RED = ""
+trust $ {nameof(RED)}=\$'\\033[31m' $
+let RESET = ""
+trust $ {nameof(RESET)}=\$'\\033[0m' $
+let msg = "{RED}failed{RESET} step"
+let plain = ""
+trust $ {nameof(plain)}=\$\{{nameof(msg)}//\${nameof(RED)}/} $
+trust $ {nameof(plain)}=\$\{{nameof(plain)}//\${nameof(RESET)}/} $
+echo(plain)
+echo("{len(msg)} {len(plain)}")
+
+// === strings10__a23_default_in_text_pipeline ===
+fun get_name(arg1: Text): Text {
+    return arg1
+}
+let name = get_name("")
+trust $ echo "name=\$\{{nameof(name)}:-anonymous}" $
+let greeting = ""
+trust $ {nameof(greeting)}="Hi \$\{{nameof(name)}:+, \${nameof(name)}}" $
+echo(greeting)
+trust $ echo "\$\{undefined_var:-x}\$\{undefined_var:+y}" $
+exit(status())
+
+// === strings10__a24_cut_fields_loop ===
+let data = "id;name;score
+1;ann;90
+2;bob;75"
+trust $ tail -n +2 <<< "\${nameof(data)}" | while IFS=';' read -r id name score; do echo "\$name:\$score"; done $
+trust $ echo "\$(cut -d';' -f2 <<< "\${nameof(data)}" | head -n 1)" $
+exit(status())
+
+// === strings2__t01_concat_loop ===
+fun build(): Text {
+    let out = ""
+    let i = ""
+    for i_2 in ["a", "b", "c"] {
+        out = out + "[{i_2}]"
+        out = out + "-"
+    }
+    return out
+}
+echo(build())
+let r = build()
+echo("len={len(r)}")
+
+// === strings2__t02_loop_literal_concat ===
+fun fmt(): Text {
+    let s = "item"
+    let n = 0
+    while n < 3 {
+        s = "{s}-{n}"
+        n = n + 1
+    }
+    return s
+}
+echo(fmt())
+let x = fmt()
+echo("got: {x}")
+
+// === strings2__t03_capture_multiline ===
+trust $ gen() \{ printf 'line one\\nline two\\n\\nline four\\n'; } $
+let text = trust $ gen $
+echo(text)
+let count = 0
+trust $ for w in \${nameof(text)}; do {nameof(count)}=\$(({nameof(count)}+1)); done $
+echo("words={count}")
+
+// === strings2__t04_func_returns_text ===
+trust $ greet() \{ local who="\$1"; echo "Hello, \$who!"; } $
+let msg = trust $ greet "World" $
+echo("[{msg}]")
+let upper = trust $ echo "\${nameof(msg)}" | tr a-z A-Z $
+echo(upper)
+let nested = trust $ greet "\$(greet inner)" $
+echo(nested)
+
+// === strings2__t05_heredoc_in_func ===
+fun show(arg1: Text, arg2: Int) {
+    let name = arg1
+    let n = arg2
+    trust $ cat <<<"Name: \${nameof(name)}
+Count: \${nameof(n)}
+Sum: \$(({nameof(n)} * 2))
+Cmd: \$(echo nested)" $
+}
+show("alice", 4)
+show("bob smith", 10)
+
+// === strings2__t06_heredoc_quoted_delim ===
+let v = "VALUE"
+trust $ cat <<<'literal \$v and \$(echo no) and \\n stays
+back\\slash "quotes" '\\''single'\\''' $
+trust $ cat <<<'also \$v \\t' $
+exit(status())
+
+// === strings2__t07_heredoc_loop_escapes ===
+for i in [1, 2] {
+    trust $ cat <<<"row \${nameof(i)}: \\\$HOME is not expanded, but \${nameof(i)} is
+path=\\\\tmp \\\\\\"q\\\\\\"" $
+}
+
+// === strings2__t08_herestring_loop ===
+let data = "alpha beta
+gamma"
+for k in [1, 2] {
+    let first = ""
+    let rest = ""
+    trust $ read -r {nameof(first)} {nameof(rest)} <<< "\${nameof(data)}" $
+    echo("{k}: first={first} rest={rest}")
+}
+let x = "with spaces  and tabs"
+let a = ""
+let b = ""
+let c = ""
+trust $ read -r {nameof(a)} {nameof(b)} {nameof(c)} <<< "\${nameof(x)}" $
+trust $ echo "a=\${nameof(a)} b=\${nameof(b)} c=\$\{{nameof(c)}:-empty}" $
+exit(status())
+
+// === strings2__t09_printf_multi_args ===
+trust $ printf '%s|%d|%5s|%-10s|%05d\\n' hi 42 right left 7 $
+trust $ printf '%x %X %o\\n' 255 255 64 $
+trust $ printf '[%-8s][%8s]\\n' abc abc $
+trust $ printf '%s\\n' one two three $
+trust $ printf '%d-%d\\n' 1 2 3 $
+exit(status())
+
+// === strings2__t10_printf_in_loop ===
+let names = ["apple", "banana", "kiwi"]
+let n = ""
+for n_item in names {
+    n = n_item
+    trust $ printf '%-10s:%3d\\n' "\${nameof(n)}" "\$\{#{nameof(n)}}" $
+}
+let total = 0
+for n_2 in names {
+    trust $ {nameof(total)}=\$(({nameof(total)} + \$\{#{nameof(n_2)}})) $
+}
+trust $ printf 'total=%04d\\n' "\${nameof(total)}" $
+exit(status())
+
+// === strings2__t11_echo_dashes ===
+echo("-n is not a flag here: -n")
+trust $ echo -- "--help" $
+let v = "-e"
+trust $ echo "\${nameof(v)}" $
+trust $ echo -E "keep\\tbackslash" $
+echo("tabs	inside	here")
+echo("trailing spaces   ")
+echo("[end]")
+
+// === strings2__t12_special_values ===
+let a = "\{braces}"
+let b = "dollar $HOME"
+let c = "back\\slash"
+let d = "star * and ?"
+let e = "tilde ~ and \"dq\" and 'sq'"
+echo(a)
+echo(b)
+echo(c)
+echo(d)
+echo(e)
+trust $ echo \${nameof(d)} $
+trust $ printf '%s\\n' "\${nameof(a)}" "\${nameof(b)}" "\${nameof(c)}" "\${nameof(d)}" "\${nameof(e)}" $
+exit(status())
+
+// === strings2__t13_special_in_loop ===
+let items = ["x*y", "a?b", "\{1,2}", "$v", "q\"t", "b\\s"]
+for it in items {
+    let copy = it
+    copy = "<{copy}>"
+    echo(copy)
+}
+
+// === strings2__t14_case_convert_func ===
+fun shout(s: Text): Text {
+    return trust $ echo "\$\{{nameof(s)}^^}" $
+}
+fun whisper(s: Text) {
+    trust $ echo "\$\{{nameof(s)},,}" $
+}
+fun first(s: Text) {
+    trust $ echo "\$\{{nameof(s)}^}" $
+}
+echo(shout("hello World"))
+whisper("HELLO World")
+first("single")
+let x = shout("mixed Case")
+echo("x={x}")
+
+// === strings2__t15_trim_func ===
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; echo "\$s"; } $
+let t = trust $ trim "   padded text   " $
+echo("[{t}]")
+for raw in ["	tab	", "none", "  "] {
+    trust $ echo "[\$(trim "\${nameof(raw)}")]" $
+}
+
+// === strings2__t16_strcmp_brackets ===
+fun cmp(arg1: Text, arg2: Text) {
+    let a = arg1
+    let b = arg2
+    trust $ [[ "\${nameof(a)}" < "\${nameof(b)}" ]] $
+    if status() == 0 {
+        echo("{a} < {b}")
+    } else {
+        trust $ [[ "\${nameof(a)}" > "\${nameof(b)}" ]] $
+        if status() == 0 {
+            echo("{a} > {b}")
+        } else {
+            echo("{a} == {b}")
+        }
+    }
+}
+cmp("apple", "banana")
+cmp("zebra", "ant")
+cmp("same", "same")
+cmp("", "x")
+cmp("B", "a")
+
+// === strings2__t17_strlen_check ===
+fun check(s: Text) {
+    if s == "" {
+        echo("empty")
+    } else {
+        if len(s) > 5 {
+            echo("long:{len(s)}")
+        } else {
+            echo("short:{len(s)}")
+        }
+    }
+}
+check("")
+check("abc")
+check("abcdefgh")
+check("  ")
+
+// === strings2__t18_substring_loop ===
+let s = "abcdef"
+let i = 0
+trust $ for (( {nameof(i)}=0; {nameof(i)}<\$\{#{nameof(s)}}; {nameof(i)}++ )); do printf '%s,' "\$\{{nameof(s)}:{nameof(i)}:1}"; done $
+echo("")
+let rev = ""
+trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(rev)}+="\$\{{nameof(s)}:{nameof(i)}:1}"; done $
+echo(rev)
+
+// === strings2__t19_substring_func_count ===
+fun count_char(arg1: Text, arg2: Text) {
+    let str = arg1
+    let ch = arg2
+    let n = 0
+    let i = ""
+    trust $ for (( {nameof(i)}=0; {nameof(i)}<\$\{#{nameof(str)}}; {nameof(i)}++ )); do [[ "\$\{{nameof(str)}:{nameof(i)}:1}" == "\${nameof(ch)}" ]] && {nameof(n)}=\$(({nameof(n)}+1)); done $
+    echo(n)
+}
+count_char("banana", "a")
+count_char("mississippi", "s")
+count_char("", "x")
+
+// === strings2__t20_text_pipeline_func ===
+let w = ""
+trust $ words() \{ local text="\$1"; for {nameof(w)} in \$text; do echo "\${nameof(w)}"; done; } $
+let sample = "the quick  brown
+fox"
+trust $ words "\${nameof(sample)}" | sort | uniq -c | sed 's/^ *//' $
+let out = ""
+trust $ while IFS= read -r line; do {nameof(out)}="\${nameof(out)}<\$line>"; done <<<"one
+two words" $
+echo(out)
+
+// === strings2__t21_quote_var_in_func ===
+fun wrap(v: Text) {
+    trust $ printf '%s\\n' "\\"\${nameof(v)}\\"" $
+    trust $ printf '%s\\n' ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+    echo("'{v}'")
+}
+wrap("a b")
+wrap("x\\y")
+
+// === strings2__t22_printf_char_pad_loop ===
+for row in [1, 2, 3] {
+    let line = ""
+    let c = 1
+    while c <= row {
+        line = line + "*"
+        c = c + 1
+    }
+    trust $ printf '%-5s|%03d\\n' "\${nameof(line)}" "\${nameof(row)}" $
+}
+
+// === strings2_min__m01_echo_dash_e_var ===
+let v = "-e"
+trust $ echo "\${nameof(v)}" $
+exit(status())
+
+// === strings2_min__m02_heredoc_bs_dq ===
+trust $ cat <<<"path=\\\\\\"q\\\\\\"" $
+exit(status())
+
+// === strings2_min__m03_heredoc_bs_dq_loop ===
+for i in [1] {
+    trust $ cat <<<"\\\\\\"q\\\\\\"" $
+}
+
+// === strings2_min__m04_sq_bs_var_toplevel ===
+let v = "X"
+trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+exit(status())
+
+// === strings2_min__m05_sq_bs_var_func ===
+fun wrap(v: Text) {
+    trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+}
+wrap("a b")
+
+// === strings2_min__m06_sq_bs_var_noprintf ===
+let v = "a b"
+echo("\\{v}\\")
+
+// === strings2_min__m07_sq_bs_var_no_trailing_sq ===
+let v = "X"
+trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}" $
+exit(status())
+
+// === strings2_min__m08_sq_bs_var_trailing_lit ===
+let v = "X"
+trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}"'x' $
+exit(status())
+
+// === strings2_min__m09_sq_plain_var ===
+let v = "X"
+trust $ printf "%s\\n" 'a'"\${nameof(v)}"'a' $
+exit(status())
+
+// === strings2_min__m10_sq_bs_alone ===
+echo("\\")
+echo("done")
+
+// === strings2_min__m11_sq_bs_then_var ===
+let v = "X"
+echo("\\{v}")
+
+// === strings2_min__m12_sq_bs_then_lit ===
+echo("\\x")
+
+// === strings2_min__m13_printf_sq_bs_var_sq_bs ===
+let v = "X"
+trust $ printf '%s\\n' ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+exit(status())
+
+// === strings2_min__m15_echo_sq_bs_var_sq_bs ===
+let v = "X"
+echo("\\{v}\\")
+
+// === strings3__r01_read_ifs_split ===
+let line = "alpha:beta:gamma:delta"
+let a = ""
+let b = ""
+let c = ""
+trust $ IFS=: read -r {nameof(a)} {nameof(b)} {nameof(c)} <<< "\${nameof(line)}" $
+echo("a={a} b={b} c={c}")
+
+// === strings3__r02_read_rest ===
+let first = ""
+let rest = ""
+trust $ read {nameof(first)} {nameof(rest)} <<< "one two   three four" $
+echo("[{first}]")
+echo("[{rest}]")
+
+// === strings3__r03_read_loop_here ===
+let data = "name=alice
+age=30
+city=paris"
+trust $ while IFS='=' read -r key val; do echo "\$key -> \$val"; done <<< "\${nameof(data)}" $
+exit(status())
+
+// === strings3__r04_printf_width ===
+trust $ printf '%-10s|%5s|\\n' apple pear $
+trust $ printf '%05d %x %o\\n' 42 255 8 $
+trust $ printf '%.3s|\\n' abcdef $
+trust $ printf '%s %s\\n' one two three four $
+exit(status())
+
+// === strings3__r05_printf_float ===
+let x = "3.14159"
+trust $ printf '%.2f\\n' "\${nameof(x)}" $
+trust $ printf '%8.3f|\\n' 2.5 $
+trust $ printf '%e\\n' 12345 $
+trust $ printf '%%literal %s\\n' ok $
+exit(status())
+
+// === strings3__r06_ansic_escapes ===
+let s = ""
+trust $ {nameof(s)}=\$'tab\\there\\nnewline \\x41 \\101 end' $
+echo(s)
+trust $ printf '%s\\n' \$'quote\\'s' $
+echo(len(s))
+
+// === strings3__r07_nested_quotes_subst ===
+let name = "world"
+trust $ echo "outer \$(echo "inner \${nameof(name)}") done" $
+trust $ echo "\$(printf '%s' "a b") c" $
+let x = ""
+trust $ {nameof(x)}="\$(echo 'single "dq" inside')" $
+echo(x)
+
+// === strings3__r08_multiline_var ===
+let text = "line one
+line two
+line three"
+echo(text)
+let count = 0
+trust $ while IFS= read -r l; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}: \$l"; done <<< "\${nameof(text)}" $
+echo("lines={count}")
+
+// === strings3__r09_heredoc_vars_indent ===
+let user = "bob"
+let n = 3
+trust $ cat <<<"Hello \${nameof(user)}
+Count: \${nameof(n)}
+Path: \$HOME_NOT_SET_X" $
+echo("done")
+
+// === strings3__r10_here_string_cmd ===
+let words = trust $ printf 'b\\na\\nc\\n' $
+trust $ sort <<< "\${nameof(words)}" $
+trust $ wc -l <<< "\${nameof(words)}" $
+trust $ tr 'a-z' 'A-Z' <<< "hello there" $
+exit(status())
+
+// === strings3__r11_comparison_strings ===
+let a = "apple"
+let b = "banana"
+trust $ [[ "\${nameof(a)}" < "\${nameof(b)}" ]] $
+if status() == 0 {
+    echo("a<b")
+}
+trust $ [[ "\${nameof(b)}" > "\${nameof(a)}" ]] $
+if status() == 0 {
+    echo("b>a")
+}
+if (a == "apple") and (b != "apple") {
+    echo("eq ok")
+}
+if ("" == "") and ("x" != "") {
+    echo("empty tests ok")
+}
+trust $ [[ "abc" == a* ]] $
+if status() == 0 {
+    echo("glob match")
+}
+trust $ [[ "abc" =~ ^a(b)c\$ ]] $
+if status() == 0 {
+    trust $ echo "re \$\{BASH_REMATCH[1]}" $
+}
+
+// === strings3__r12_plus_default_spaces ===
+let v = "  padded  "
+trust $ echo "[\$\{{nameof(v)}:+yes}]" $
+let u = ""
+trust $ echo "[\$\{{nameof(u)}:+yes}]" $
+trust $ echo "[\$\{{nameof(u)}:-  spaced default  }]" $
+echo("[{v}]")
+
+// === strings3__r13_replace_classes ===
+let s = "hello world 123"
+trust $ echo "\$\{{nameof(s)}//[aeiou]/}" $
+trust $ echo "\$\{{nameof(s)}//[0-9]/#}" $
+trust $ echo "\$\{{nameof(s)}//o/0}" $
+trust $ echo "\$\{{nameof(s)}/l*/L}" $
+exit(status())
+
+// === strings3__r14_strip_paths ===
+let p = "/usr/local/lib/libfoo.so.1.2"
+trust $ echo "dir=\$\{{nameof(p)}%/*}" $
+trust $ echo "base=\$\{{nameof(p)}##*/}" $
+trust $ echo "noext=\$\{{nameof(p)}%.so*}" $
+trust $ echo "stem=\$\{{nameof(p)}%%.*}" $
+trust $ echo "tail=\$\{{nameof(p)}#*local/}" $
+exit(status())
+
+// === strings3__r15_case_var ===
+let w = "mIxEd"
+trust $ echo "\$\{{nameof(w)}^^}" $
+trust $ echo "\$\{{nameof(w)},,}" $
+trust $ echo "\$\{{nameof(w)}^}" $
+trust $ echo "\$\{{nameof(w)}~~}" $
+exit(status())
+
+// === strings3__r16_len_arr_str ===
+let words = ["one", "three", "seven"]
+let s = ""
+trust $ {nameof(s)}="\$\{{nameof(words)}[*]}" $
+echo(len(s))
+trust $ echo "\$\{#{nameof(words)}[@]} \$\{#{nameof(words)}[1]}" $
+trust $ echo "\$\{#{nameof(words)}[@]}:\$\{{nameof(words)}[-1]}" $
+exit(status())
+
+// === strings3__r17_concat_loop_join ===
+let list = ""
+let sep = ""
+for f in ["red", "green", "dark blue"] {
+    list = "{list}{sep}{f}"
+    sep = ", "
+}
+echo(list)
+
+// === strings3__r18_append_in_func ===
+let buf = ""
+fun append(arg1: Text) {
+    trust $ {nameof(buf)}+="\$1"\$'\\n' $
+}
+append("first")
+append("second item")
+trust $ printf '%s' "\${nameof(buf)}" $
+echo("len={len(buf)}")
+
+// === strings3__r19_printf_v_reuse ===
+let code = ""
+trust $ printf -v {nameof(code)} '%03d-%s' 7 abc $
+echo(code)
+let line = ""
+trust $ printf -v {nameof(line)} '%*s' 5 x $
+echo("[{line}]")
+
+// === strings3__r20_quote_removal_var ===
+trust $ q='"quoted"' $
+trust $ echo \$q $
+trust $ echo "\$q" $
+trust $ eval "echo \$q" $
+trust $ s="it's" $
+trust $ echo "\$s" $
+trust $ printf '%s\\n' "a'b" 'c"d' $
+exit(status())
+
+// === strings3__r21_echo_escape_flag ===
+trust $ echo -e 'a\\tb\\nc' $
+trust $ echo -E 'x\\ty' $
+trust $ echo -ne 'no newline' $
+echo("")
+echo("tail")
+
+// === strings3__r22_brace_in_string ===
+let n = 5
+echo("{n}th item {n}s")
+echo("item-{n}-end")
+echo("{n}-{n}")
+let p = "pre"
+echo("{p}_fix {p}x")
+
+// === strings3__r23_substring_offsets_var ===
+let s = "0123456789"
+for i in [0, 4, 8] {
+    trust $ echo "\$\{{nameof(s)}:{nameof(i)}:2}" $
+}
+let len_var = 3
+trust $ echo "\$\{{nameof(s)}: -{nameof(len_var)}}" $
+trust $ echo "\$\{{nameof(s)}:2:{nameof(len_var)}}" $
+exit(status())
+
+// === strings3__r24_read_multi_default ===
+let a = ""
+let b = ""
+let c = ""
+trust $ read {nameof(a)} {nameof(b)} {nameof(c)} <<< "only" $
+echo("a={a} b=[{b}] c=[{c}]")
+let x = ""
+let y = ""
+trust $ read {nameof(x)} {nameof(y)} <<< "p q r s t" $
+echo("x={x} y={y}")
+
+// === strings3__r25_text_compare_case ===
+for s in ["Yes", "yes", "NO", "no", "maybe"] {
+    trust $ case "\$\{{nameof(s)},,}" in yes|y) echo "\${nameof(s)}: affirm" ;; no|n) echo "\${nameof(s)}: deny" ;; *) echo "\${nameof(s)}: unknown" ;; esac $
+}
+
+// === strings3__r26_replace_slash_var ===
+let p = "a/b/c/d"
+trust $ echo "\$\{{nameof(p)}//\\//-}" $
+let pat = "/"
+trust $ echo "\$\{{nameof(p)}//\${nameof(pat)}/_}" $
+trust $ echo "\$\{{nameof(p)}//\\//}" $
+exit(status())
+
+// === strings3__r27_read_array_ifs ===
+let parts = ""
+trust $ IFS=',' read -ra {nameof(parts)} <<< "x,,y,z," $
+trust $ echo "\$\{#{nameof(parts)}[@]}" $
+trust $ for p in "\$\{{nameof(parts)}[@]}"; do echo "[\$p]"; done $
+exit(status())
+
+// === strings3__r28_printf_q_b ===
+trust $ printf '%b\\n' 'a\\tb\\\\n' $
+trust $ printf '%q\\n' "hello world" $
+trust $ printf '%s|%s\\n' "\$(printf '%q' 'it works')" done $
+exit(status())
+
+// === strings3__r29_err_expansion ===
+trust $ v=ok $
+trust $ echo "\$\{v:?unset}" $
+trust $ echo "\$\{w:-fallback}" "\$\{v:+set}" $
+trust $ ( echo "\$\{w:?missing var}" ) 2>/dev/null $
+echo("rc={status()}")
+
+// === strings3__r30_multiline_continuation ===
+let msg = "first part second part"
+echo(msg)
+let s = "no \\
+continuation"
+echo(s)
+echo("a b c")
+
+// === strings3__r31_case_glob_text ===
+import { ends_with } from "std/text"
+
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun f(s: Text) {
+    if {
+        ends_with(s, ".txt") or ends_with(s, ".md") {
+            echo("doc: {s}")
+        }
+        bash_glob_match(s, "[0-9]*") {
+            echo("num: {s}")
+        }
+        s == "" {
+            echo("empty")
+        }
+        else {
+            echo("other: {s}")
+        }
+    }
+}
+f("notes.md")
+f("7up")
+f("")
+f("x y")
+
+// === strings4__q01_capture_func_build ===
+let w = ""
+trust $ build_row() \{ local out=""; for {nameof(w)} in "\$@"; do out+="[\${nameof(w)}]"; done; echo "\$out"; } $
+let r = trust $ build_row alpha beta gamma $
+echo("row={r}")
+echo("len={len(r)}")
+
+// === strings4__q02_capture_multiline_count ===
+trust $ gen() \{ local i; for i in 1 2 3; do printf 'line %s\\n' "\$i"; done; } $
+let text = trust $ gen $
+let n = 0
+trust $ while IFS= read -r l; do {nameof(n)}=\$(({nameof(n)}+1)); echo "\${nameof(n)}: \$l"; done <<< "\${nameof(text)}" $
+echo("total={n}")
+
+// === strings4__q03_text_num_cond ===
+fun check(v: Int) {
+    if "{v}" == "10" {
+        echo("str-ten")
+    }
+    trust $ [ "\${nameof(v)}" -eq 10 ] 2>/dev/null $
+    if status() == 0 {
+        echo("num-ten")
+    }
+    trust $ [[ "\${nameof(v)}" > "9" ]] $
+    if status() == 0 {
+        echo("gt9-lex")
+    } else {
+        echo("le9-lex")
+    }
+    if v > 9 {
+        echo("gt9-num")
+    }
+}
+check(10)
+check(9)
+
+// === strings4__q04_herestring_read_loop ===
+let data = "name=ann
+age=31
+city=oslo"
+trust $ while IFS='=' read -r key val; do case "\$key" in name) echo "N:\$\{val^^}" ;; age) echo "A:\$((val+1))" ;; *) echo "other:\$key:\$val" ;; esac; done <<< "\${nameof(data)}" $
+exit(status())
+
+// === strings4__q05_read_herestring_func ===
+fun parse(arg1: Text) {
+    let a = ""
+    let b = ""
+    let rest = ""
+    trust $ read -r {nameof(a)} {nameof(b)} {nameof(rest)} <<< "\$1" $
+    echo("a=[{a}] b=[{b}] rest=[{rest}]")
+}
+parse("one two three four")
+parse("  solo  ")
+parse("")
+
+// === strings4__q06_printf_arr_repeat ===
+let items = ["apple", "banana", "cherry"]
+trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" $
+trust $ printf '%s-' "\$\{{nameof(items)}[@]}" $
+echo("")
+trust $ printf '[%s]' "\$\{{nameof(items)}[@]}" "\$\{{nameof(items)}[0]}" $
+echo("")
+trust $ printf '%s %s\\n' "\$\{{nameof(items)}[@]}" $
+exit(status())
+
+// === strings4__q07_case_conv_array ===
+let arr = ["alpha", "Beta", "gamma"]
+let up = [Text]
+trust $ {nameof(up)}=("\$\{{nameof(arr)}[@]^^}") $
+trust $ echo "\$\{{nameof(up)}[@]}" $
+trust $ echo "\$\{{nameof(arr)}[@]^}" $
+trust $ echo "\$\{{nameof(arr)}[@],,}" $
+trust $ echo "\$\{{nameof(arr)}[0]^^}" $
+exit(status())
+
+// === strings4__q08_replace_array ===
+let files = ["a.txt", "b.log", "c.txt"]
+trust $ echo "\$\{{nameof(files)}[@]/txt/md}" $
+trust $ echo "\$\{{nameof(files)}[@]//./_}" $
+trust $ echo "\$\{{nameof(files)}[@]/#/dir/}" $
+trust $ echo "\$\{{nameof(files)}[@]/%/.bak}" $
+exit(status())
+
+// === strings4__q09_quote_op_Q ===
+let v = "it's a \"test\""
+trust $ echo "\$\{{nameof(v)}@Q}" $
+let x = "tab	here"
+trust $ printf '%s\\n' "\$\{{nameof(x)}@E}" $
+trust $ echo "\$\{{nameof(v)}@U}" $
+trust $ echo "\$\{{nameof(v)}@L}" $
+exit(status())
+
+// === strings4__q10_quote_op_array ===
+trust $ arr=("one two" three) $
+trust $ echo "\$\{arr[@]@Q}" $
+trust $ echo "\$\{arr[0]@Q}" $
+trust $ declare -p arr >/dev/null && echo "ok" $
+exit(status())
+
+// === strings4__q11_local_shadow_text ===
+let name = "global"
+trust $ inner() \{ local {nameof(name)}="inner"; echo "inner sees \${nameof(name)}"; outer2; } $
+trust $ outer2() \{ echo "outer2 sees \${nameof(name)}"; } $
+trust $ outer() \{ local {nameof(name)}="outer"; inner; echo "outer after inner: \${nameof(name)}"; } $
+trust $ outer $
+echo("global: {name}")
+
+// === strings4__q12_local_text_nested ===
+fun f2() {
+    let s = "deep"
+    echo("f2:{s}")
+}
+fun f1() {
+    let s = "mid"
+    f2()
+    echo("f1:{s}")
+}
+let s = "top"
+f1()
+echo("top:{s}")
+
+// === strings4__q13_multiline_newline_acc ===
+let acc = ""
+for w in ["red", "green", "blue"] {
+    trust $ {nameof(acc)}+="\${nameof(w)}"\$'\\n' $
+}
+trust $ {nameof(acc)}+=\$'end\\tmark\\n' $
+trust $ printf '%s' "\${nameof(acc)}" $
+echo("---")
+echo(len(acc))
+let lines_var = trust $ printf '%s' "\${nameof(acc)}" | wc -l $
+echo("lines={lines_var}")
+
+// === strings4__q14_ifs_split_func ===
+fun split_on(arg1: Text, arg2: Text) {
+    trust $ local IFS="\$1" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    let p = ""
+    for p_2 in parts {
+        echo("<{p_2}>")
+    }
+}
+split_on(":", "a:b::c")
+split_on(",", "x,y")
+trust $ echo "after: [\$\{IFS@Q}]" $
+exit(status())
+
+// === strings4__q15_ifs_func_word_split ===
+let words = "one,two,three"
+trust $ show() \{ local IFS=,; set -- \$1; echo "count=\$#"; echo "2nd=\$2"; } $
+trust $ show "\${nameof(words)}" $
+trust $ IFS=" " $
+trust $ show "\${nameof(words)}" $
+exit(status())
+
+// === strings4__q16_while_str_cmp ===
+let s = "abc"
+let i = 0
+while (s != "abcd") and (i < 3) {
+    echo("iter {i} s={s}")
+    s = s + "d"
+    i = i + 1
+}
+echo("final={s}")
+
+// === strings4__q17_while_str_test ===
+let q = "go"
+let n = 0
+while q == "go" {
+    n = n + 1
+    if n >= 2 {
+        q = "stop"
+    }
+}
+echo("n={n} q={q}")
+
+// === strings4__q18_while_str_lt ===
+let a = "apple"
+let b = "banana"
+let i = 0
+while true {
+    trust $ [[ \${nameof(a)} < \${nameof(b)} && \${nameof(i)} -lt 4 ]] $
+    if status() != 0 { break }
+    echo("{a} < {b}")
+    a = "{a}z"
+    trust $ {nameof(b)}=\$\{{nameof(b)}:0:2} $
+    i = i + 1
+}
+echo("done {a} {b}")
+
+// === strings4__q19_printf_v_arr_func ===
+let line = ""
+trust $ fmt_list() \{ local -a out=(); local x; for x in "\$@"; do printf -v {nameof(line)} '%-6s|' "\$x"; out+=("\${nameof(line)}"); done; printf '%s\\n' "\$\{out[@]}"; } $
+trust $ fmt_list ab cde $
+exit(status())
+
+// === strings4__q20_replace_in_loop_text ===
+let tpl = "Hello NAME, you are AGE"
+for pair in ["NAME:Ann", "AGE:30"] {
+    let key = ""
+    trust $ {nameof(key)}=\$\{{nameof(pair)}%%:*} $
+    let val = ""
+    trust $ {nameof(val)}=\$\{{nameof(pair)}#*:} $
+    trust $ {nameof(tpl)}=\$\{{nameof(tpl)}/\${nameof(key)}/\${nameof(val)}} $
+}
+echo(tpl)
+let s = "a.b.c"
+trust $ echo "\$\{{nameof(s)}//./-}" $
+trust $ echo "\$\{{nameof(s)}//\\./+}" $
+exit(status())
+
+// === strings4__q21_substring_arr_elems ===
+let words = ["strawberry", "kiwi"]
+for w in words {
+    trust $ echo "\$\{{nameof(w)}:0:3}|\$\{{nameof(w)}: -2}|\$\{#{nameof(w)}}" $
+}
+trust $ echo "\$\{{nameof(words)}[@]:1}" $
+exit(status())
+
+// === strings4__q22_text_default_in_func ===
+trust $ greet() \{ local who="\$\{1:-world}" suffix="\$\{2:+!}"; printf 'hi %s%s\\n' "\$who" "\$suffix"; echo "\$\{3-unset}"; } $
+let x = trust $ greet $
+echo("[{x}]")
+let y = trust $ greet bob yes $
+echo("[{y}]")
+
+// === strings4__q23_printf_pad_rep ===
+let w = 12
+trust $ printf '%*s\\n' "\${nameof(w)}" "right" $
+trust $ printf '%-*s|\\n' 8 "left" $
+trust $ printf '%s\\n' "\$(printf '=%.0s' \{1..10})" $
+exit(status())
+
+// === strings4__q24_read_ifs_loop_cmp ===
+let rows = "x 1
+y 22
+z 333"
+let count = 0
+trust $ while read -r name num; do if [[ \$\{#num} -gt 1 && \$name != "y" ]]; then echo "long \$name \$num"; else if [ "\$num" = "1" ]; then echo "one \$name"; fi; fi; {nameof(count)}=\$(({nameof(count)} + 1)); done <<< "\${nameof(rows)}" $
+echo("count={count}")
+
+// === strings4_min__m1 ===
+fun f(arg1: Text) {
+    trust $ local IFS=":" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$1" $
+    echo(len(parts))
+}
+f("a:b:c")
+
+// === strings4_min__m2 ===
+trust $ IFS=":" $
+let parts = [Text]
+trust $ read -ra {nameof(parts)} <<< "a:b:c" $
+echo(len(parts))
+
+// === strings4_min__m3 ===
+fun f(arg1: Text) {
+    let parts = [Int]
+    trust $ IFS=":" read -ra {nameof(parts)} <<< "\$1" $
+    echo(len(parts))
+}
+f("a:b:c")
+
+// === strings4_min__m4 ===
+fun f(arg1: Text) {
+    trust $ local IFS=":" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$1" $
+    for p in parts {
+        echo("<{p}>")
+    }
+}
+f("a:b:c")
+
+// === strings4_min__m5 ===
+fun f(arg1: Text) {
+    trust $ local IFS=":" $
+    let p = ""
+    trust $ for {nameof(p)} in \$1; do echo "<\${nameof(p)}>"; done $
+}
+f("a:b:c")
+
+// === strings4_min__m6 ===
+fun f(arg1: Text) {
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$1" $
+    echo(len(parts))
+}
+f("a b c")
+
+// === strings4_min__n2 ===
+fun split_on(arg1: Text, arg2: Text) {
+    trust $ local IFS="\$1" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+split_on(":", "a:b:c")
+echo("done")
+
+// === strings4_min__n3 ===
+fun f(arg1: Text, arg2: Text) {
+    trust $ local IFS=":" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+f("x", "a:b:c")
+
+// === strings4_min__n4 ===
+fun f(arg1: Text, arg2: Text) {
+    trust $ local IFS="\$1" $
+    trust $ echo "[\$IFS]" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+f(":", "a:b:c")
+
+// === strings4_min__n5 ===
+fun f(sep: Text, arg2: Text) {
+    trust $ local IFS="\${nameof(sep)}" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+f(":", "a:b:c")
+
+// === strings4_min__p1 ===
+fun f(name: Text, arg2: Text) {
+    echo("[{arg2}]")
+    echo(name)
+}
+f("ann", "bob")
+
+// === strings4_min__p2 ===
+fun f(arg1: Text, arg2: Text) {
+    trust $ local PATH="\$1" $
+    echo(arg2)
+    trust $ echo "\$\{#PATH}" $
+}
+f("/x/y", "bob")
+
+// === strings5__u01_loop_build_pass ===
+let out = ""
+for w in ["alpha", "beta", "gamma delta"] {
+    out = "{out}[{w}]"
+}
+fun show(arg1: Text) {
+    echo("got: {arg1}")
+}
+show(out)
+
+// === strings5__u02_special_through_args ===
+fun show(arg1: Text, arg2: Text) {
+    trust $ printf '%s\\n' "\$1" "\$2" $
+}
+let a = "$HOME \{x} \\back \"q\" *star*"
+show(a, "tab	here")
+let b = "new
+line"
+show(b, "end")
+
+// === strings5__u03_special_array ===
+let arr = ["$x", "\{a,b}", "back\\slash", "\"dq\"", "*", "sp ace"]
+for item in arr {
+    echo("[{item}]")
+}
+trust $ echo "\$\{#{nameof(arr)}[2]} \$\{{nameof(arr)}[4]}" $
+exit(status())
+
+// === strings5__u04_herestring_special ===
+let msg = "costs $5 & \{braces}"
+let first = ""
+let rest = ""
+trust $ read -r {nameof(first)} {nameof(rest)} <<< "\${nameof(msg)}" $
+echo("first={first}")
+echo("rest={rest}")
+trust $ cat <<< "\${nameof(msg)}" $
+exit(status())
+
+// === strings5__u05_cmdsubst_special ===
+let v = trust $ printf 'a\\tb\\\\c \$d "e"\\n' $
+echo(v)
+trust $ printf '%s|\\n' "\${nameof(v)}" $
+let n = trust $ echo '*.txt' $
+echo(n)
+
+// === strings5__u06_interp_all_kinds ===
+let name = "World"
+let arr = ["x", "y", "z"]
+trust $ declare -A m=([k]=val) $
+trust $ set -- one two $
+trust $ echo "hi \${nameof(name)}! \$\{{nameof(name)}:-d} \$\{#{nameof(name)}} \$\{{nameof(arr)}[1]} \$\{{nameof(arr)}[@]} \$\{m[k]} \$1 \$# \$\{{nameof(name)}^^}" $
+trust $ echo "end: \$\{{nameof(name)}%ld} \$\{{nameof(name)}/Wor/Ba} \$\{undefined-fallback} \$((2+3)) \$(echo sub)" $
+exit(status())
+
+// === strings5__u07_interp_positional_at ===
+trust $ set -- "a b" c "d  e" $
+trust $ echo "args: \$*" $
+trust $ echo "count: \$#" $
+trust $ for x in "\$@"; do echo "<\$x>"; done $
+trust $ echo "joined: \$\{*}|\$\{@:2}|\$\{@:1:1}" $
+exit(status())
+
+// === strings5__u08_compare_sort_strings ===
+let words = ["pear", "Apple", "banana", "apple", "Cherry"]
+let sorted = trust $ printf '%s\\n' "\$\{{nameof(words)}[@]}" | sort $
+echo(sorted)
+trust $ [[ "apple" < "banana" ]] $
+if status() == 0 {
+    echo("lt ok")
+}
+trust $ [ "Zed" \\> "apple" ] $
+if status() == 0 {
+    echo("gt ok")
+} else {
+    echo("gt no")
+}
+let x = "abc"
+let y = "abd"
+trust $ [[ \${nameof(x)} < \${nameof(y)} ]] && echo "xy" || echo "not" $
+exit(status())
+
+// === strings5__u09_case_insens_match ===
+trust $ shopt -s nocasematch $
+for s in ["Hello", "HELLO", "hElLo", "world"] {
+    if {
+        s == "hello" {
+            echo("{s} matches")
+        }
+        else {
+            echo("{s} no")
+        }
+    }
+}
+trust $ [[ "FOO.txt" == *.TXT ]] $
+if status() == 0 {
+    echo("yes")
+}
+
+// === strings5__u10_printf_b_escapes ===
+let s = "a\\tb\\nc\\\\d"
+trust $ printf '%b\\n' "\${nameof(s)}" $
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ printf '%b|%b\\n' 'x\\x41y' '\\101' $
+exit(status())
+
+// === strings5__u11_printf_c_width ===
+trust $ printf '%c%c%c\\n' 65 66 67 $
+trust $ printf '%c\\n' Hello $
+trust $ printf '[%-10s|]\\n' abc $
+trust $ printf '[%10s|]\\n' abc $
+trust $ printf '[%-5s|%5s|]\\n' "a b" "\$HOME_X" $
+exit(status())
+
+// === strings5__u12_printf_loop_table ===
+let rows = ["name:alice", "role:admin", "empty:"]
+for r in rows {
+    let key = ""
+    trust $ {nameof(key)}=\$\{{nameof(r)}%%:*} $
+    let val = ""
+    trust $ {nameof(val)}=\$\{{nameof(r)}#*:} $
+    trust $ printf '%-8s|%-6s|\\n' "\${nameof(key)}" "\$\{{nameof(val)}:-none}" $
+}
+
+// === strings5__u13_trim_idioms ===
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s' "\$s"; } $
+let t = trust $ trim "   hello world  " $
+echo("[{t}]")
+let t2 = trust $ trim \$'\\t x \\t' $
+echo("[{t2}]")
+
+// === strings5__u14_trim_loop_lines ===
+let text = ""
+trust $ {nameof(text)}=\$'  one  \\n\\ttwo\\t\\n three' $
+trust $ while IFS= read -r line; do line="\$\{line#"\$\{line%%[![:space:]]*}"}"; line="\$\{line%"\$\{line##*[![:space:]]}"}"; echo "<\$line>"; done <<< "\${nameof(text)}" $
+exit(status())
+
+// === strings5__u15_build_passed_func ===
+fun add_line(arg1: Text, arg2: Text) {
+    trust $ local -n buf=\$1 $
+    trust $ buf+="\$2"\$'\\n' $
+}
+trust $ report="" $
+add_line("report", "first")
+add_line("report", "second item")
+trust $ printf '%s' "\$report" $
+trust $ echo "len=\$\{#report}" $
+exit(status())
+
+// === strings5__u16_nested_quotes_subst ===
+let x = "inner \"q\" and $lit"
+trust $ echo "outer: \$(echo "\${nameof(x)}" | sed 's/inner/INNER/')" $
+let y = trust $ printf '%s' "a'b" $
+echo(y)
+trust $ echo "\$(echo "nested \$(echo "deep \${nameof(x)}")")" $
+exit(status())
+
+// === strings5__u17_star_in_string_ops ===
+let p = "*.sh"
+let s = "a*b*c"
+trust $ echo "\$\{{nameof(s)}//\\*/-}" $
+trust $ echo "\$\{{nameof(s)}//\\*/}" $
+echo("{p} {p}")
+trust $ case "x*y" in *'*'*) echo star ;; esac $
+trust $ echo "\$\{{nameof(s)}#*\\*}" "\$\{{nameof(s)}%\\*c}" $
+exit(status())
+
+// === strings5__u18_newline_tab_vars ===
+let nl = ""
+trust $ {nameof(nl)}=\$'\\n' $
+let tb = ""
+trust $ {nameof(tb)}=\$'\\t' $
+let s = "a{nl}b{tb}c"
+trust $ echo "\${nameof(s)}" | od -c | head -2 $
+trust $ echo "lines: \$(printf '%s' "\${nameof(s)}" | wc -l)" $
+let parts = ""
+trust $ IFS=\$'\\n' read -r -d '' -a {nameof(parts)} <<< "\${nameof(s)}" $
+trust $ echo "\$\{#{nameof(parts)}[@]}" $
+exit(status())
+
+// === strings5__u19_quote_removal_expansions ===
+let v = "a b"
+trust $ set -- \${nameof(v)} $
+trust $ echo "\$#" $
+let w = "\"quoted\""
+echo(w)
+echo(w)
+let q = "it's"
+echo(q)
+trust $ printf '%s\\n' \$\{{nameof(q)}/\\'/} $
+exit(status())
+
+// === strings5__u20_text_func_return_ops ===
+trust $ upper() \{ local s=\$1; echo "\$\{s^^}"; } $
+trust $ lower() \{ local s=\$1; echo "\$\{s,,}"; } $
+fun greet(arg1: Text, arg2: Text): Text {
+    return trust $ echo "Hello, \$(upper "\$1") and \$(lower "\$2")!" $
+}
+echo(greet("Bob", "ALICE"))
+let r = greet("x", "Y")
+trust $ echo "\${nameof(r)}" | tr 'a-z' 'A-Z' $
+exit(status())
+
+// === strings5__u21_ifs_join_text ===
+let items = ["a", "b c", "d"]
+trust $ IFS=, $
+let joined = ""
+trust $ {nameof(joined)}="\$\{{nameof(items)}[*]}" $
+trust $ unset IFS $
+echo(joined)
+trust $ echo "\$\{{nameof(items)}[*]:0:2}" $
+let s = "x:y::z"
+let f = ""
+trust $ IFS=: read -r -a {nameof(f)} <<< "\${nameof(s)}" $
+trust $ echo "\$\{#{nameof(f)}[@]} [\$\{{nameof(f)}[2]}]" $
+exit(status())
+
+// === strings5__u22_accum_escape_heredoc ===
+let buf = ""
+for name in ["A", "B$", "C\\D"] {
+    buf = buf + trust $ printf '%s=%q;' "\${nameof(name)}" "\${nameof(name)}" $
+}
+echo(buf)
+trust $ cat <<<"result: \${nameof(buf)}
+literal: \\\$buf" $
+exit(status())
+
+// === strings5__u23_sprintf_padding_loop ===
+let line = ""
+for i in [1, 2, 3] {
+    let pad = trust $ printf '%-*s' \$(({nameof(i)}*2)) "x" $
+    line = "{line}{pad}|"
+}
+echo(line)
+let row = ""
+trust $ printf -v {nameof(row)} '%5.2s|' "hello" $
+echo(row)
+
+// === strings5__u24_string_compare_case_func ===
+trust $ is_yes() \{ case "\$\{1,,}" in y|yes|true) return 0 ;; *) return 1 ;; esac; } $
+for a in ["YES", "n", "True", "maybe"] {
+    trust $ is_yes "\${nameof(a)}" $
+    if status() == 0 {
+        echo("{a}: yes")
+    } else {
+        echo("{a}: no")
+    }
+}
+
+// === strings5__v01_printf_q_roundtrip ===
+trust $ s='it'"'"'s \$a "b" `c`' $
+trust $ q=\$(printf '%q' "\$s") $
+trust $ echo "\$q" $
+trust $ eval "back=\$q" $
+trust $ echo "\$back" $
+exit(status())
+
+// === strings5__v02_printf_fmt_from_var ===
+let fmt = "%s is %d%%\\n"
+trust $ printf "\${nameof(fmt)}" pct 42 $
+trust $ printf "\${nameof(fmt)}" "rate" 7 $
+exit(status())
+
+// === strings5__v03_default_braces_text ===
+trust $ unset x $
+trust $ echo "\$\{x:-a}b}" $
+trust $ echo "\$\{x:-\{}}" $
+trust $ y="" $
+trust $ echo "\$\{y:-'quoted default'}" $
+trust $ echo "\$\{x:+alt}|\$\{y-none}|" $
+exit(status())
+
+// === strings5__v04_offsets_negative ===
+let s = "hello world"
+trust $ echo "\$\{{nameof(s)}: -5}" $
+trust $ echo "\$\{{nameof(s)}:0:-6}" $
+trust $ echo "\$\{{nameof(s)}: -5:3}" $
+let t = "abc"
+trust $ echo "\$\{{nameof(t)}:1}\$\{{nameof(t)}:(-1)}" $
+exit(status())
+
+// === strings5__v05_pattern_quoted_compare ===
+let s = "a*"
+if s == "a*" {
+    echo("quoted-literal")
+}
+if "abc" == s {
+    echo("bad")
+} else {
+    echo("ok-no")
+}
+trust $ [[ abc == a* ]] $
+if status() == 0 {
+    echo("glob-yes")
+}
+let p = "a?c"
+trust $ [[ abc == \${nameof(p)} ]] && echo var-glob || echo var-nomatch $
+echo("abc" == p then "quoted-glob" else "quoted-nomatch")
+
+// === strings5__v06_array_pattern_ops ===
+let fruits = ["apple", "banana", "cherry"]
+trust $ echo "\$\{{nameof(fruits)}[@]/#/pre-}" $
+trust $ echo "\$\{{nameof(fruits)}[@]/%/.txt}" $
+trust $ echo "\$\{{nameof(fruits)}[@]//a/A}" $
+trust $ echo "\$\{{nameof(fruits)}[@]^}" $
+trust $ printf '%s,' "\$\{{nameof(fruits)}[@]:1}" $
+echo("")
+
+// === strings5__v07_first_char_case ===
+let w = "hELLO wORLD"
+trust $ echo "\$\{{nameof(w)}^}" $
+trust $ echo "\$\{{nameof(w)}^^[aeiou]}" $
+trust $ echo "\$\{{nameof(w)},}" $
+trust $ echo "\$\{{nameof(w)}~~}" $
+exit(status())
+
+// === strings5__v08_heredoc_in_cmdsubst ===
+let name = "box"
+let block = ""
+trust $ {nameof(block)}="\$(cat <<EOF2
+Name: \${nameof(name)}
+  indented \\\$literal
+EOF2
+)" $
+echo(block)
+trust $ echo "lines=\$(printf '%s\\n' "\${nameof(block)}" | wc -l)" $
+exit(status())
+
+// === strings5__v09_multiline_acc_func ===
+trust $ emit() \{ local prefix=\$1; shift; local item; for item in "\$@"; do printf '%s%s\\n' "\$prefix" "\$item"; done; } $
+let out = trust $ emit "- " "one" "two words" '\$three' $
+echo(out)
+let count = trust $ echo "\${nameof(out)}" | grep -c . $
+echo("count={count}")
+
+// === strings5__v10_vowel_strip ===
+let s = "Programming Language"
+trust $ echo "\$\{{nameof(s)}//[aeiouAEIOU]/}" $
+trust $ echo "\$\{{nameof(s)}//[[:space:]]/_}" $
+trust $ echo "\$\{{nameof(s)}//[^a-z]/}" $
+trust $ echo "\$\{{nameof(s)}//g/G}" "\$\{{nameof(s)}//[gr]/}" $
+exit(status())
+
+// === strings5__v11_string_building_fmt ===
+let acc = ""
+trust $ add() \{ {nameof(acc)}+="\$(printf '%03d' "\$1")"; [[ -n \$2 ]] && {nameof(acc)}+="\$2"; } $
+trust $ add 7 , $
+trust $ add 42 , $
+trust $ add 100 $
+echo(acc)
+trust $ echo "\$\{{nameof(acc)}//,/;}" $
+exit(status())
+
+// === strings5__v12_echo_special_vars ===
+let s = "a\\nb"
+echo(s)
+trust $ echo -e "\${nameof(s)}" $
+trust $ echo -e 'x\\ty' $
+trust $ echo -n "no-nl" $
+echo("|")
+trust $ echo -- "-dash" $
+exit(status())
+
+// === strings5__v13_read_split_quotes ===
+trust $ line='one "two three" four\\ five' $
+trust $ eval "set -- \$line" $
+trust $ for a in "\$@"; do echo "<\$a>"; done $
+trust $ read -r a b c <<< "\$line" $
+trust $ echo "\$a|\$b|\$c" $
+exit(status())
+
+// === strings5__v14_case_fallthrough_text ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun classify(arg1: Text) {
+    trust $ case "\$1" in [0-9]*) echo "starts-digit" ;; *[[:upper:]]*) echo "has-upper" ;; "") echo "empty" ;; *\\ *) echo "has-space" ;; *) echo "other:\$1" ;; esac $
+}
+for v in ["9lives", "ABC", "", "a b", "plain"] {
+    classify(v)
+}
+
+// === strings5__v15_length_and_unicode_ascii ===
+let s = "tab	and \"q\""
+echo(len(s))
+let n = "{len(s)}"
+trust $ echo "n=\${nameof(n)} last=\$\{{nameof(s)}:{nameof(n)}-1}" $
+let e = ""
+trust $ echo "\$\{#{nameof(e)}} [\$\{{nameof(e)}:0:3}]" $
+exit(status())
+
+// === strings5__v16_ansi_c_and_printf_mix ===
+let s = ""
+trust $ {nameof(s)}=\$'bell\\there\\x21 \\101\\\\' $
+trust $ printf '%s|\\n' "\${nameof(s)}" $
+trust $ printf '%q\\n' "\${nameof(s)}" $
+trust $ printf '%s\\n' \$'a\\\\nb' $
+exit(status())
+
+// === strings5__v17_quote_op_at ===
+let v = "x y'z"
+trust $ echo "\$\{{nameof(v)}@Q}" $
+trust $ echo "\$\{{nameof(v)}@U}" $
+trust $ echo "\$\{{nameof(v)}@u}" $
+exit(status())
+
+// === strings5__v18_concat_mixed_quotes ===
+let a = "foo"
+let s = ""
+trust $ {nameof(s)}='single'"double \${nameof(a)}"\\ esc\$'\\x41'"\$(echo cmd)" $
+echo(s)
+let t = "prefix-{a}-post"
+echo(t)
+echo("{a}{a}$a")
+
+// === strings5__v19_ifs_newline_array ===
+let data = ""
+trust $ {nameof(data)}=\$'x y\\nz  w\\n\\nq' $
+let arr = [Text]
+trust $ {nameof(arr)}=( \${nameof(data)} ) $
+echo(len(arr))
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+let lines_var = [Text]
+trust $ readarray -t {nameof(lines_var)} <<< "\${nameof(data)}" $
+trust $ echo "\$\{#{nameof(lines_var)}[@]} [\$\{{nameof(lines_var)}[2]}]" $
+exit(status())
+
+// === strings5__v20_string_in_assoc ===
+trust $ declare -A env $
+trust $ env[path with spaces]="/usr/bin:/bin" $
+trust $ env['key*']='star \$x' $
+trust $ for k in "\$\{!env[@]}"; do printf '%s => %s\\n' "\$k" "\$\{env[\$k]}" | sort; done | sort $
+trust $ echo "\$\{env[key*]}" $
+exit(status())
+
+// === strings5__v21_str_eq_numeric_text ===
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] && echo strgt || echo strle $
+trust $ [ "\${nameof(a)}" -gt "\${nameof(b)}" ] && echo numgt $
+if not ("1e3" == "1000") {
+    echo("notsame")
+}
+trust $ [[ -z "" && -n "x" ]] && echo zn $
+exit(status())
+
+// === strings5__w01_ansi_q_escape ===
+let s = ""
+trust $ {nameof(s)}=\$'x\\\\y\\tz' $
+trust $ printf '%s|\\n' "\${nameof(s)}" $
+echo(s)
+
+// === strings5__w02_ansi_quote_in_func ===
+trust $ show() \{ printf '[%s]\\n' "\$1"; } $
+trust $ show \$'it\\'s' $
+trust $ show \$'a\\x41\\101\\e[0m' | od -c | head -1 $
+exit(status())
+
+// === strings5__w03_ansi_c_in_var_concat ===
+let nl = ""
+trust $ {nameof(nl)}=\$'\\n' $
+let s = "one{nl}two"
+trust $ printf '%s\\n' "\${nameof(s)}" $
+exit(status())
+
+// === strings5__w04_ansi_dollar_cmd ===
+let x = ""
+trust $ {nameof(x)}=\$'dollar\\x24sign' $
+echo(x)
+let y = ""
+trust $ {nameof(y)}=\$'brace\\x7bx\\x7d' $
+echo(y)
+
+// === strings5__x01_pattern_ansi_tab ===
+let s = ""
+trust $ {nameof(s)}=\$'col1\\tcol2\\tcol3' $
+trust $ echo "\$\{{nameof(s)}//\$'\\t'/ | }" $
+trust $ echo "\$\{{nameof(s)}%%\$'\\t'*}" $
+let first = ""
+trust $ {nameof(first)}=\$'head\\nbody' $
+trust $ echo "\$\{{nameof(first)}%%\$'\\n'*}" $
+exit(status())
+
+// === strings5__x02_replace_dollar_backslash ===
+let s = "C:\\dir\\$x"
+trust $ echo "\$\{{nameof(s)}//\\\\/\\/}" $
+trust $ echo "\$\{{nameof(s)}//\\\$/D}" $
+let t = "a$b"
+trust $ echo "\$\{{nameof(t)}//\\\$/\\\$\\\$}" $
+exit(status())
+
+// === strings5__x03_dash_text_test ===
+for x in ["-n", "-e", "", "--", "a=b"] {
+    if x == "-n" {
+        echo("is-n")
+    } else {
+        if x != "" {
+            echo("other:{x}")
+        } else {
+            echo("empty")
+        }
+    }
+}
+trust $ test "x" != "" && echo ne $
+exit(status())
+
+// === strings5__x04_case_var_pattern ===
+let pat = "foo*"
+for s in ["foobar", "bar", "foo*"] {
+    trust $ case \${nameof(s)} in "\${nameof(pat)}") echo "literal:\${nameof(s)}" ;; \${nameof(pat)}) echo "glob:\${nameof(s)}" ;; esac $
+}
+
+// === strings5__x05_default_cmd_subst ===
+trust $ unset v $
+trust $ echo "\$\{v:-\$(echo fallback text)}" $
+let w = ""
+trust $ echo "\$\{{nameof(w)}:-"quoted \$(printf '%s' 'x')"}" $
+exit(status())
+
+// === strings5__x07_text_plus_equals_cond ===
+let list = ""
+for n in [1, 2, 3] {
+    list = list == "" then "{n}" else list + ", {n}"
+}
+echo(list)
+trust $ [[ \${nameof(list)} == *"2"* ]] $
+if status() == 0 {
+    echo("has 2")
+}
+trust $ echo "\$\{{nameof(list)}//[^0-9]/}" $
+exit(status())
+
+// === strings5__x08_tr_in_subst_parens ===
+let up = trust $ echo "mixed Case (text)" | tr '[:lower:]' '[:upper:]' $
+echo(up)
+let x = trust $ echo "a-b_c" | tr -d '_-' $
+echo(x)
+trust $ echo "\$(echo "\${nameof(x)}" | tr 'a-c' 'A-C')" $
+exit(status())
+
+// === strings5__x09_brace_text_expand ===
+let p = "pre"
+trust $ echo \{a,b}\${nameof(p)} $
+echo("\{a,b}{p}")
+trust $ echo \$\{{nameof(p)}}\{1..3} $
+let x = "\{x,y}"
+echo(x)
+
+// === strings5__x10_read_backslash_text ===
+let line = ""
+trust $ read {nameof(line)} <<< 'a\\tb \\\\ end' $
+echo(line)
+trust $ read -r {nameof(line)} <<< 'a\\tb \\\\ end' $
+echo(line)
+trust $ printf '%s\\n' "\$\{{nameof(line)}//\\\\/SL}" $
+exit(status())
+
+// === strings5__y01_printf_b_stop_c ===
+trust $ printf '%b' 'one\\ntwo\\c' $
+trust $ printf 'after\\n' $
+trust $ printf '%b\\n' 'a\\0101b' $
+exit(status())
+
+// === strings5__y02_star_join_ifs ===
+trust $ f() \{ IFS='|'; echo "\$*"; } $
+trust $ f "a b" c $
+trust $ g() \{ local IFS=-; echo "\$*" "\$@"; } $
+trust $ g x "y z" $
+exit(status())
+
+// === strings5__y03_printf_v_loop_text ===
+let out = ""
+for w in ["foo", "bar baz"] {
+    let tmp = ""
+    trust $ printf -v {nameof(tmp)} '<%s>' "\${nameof(w)}" $
+    out = out + tmp
+}
+echo(out)
+trust $ printf '%s\\n' "\$\{{nameof(out)}@Q}" $
+exit(status())
+
+// === strings5__y04_var_prefix_names ===
+trust $ name_a=1 $
+trust $ name_b=2 $
+trust $ other=3 $
+trust $ for v in "\$\{!name_@}"; do echo "\$v=\$\{!v}"; done $
+trust $ echo "\$\{!name_*}" $
+exit(status())
+
+// === strings5__y05_substr_loop_reverse ===
+trust $ rev() \{ local s=\$1 out="" i; for (( i=\$\{#s}-1; i>=0; i-- )); do out+=\$\{s:i:1}; done; printf '%s' "\$out"; } $
+trust $ rev "ab c\\\$d" $
+echo("")
+let r = trust $ rev "xyz" $
+echo(r)
+
+// === strings5__y06_append_uninit_in_loop ===
+let out = ""
+for w in ["a", "b", "c"] {
+    out = out + w
+}
+echo(out)
+
+// === strings5__y07_append_uninit_in_loop_printf ===
+let out = ""
+for w in ["a", "b"] {
+    let tmp = ""
+    trust $ printf -v {nameof(tmp)} '<%s>' "\${nameof(w)}" $
+    out = out + tmp
+}
+echo(out)
+
+// === strings5__y08_append_uninit_plain ===
+let out = ""
+trust $ {nameof(out)}+=x $
+echo(out)
+
+// === strings5__y09_append_uninit_loop_nonappend ===
+let out = ""
+for w in ["a", "b", "c"] {
+    out = "{out}{w}"
+}
+echo(out)
+
+// === strings5__y10_append_uninit_printf_only ===
+let tmp = ""
+trust $ printf -v {nameof(tmp)} '<%s>' "x" $
+echo(tmp)
+
+// === strings5__y11_append_init_loop ===
+let out = ""
+for w in ["a", "b", "c"] {
+    out = out + w
+}
+echo(out)
+
+// === strings5__y12_append_uninit_echo_in_loop ===
+let out = ""
+for w in ["a", "b", "c"] {
+    out = out + w
+    echo(out)
+}
+
+// === strings6__a01_slugify ===
+fun slugify(arg1: Text) {
+    let s = arg1
+    trust $ {nameof(s)}="\$\{{nameof(s)},,}" $
+    trust $ {nameof(s)}="\$\{{nameof(s)}// /-}" $
+    trust $ {nameof(s)}="\$\{{nameof(s)}//[^a-z0-9-]/}" $
+    while true {
+        trust $ [[ "\${nameof(s)}" == *--* ]] $
+        if status() != 0 { break }
+        trust $ {nameof(s)}="\$\{{nameof(s)}//--/-}" $
+    }
+    echo(s)
+}
+slugify("Hello World  From Bash!")
+slugify("  Multiple   Spaces--and_Symbols?? ")
+
+// === strings6__a02_word_wrap ===
+let text = "the quick brown fox jumps over the lazy dog and keeps running far away"
+let width = 16
+let line = ""
+trust $ for word in \${nameof(text)}; do if (( \$\{#{nameof(line)}} + \$\{#word} + 1 > {nameof(width)} )) && [ -n "\${nameof(line)}" ]; then echo "\${nameof(line)}"; {nameof(line)}="\$word"; else if [ -z "\${nameof(line)}" ]; then {nameof(line)}="\$word"; else {nameof(line)}="\${nameof(line)} \$word"; fi; fi; done $
+trust $ [ -n "\${nameof(line)}" ] && echo "\${nameof(line)}" $
+exit(status())
+
+// === strings6__a03_center_pad ===
+trust $ center() \{ local text=\$1 width=\$2 fill=\$\{3:- }; local total=\$(( width - \$\{#text} )); local left=\$(( total / 2 )) right=\$(( total - total / 2 )); local out=""; printf -v out '%*s' "\$left" ''; out=\$\{out// /\$fill}; local r=""; printf -v r '%*s' "\$right" ''; r=\$\{r// /\$fill}; printf '[%s%s%s]\\n' "\$out" "\$text" "\$r"; } $
+trust $ center "title" 11 $
+trust $ center "ab" 9 '*' $
+trust $ center "odd" 8 '.' $
+exit(status())
+
+// === strings6__a04_title_case ===
+trust $ title() \{ local out="" w first rest; for w in \$1; do first=\$\{w:0:1}; rest=\$\{w:1}; out+="\$\{first^^}\$\{rest,,} "; done; printf '%s\\n' "\$\{out% }"; } $
+trust $ title "the GREAT gatsby of  westEgg" $
+let s = trust $ title "a b" $
+echo("<{s}>")
+
+// === strings6__a05_reverse_words ===
+fun reverse_words(arg1: Text) {
+    let words = [Text]
+    trust $ local {nameof(words)}=(\$1) $
+    let i = ""
+    let res = ""
+    trust $ for (( {nameof(i)}=\$\{#{nameof(words)}[@]}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(res)}+="\$\{{nameof(words)}[{nameof(i)}]}"; (( {nameof(i)} > 0 )) && {nameof(res)}+=" "; done $
+    echo(res)
+}
+reverse_words("one two three four")
+reverse_words("single")
+
+// === strings6__a06_count_vowels ===
+let text = "Programming in Bash is Fun, isn't it?"
+let count = 0
+let vowels = "aeiouAEIOU"
+trust $ for (( i=0; i<\$\{#{nameof(text)}}; i++ )); do ch=\$\{{nameof(text)}:i:1}; case "\${nameof(vowels)}" in *"\$ch"*) (( {nameof(count)}++ )) ;; esac; done $
+echo("vowels: {count}")
+let stripped = ""
+trust $ {nameof(stripped)}=\$\{{nameof(text)}//[^aeiouAEIOU]/} $
+echo("stripped: {stripped} {len(stripped)}")
+
+// === strings6__a07_caesar ===
+fun caesar(arg1: Text, arg2: Text): Text {
+    let input = arg1
+    let shift_n = arg2
+    let out = ""
+    let c = ""
+    let i = ""
+    let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let lower = "abcdefghijklmnopqrstuvwxyz"
+    trust $ for (( {nameof(i)}=0; {nameof(i)}<\$\{#{nameof(input)}}; {nameof(i)}++ )); do {nameof(c)}=\$\{{nameof(input)}:{nameof(i)}:1}; if [[ \${nameof(c)} == [A-Z] ]]; then idx=\$(( ( \$(printf '%d' "'\${nameof(c)}") - 65 + {nameof(shift_n)} ) % 26 )); {nameof(out)}+=\$\{{nameof(upper)}:idx:1}; else if [[ \${nameof(c)} == [a-z] ]]; then idx=\$(( ( \$(printf '%d' "'\${nameof(c)}") - 97 + {nameof(shift_n)} ) % 26 )); {nameof(out)}+=\$\{{nameof(lower)}:idx:1}; else {nameof(out)}+=\${nameof(c)}; fi; fi; done $
+    return out
+}
+let enc = caesar("Hello, World!", "3")
+echo(enc)
+echo(caesar(enc, "23"))
+
+// === strings6__a08_palindrome ===
+trust $ is_pal() \{ local s=\$\{1//[^[:alnum:]]/}; s=\$\{s,,}; local n=\$\{#s} i; for (( i=0; i<n/2; i++ )); do if [[ \$\{s:i:1} != "\$\{s:n-1-i:1}" ]]; then return 1; fi; done; return 0; } $
+for p in ["A man, a plan, a canal: Panama", "Bash", "racecar", "ab-ba", ""] {
+    trust $ is_pal "\${nameof(p)}" $
+    if status() == 0 {
+        echo("yes: '{p}'")
+    } else {
+        echo("no: '{p}'")
+    }
+}
+
+// === strings6__a09_headers ===
+let headers = "Content-Type: text/html
+X-Count:  42  
+X-Note: a: b: c
+Empty:
+bad line without colon
+Accept-Language:en"
+trust $ declare -A h $
+trust $ while IFS= read -r line; do [[ \$line != *:* ]] && \{ echo "skip: \$line"; continue; }; key=\$\{line%%:*}; val=\$\{line#*:}; val=\$\{val#"\$\{val%%[![:space:]]*}"}; val=\$\{val%"\$\{val##*[![:space:]]}"}; h[\$key]=\$val; done <<< "\${nameof(headers)}" $
+for k in ["Content-Type", "X-Count", "X-Note", "Empty", "Accept-Language"] {
+    trust $ echo "\${nameof(k)}=[\$\{h[\${nameof(k)}]}]" $
+}
+
+// === strings6__a10_extract_numbers ===
+let text = "Order 12 has 3 items costing 45.50 and -7 credits, id=ab99x"
+let nums = [Text]
+let tmp = text
+while true {
+    trust $ [[ \${nameof(tmp)} =~ (-?[0-9]+(\\.[0-9]+)?) ]] $
+    if status() != 0 { break }
+    trust $ {nameof(nums)}+=("\$\{BASH_REMATCH[1]}") $
+    trust $ {nameof(tmp)}=\$\{{nameof(tmp)}#*"\$\{BASH_REMATCH[1]}"} $
+}
+trust $ printf '%s\\n' "\$\{{nameof(nums)}[@]}" $
+echo("count={len(nums)}")
+
+// === strings6__a11_loop_mutate_cond ===
+let s = "aaa:bbb:ccc"
+let n = 0
+while true {
+    trust $ [[ \${nameof(s)} == *:* ]] $
+    if status() != 0 { break }
+    trust $ {nameof(s)}=\$\{{nameof(s)}#*:} $
+    n = n + 1
+    echo("rest={s} n={n}")
+}
+if s == "" {
+    echo("empty")
+} else {
+    echo("left: {s}")
+}
+let word = "x"
+for i in [1, 2, 3] {
+    word = word + "{i}"
+    if word == "x12" {
+        echo("match at {i}")
+    }
+}
+echo("final {word}")
+
+// === strings6__a12_printf_v_build ===
+let buf = ""
+for i in [1, 2, 3] {
+    let piece = ""
+    trust $ printf -v {nameof(piece)} '%02d:%s;' "\${nameof(i)}" "item\${nameof(i)}" $
+    buf = buf + piece
+}
+echo(buf)
+let table = ""
+trust $ printf -v {nameof(table)} '%-6s|%6s\\n' name value $
+let table2 = ""
+trust $ printf -v {nameof(table2)} '%s%s' "\${nameof(table)}" "x-y" $
+trust $ printf '%s' "\${nameof(table2)}" $
+echo("")
+echo("len {len(table2)}")
+
+// === strings6__a13_special_compare ===
+let a = "*"
+let b = "a b"
+let c = "$x"
+if a == "*" {
+    echo("star eq")
+}
+if b == "a b" {
+    echo("space eq")
+}
+if c == "$x" {
+    echo("dollar eq")
+}
+if a == "*" {
+    echo("star2")
+}
+if "x\\y" == "x\\y" {
+    echo("bs eq")
+}
+if "a]b" == "a]b" {
+    echo("bracket eq")
+}
+if "-n" == "-n" {
+    echo("dash eq")
+}
+if "~" == "~" {
+    echo("tilde eq")
+}
+trust $ [[ "a|b" != "a" ]] && echo "pipe neq" $
+exit(status())
+
+// === strings6__a14_multichar_split ===
+let data = "alpha::beta::::gamma::delta"
+let sep = "::"
+let rest = data
+let parts = [Text]
+while true {
+    trust $ [[ \${nameof(rest)} == *"\${nameof(sep)}"* ]] $
+    if status() != 0 { break }
+    trust $ {nameof(parts)}+=("\$\{{nameof(rest)}%%"\${nameof(sep)}"*}") $
+    trust $ {nameof(rest)}=\$\{{nameof(rest)}#*"\${nameof(sep)}"} $
+}
+parts += [rest]
+for p in parts {
+    echo("<{p}>")
+}
+echo("n={len(parts)}")
+
+// === strings6__a15_split_multichar_func ===
+fun split_on(arg1: Text, arg2: Text) {
+    let str = arg1
+    let delim = arg2
+    let item = ""
+    let out = [Text]
+    while str != "" {
+        trust $ [[ \${nameof(str)} == *"\${nameof(delim)}"* ]] $
+        if status() == 0 {
+            trust $ {nameof(item)}=\$\{{nameof(str)}%%"\${nameof(delim)}"*} $
+            trust $ {nameof(str)}=\$\{{nameof(str)}#*"\${nameof(delim)}"} $
+        } else {
+            item = str
+            str = ""
+        }
+        out += [item]
+    }
+    trust $ printf '%s\\n' "\$\{{nameof(out)}[@]}" $
+}
+split_on("a->b->c", "->")
+trust $ echo --- $
+split_on("x--", "--")
+
+// === strings6__a16_text_join_sep ===
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out+="\$sep\$x"; fi; done; printf '%s' "\$out"; } $
+trust $ join ", " apple "big pear" cherry $
+echo("")
+trust $ join "|" $
+echo("[empty]")
+trust $ join "" a b c $
+echo("")
+
+// === strings6__a17_cmd_text_loop_cond ===
+let lines_var = trust $ printf 'ok\\nerror: disk\\nok\\nwarn: cpu\\nerror: net' $
+let errors = ""
+let count = 0
+trust $ while IFS= read -r l; do case \$l in error:*) {nameof(errors)}+="\$\{l#error: }, "; (( {nameof(count)}++ )) ;; esac; done <<< "\${nameof(lines_var)}" $
+trust $ {nameof(errors)}=\$\{{nameof(errors)}%, } $
+echo("{count} errors: {errors}")
+trust $ [[ \${nameof(errors)} == *disk* && \${nameof(count)} -eq 2 ]] $
+if status() == 0 {
+    echo("both")
+}
+
+// === strings6__a18_ifs_text_func ===
+trust $ csv_field() \{ local IFS=,; set -- \$1; echo "\$\{!2}"; } $
+trust $ row="name,age,city" $
+trust $ csv_field "\$row" 3 $
+trust $ x=\$(csv_field "a,b,c" 1) $
+trust $ echo "got \$x" $
+exit(status())
+
+// === strings6__a19_char_ops ===
+let s = "Hello"
+let i = 0
+trust $ for (( {nameof(i)}=0; {nameof(i)}<\$\{#{nameof(s)}}; {nameof(i)}++ )); do printf '%s:%d ' "\$\{{nameof(s)}:{nameof(i)}:1}" "'\$\{{nameof(s)}:{nameof(i)}:1}"; done $
+echo("")
+let first = ""
+trust $ {nameof(first)}=\$\{{nameof(s)}:0:1} $
+let last = ""
+trust $ {nameof(last)}=\$\{{nameof(s)}: -1} $
+trust $ echo "\${nameof(first)}\${nameof(last)} \$\{{nameof(s)}:1:-1} \$\{{nameof(s)}::2}" $
+let rev = ""
+trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(rev)}+=\$\{{nameof(s)}:{nameof(i)}:1}; done $
+echo(rev)
+
+// === strings6__a20_repeat_build ===
+trust $ repeat() \{ local str=\$1 n=\$2 out=""; while (( n-- > 0 )); do out+=\$str; done; echo "\$out"; } $
+let bar = trust $ repeat "=-" 5 $
+echo(bar)
+let line = trust $ repeat "_" 0 $
+echo("[{line}]")
+fun box(arg1: Int) {
+    let w = arg1
+    let top = ""
+    trust $ {nameof(top)}="+\$(repeat - "\${nameof(w)}")+" $
+    echo(top)
+    trust $ printf '|%-*s|\\n' "\${nameof(w)}" "hi" $
+    echo(top)
+}
+box(6)
+
+// === strings6__a22_numbers_in_text_pipeline ===
+let sum = 0
+trust $ while read -r n; do {nameof(sum)}=\$(( {nameof(sum)} + n )); done < <(echo "v1 10 x 20 y30" | tr ' ' '\\n' | grep -E '^[0-9]+\$') $
+echo("sum={sum}")
+let s = trust $ printf '%s' "abc123def45" | tr -cd '0-9' $
+echo("digits={s} len={len(s)}")
+
+// === strings6__a23_str_lines_accum ===
+let out = ""
+let i = 0
+while i < 3 {
+    let line = ""
+    trust $ printf -v {nameof(line)} 'row %d\\t[%s]' "\${nameof(i)}" "\$\{{nameof(i)}//[0-9]/x}" $
+    trust $ {nameof(out)}+="\${nameof(line)}"\$'\\n' $
+    i = i + 1
+}
+trust $ printf '%s' "\${nameof(out)}" | cat -A $
+trust $ [[ \${nameof(out)} == *"row 1"* ]] $
+if status() == 0 {
+    echo("found")
+}
+
+// === strings6__a24_quoted_glob_text ===
+let pat = "*.log"
+let names = ["a.log", "b.txt", "*.log"]
+for n in names {
+    trust $ [[ \${nameof(n)} == \${nameof(pat)} ]] $
+    if status() == 0 {
+        echo("glob: {n}")
+    }
+    if n == pat {
+        echo("literal: {n}")
+    }
+}
+
+// === strings6_min__repro_and_last ===
+let s = "abc"
+trust $ [[ \${nameof(s)} == z ]] && echo "yes" $
+exit(status())
+
+// === strings6_min__v1 ===
+let s = "abc"
+if s == "x" {
+    echo("yes")
+}
+echo("after")
+
+// === strings6_min__v3 ===
+let s = "abc"
+trust $ [ "\${nameof(s)}" = x ] && echo yes $
+exit(status())
+
+// === strings6_min__v4 ===
+let s = "abc"
+trust $ [ "\${nameof(s)}" = x ] && echo yes $
+echo("rc={status()}")
+
+// === strings6_min__v5 ===
+let s = "abc"
+if s == "x" {
+    echo("yes")
+}
+
+// === strings7__b01_hop_three_vars ===
+let a = "hello"
+let b = "{a} world"
+let c = b
+let d = "[{c}]"
+let e = ""
+trust $ {nameof(e)}=\$\{{nameof(d)}//o/0} $
+echo(e)
+trust $ printf '%s\\n' "\${nameof(c)}" "\${nameof(d)}" $
+exit(status())
+
+// === strings7__b02_func_returns_via_var ===
+let greeting = ""
+fun make_greet(name: Text) {
+    greeting = "Hi, {name}!  "
+}
+make_greet("Ann Lee")
+echo("[{greeting}]")
+make_greet(greeting)
+echo("[{greeting}]")
+
+// === strings7__b03_func_capture_quoted_spaces ===
+trust $ join() \{ local IFS=,; echo "\$*"; } $
+let items = ["a b", "c", ""]
+let r = trust $ join "\$\{{nameof(items)}[@]}" $
+echo("<{r}>")
+echo("len={len(r)}")
+
+// === strings7__b04_capture_then_substring ===
+fun get_path(): Text {
+    return "/usr/local/share/doc/readme.txt"
+}
+let p = get_path()
+trust $ echo "\$\{{nameof(p)}##*/} \$\{{nameof(p)}%/*} \$\{{nameof(p)}:5:5} \$\{#{nameof(p)}}" $
+trust $ echo "\$\{{nameof(p)}%%/*}|\$\{{nameof(p)}#*/}" $
+exit(status())
+
+// === strings7__b05_template_fill ===
+let tmpl = "Dear NAME, your order ORDER ships on DATE."
+let NAME = "Bob"
+let ORDER = "#42"
+let DATE = "Monday"
+let out = tmpl
+trust $ {nameof(out)}=\$\{{nameof(out)}/NAME/\${nameof(NAME)}} $
+trust $ {nameof(out)}=\$\{{nameof(out)}/ORDER/\${nameof(ORDER)}} $
+trust $ {nameof(out)}=\$\{{nameof(out)}/DATE/\${nameof(DATE)}} $
+echo(out)
+
+// === strings7__b06_template_loop_keys ===
+trust $ T="x=\{X} y=\{Y} z=\{Z}" $
+trust $ X=1 $
+trust $ Y=two $
+trust $ Z="three words" $
+trust $ keys=(X Y Z) $
+trust $ for k in "\$\{keys[@]}"; do val=\$\{!k}; T=\$\{T//\\\{\$k\\}/\$val}; done $
+trust $ echo "\$T" $
+exit(status())
+
+// === strings7__b07_read_ir_transform ===
+let src = ""
+trust $ {nameof(src)}=\$'  alpha  \\n\\tbeta\\n gamma \\n' $
+let out = ""
+trust $ while IFS= read -r line; do t=\$\{line#"\$\{line%%[![:space:]]*}"}; t=\$\{t%"\$\{t##*[![:space:]]}"}; {nameof(out)}+="<\$t>"\$'\\n'; done <<< "\${nameof(src)}" $
+trust $ printf '%s' "\${nameof(out)}" $
+exit(status())
+
+// === strings7__b08_read_ir_accumulate_count ===
+let data = "one
+two two
+three three three"
+let n = 0
+let joined = ""
+trust $ while IFS= read -r ln; do {nameof(n)}=\$(({nameof(n)}+1)); {nameof(joined)}="\${nameof(joined)}|\$ln"; done <<<"\${nameof(data)}" $
+echo("{n}: {joined}")
+
+// === strings7__b09_read_ir_backslashes ===
+trust $ printf '%s\\n' 'C:\\new\\tab' 'a\\\\b' > in.txt $
+let res = [Text]
+for line in trust lines("in.txt") {
+    res += ["[{line}]"]
+}
+trust $ echo "\$\{{nameof(res)}[*]}" $
+trust $ echo "\$\{#{nameof(res)}[0]} \$\{{nameof(res)}[1]}" $
+exit(status())
+
+// === strings7__b10_sort_strings_loop ===
+let words = ["pear", "Apple", "banana", "apple", "Cherry"]
+let sorted = trust $ printf '%s\\n' "\$\{{nameof(words)}[@]}" | sort $
+echo(sorted)
+let best = ""
+for w in words {
+    trust $ [[ -z \${nameof(best)} || \${nameof(w)} > \${nameof(best)} ]] $
+    if status() == 0 {
+        best = w
+    }
+}
+echo("max={best}")
+
+// === strings7__b11_compare_in_loop_min ===
+let min = "zzz"
+for s in ["mango", "kiwi", "fig", "apple"] {
+    trust $ [ "\${nameof(s)}" \\< "\${nameof(min)}" ] && {nameof(min)}=\${nameof(s)} $
+}
+echo("min={min}")
+
+// === strings7__b12_func_return_string_in_expansion ===
+trust $ label() \{ case \$1 in 1) echo "one" ;; 2) echo "two words" ;; *) echo "" ;; esac; } $
+trust $ echo "A:\$\{x:-\$(label 1)}" $
+trust $ echo "B:\$\{x:-\$(label 3)}:" $
+trust $ echo "C:\$(label 2 | tr ' ' _)" $
+trust $ echo "D:\$\{#\$(label 2)}" 2>/dev/null $
+trust $ echo "E:\$(label 2)\$(label 1)" $
+exit(status())
+
+// === strings7__b13_nested_cmdsubst_quotes ===
+let v = trust $ printf '%s' "it's \\"quoted\\"" $
+echo(v)
+let w = trust $ echo "\${nameof(v)}" | sed "s/'/Q/g" $
+echo(w)
+trust $ echo "\$(echo "\$(echo "deep \${nameof(v)}")")" $
+exit(status())
+
+// === strings7__b14_heredoc_template_var_fn ===
+trust $ title() \{ printf '%s' "\$\{1^}"; } $
+let name = "widget"
+trust $ cat <<<"Title: \$(title "\${nameof(name)}")
+Count: \$\{#{nameof(name)}}
+Quote: \\"\${nameof(name)}\\" 'literal'" $
+exit(status())
+
+// === strings7__b15_multiline_var_line_numbers ===
+let text = ""
+trust $ {nameof(text)}=\$'first\\nsecond line\\n\\nfourth' $
+let n = 0
+trust $ while IFS= read -r l; do {nameof(n)}=\$(({nameof(n)}+1)); printf '%02d|%-12s|%d\\n' "\${nameof(n)}" "\$l" "\$\{#l}"; done <<< "\${nameof(text)}" $
+trust $ echo "lines=\$(printf '%s\\n' "\${nameof(text)}" | wc -l)" $
+exit(status())
+
+// === strings7__b16_split_on_delim_read_ifs ===
+let rec = "name:Ann Lee:42::x"
+let f1 = ""
+let f2 = ""
+let f3 = ""
+let f4 = ""
+let f5 = ""
+trust $ IFS=: read -r {nameof(f1)} {nameof(f2)} {nameof(f3)} {nameof(f4)} {nameof(f5)} <<< "\${nameof(rec)}" $
+echo("[{f1}][{f2}][{f3}][{f4}][{f5}]")
+f2 = "changed {f2}"
+trust $ echo "[\${nameof(f2)}] \$\{{nameof(f2)}#changed }" $
+exit(status())
+
+// === strings7__b17_append_to_text_in_func_return ===
+let p = ""
+let result = ""
+trust $ build() \{ local acc="\$1"; shift; for {nameof(p)} in "\$@"; do acc="\$acc/\${nameof(p)}"; done; {nameof(result)}=\$acc; } $
+trust $ build "" usr local bin $
+echo(result)
+trust $ build "\${nameof(result)}" "x y" $
+echo(result)
+
+// === strings7__b18_printf_format_from_text ===
+let fmt = "%s=%s\\n"
+let pairs = ["a 1", "bb 22", "ccc 333"]
+for p in pairs {
+    trust $ set -- \${nameof(p)} $
+    trust $ printf "\${nameof(fmt)}" "\$1" "\$2" $
+}
+trust $ printf "\${nameof(fmt)}" "k" "v with % sign" $
+exit(status())
+
+// === strings7__b19_string_eq_ops_var_rhs ===
+let expect = "a b"
+let got = "a  b"
+if got == expect {
+    echo("same")
+} else {
+    echo("differ")
+}
+if got == "a  b" {
+    echo("literal-match")
+}
+let pat = "a*"
+trust $ [[ "\${nameof(expect)}" == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("glob-match")
+}
+if expect == pat {
+    echo("quoted-match")
+} else {
+    echo("quoted-nomatch")
+}
+
+// === strings7__b20_func_text_pipeline_loop ===
+trust $ upper() \{ tr 'a-z' 'A-Z'; } $
+fun rev_words(arg1: Text): Text {
+    let w = ""
+    let out = ""
+    trust $ for {nameof(w)} in \$1; do {nameof(out)}="\${nameof(w)} \${nameof(out)}"; done $
+    return trust $ echo "\$\{{nameof(out)}% }" $
+}
+let s = "the quick fox"
+let t = rev_words(s)
+trust $ echo "\${nameof(t)}" | upper $
+trust $ echo "\$(upper <<< "\${nameof(t)}")" $
+exit(status())
+
+// === strings7__b21_default_assign_from_func ===
+let CFG_HOME = ""
+trust $ cfg() \{ echo "\$\{{nameof(CFG_HOME)}:-/etc/app}"; } $
+trust $ : "\$\{LABEL:=\$(cfg)-main}" $
+trust $ echo "\$LABEL" $
+trust $ unset LABEL $
+let LABEL = ""
+trust $ {nameof(LABEL)}=\$\{{nameof(LABEL)}:-"none given"} $
+echo("[{LABEL}]")
+
+// === strings7__b22_accumulate_escaped_lines ===
+trust $ out="" $
+trust $ for f in 'a"b' "c'd" 'e\$f' 'g`h`'; do out+=\$(printf '%q' "\$f")" "; done $
+trust $ echo "\$out" $
+trust $ eval "set -- \$out" $
+trust $ for x in "\$@"; do echo "<\$x>"; done $
+exit(status())
+
+// === strings7__b23_printf_v_from_func ===
+trust $ fill() \{ printf -v "\$1" '%s-%s' "\$2" "\$\{3:-none}"; } $
+trust $ fill out1 x $
+trust $ fill out2 y "two parts" $
+trust $ echo "\$out1 / \$out2" $
+exit(status())
+
+// === strings7__b24_sorted_loop_join ===
+let list = "delta alpha charlie bravo"
+let sorted_str = ""
+trust $ for w in \$(printf '%s ' \${nameof(list)} | tr ' ' '\\n' | sort); do {nameof(sorted_str)}+="\$\{{nameof(sorted_str)}:+, }\$w"; done $
+echo(sorted_str)
+
+// === strings7__b25_text_fields_quoted_assign ===
+let name = "O\"Brien"
+let title = "The $5 'Bill'"
+let line = ""
+trust $ {nameof(line)}="\${nameof(name)}|\${nameof(title)}|\$\{{nameof(name)}//\\"/\\\\\\"}" $
+echo(line)
+let a = ""
+let b = ""
+let c = ""
+trust $ IFS='|' read -r {nameof(a)} {nameof(b)} {nameof(c)} <<< "\${nameof(line)}" $
+echo("{a} ## {b} ## {c}")
+
+// === strings7__m16c_ifs_read_reassign ===
+let b = ""
+trust $ IFS=: read -r a {nameof(b)} <<< "x:y" $
+b = "new {b}"
+echo("[{b}]")
+
+// === strings7__m16d_read_multi_reassign ===
+let b = ""
+trust $ read -r a {nameof(b)} <<< "x y" $
+b = "new {b}"
+echo("[{b}]")
+
+// === strings7__m16e_ifs_read_no_reassign ===
+let b = ""
+trust $ IFS=: read -r a {nameof(b)} <<< "x:y" $
+echo("[{b}]")
+
+// === strings8__x01_read_d_empty ===
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > data.txt $
+let whole = ""
+trust $ IFS= read -r -d '' {nameof(whole)} < data.txt $
+trust $ printf '[%s]\\n' "\${nameof(whole)}" $
+echo("len={len(whole)}")
+
+// === strings8__x02_mapfile_d_nul ===
+trust $ printf 'one\\0two\\0three' > nul.bin $
+let parts = [Text]
+trust $ mapfile -d '' -t {nameof(parts)} < nul.bin $
+echo("count={len(parts)}")
+for p in parts {
+    echo("<{p}>")
+}
+
+// === strings8__x03_prompt_transform_P ===
+let name = "hello\\nworld"
+trust $ echo "\$\{{nameof(name)}@P}" $
+let x = ""
+trust $ {nameof(x)}=\$'tab\\there' $
+trust $ echo "\$\{{nameof(x)}@E}" $
+trust $ echo "\$\{{nameof(x)}@Q}" $
+exit(status())
+
+// === strings8__x04_upper_attr_local ===
+fun f(arg1: Text) {
+    trust $ local -u up="\$1" $
+    trust $ local -l low $
+    trust $ low="\$1" $
+    trust $ printf '%s %s\\n' "\$up" "\$low" $
+}
+f("MixEd case")
+f("abc-XYZ")
+
+// === strings8__x05_declare_u_array ===
+trust $ declare -u words=(alpha beta) $
+trust $ words+=(gamma) $
+trust $ echo "\$\{words[*]}" $
+trust $ words[0]=zeta $
+trust $ echo "\$\{words[0]} \$\{#words[@]}" $
+exit(status())
+
+// === strings8__x06_printf_pad_empty ===
+let n = 0
+while n < 4 {
+    trust $ printf '%*s%s\\n' \$((4 - {nameof(n)})) "" "*" $
+    trust $ printf "%-6s|\\n" "row\${nameof(n)}" $
+    n = n + 1
+}
+trust $ printf '%5s|%-5s|\\n' ab cd $
+exit(status())
+
+// === strings8__x07_unicode_escape ===
+let s = ""
+trust $ {nameof(s)}=\$'été' $
+echo(len(s))
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ echo -e 'A\\x42\\103' $
+exit(status())
+
+// === strings8__x08_anchored_replace ===
+let path = "/usr/local/bin/tool"
+trust $ echo "\$\{{nameof(path)}/#\\/usr/OPT}" $
+trust $ echo "\$\{{nameof(path)}/%tool/app}" $
+let s = "xx xx xx"
+trust $ echo "\$\{{nameof(s)}//x/y}" "\$\{{nameof(s)}/#xx/Q}" "\$\{{nameof(s)}/%xx/Z}" $
+exit(status())
+
+// === strings8__x09_space_class_strip ===
+let t = ""
+trust $ {nameof(t)}=\$'  a \\t b\\n  ' $
+let u = ""
+trust $ {nameof(u)}=\$\{{nameof(t)}//[[:space:]]/} $
+echo("[{u}]")
+let v = ""
+trust $ {nameof(v)}=\$\{{nameof(t)}#"\$\{{nameof(t)}%%[![:space:]]*}"} $
+trust $ {nameof(v)}=\$\{{nameof(v)}%"\$\{{nameof(v)}##*[![:space:]]}"} $
+echo("[{v}]")
+
+// === strings8__x10_neg_offset_space ===
+let s = "filename.tar.gz"
+trust $ echo "\$\{{nameof(s)}: -3}" $
+trust $ echo "\$\{{nameof(s)}: -7:4}" $
+trust $ echo "\$\{{nameof(s)}:0:-3}" $
+let n = 5
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}:-{nameof(n)}}" $
+exit(status())
+
+// === strings8__x11_alt_and_error ===
+trust $ v="" $
+trust $ echo "[\$\{v:+set}] [\$\{v+set}] [\$\{v:-none}]" $
+let w = "x"
+trust $ echo "[\$\{{nameof(w)}:+yes}]" $
+trust $ echo "\$\{v:?must be set}" 2>/dev/null $
+echo("rc={status()}")
+echo("after")
+
+// === strings8__x12_array_slice_quoted ===
+let arr = ["one", "two", "three", "four", "five"]
+trust $ printf '%s,' "\$\{{nameof(arr)}[@]:1:2}" $
+echo("")
+trust $ printf '[%s]\\n' "\$\{{nameof(arr)}[@]: -2}" $
+trust $ set -- a b c d $
+trust $ printf '<%s>' "\$\{@:2}" $
+echo("")
+
+// === strings8__x13_bash_rematch_groups ===
+for line in ["key1=val_a", "bad line", "k2 = v2"] {
+    trust $ [[ \${nameof(line)} =~ ^([a-z0-9]+)[[:space:]]*=[[:space:]]*(.*)\$ ]] $
+    if status() == 0 {
+        trust $ echo "k=\$\{BASH_REMATCH[1]} v=\$\{BASH_REMATCH[2]}" $
+    } else {
+        echo("no match: {line}")
+    }
+}
+
+// === strings8__x14_numeric_check_case ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun is_int(arg1: Text): Null? {
+    if {
+        arg1 == "" or bash_glob_match(arg1, "*[!0-9]*") {
+            fail 1
+        }
+        else {
+            return null
+        }
+    }
+}
+for v in ["42", "", "4x", "-7", "007"] {
+    trust is_int(v)
+    if status() == 0 {
+        echo("int: {v}")
+    } else {
+        echo("not: '{v}'")
+    }
+}
+
+// === strings8__x15_capitalize_chain ===
+trust $ cap() \{ local w=\$1; printf '%s%s\\n' "\$\{w:0:1}" "\$\{w:1}"; } $
+trust $ cap hello $
+trust $ cap "éclair" $
+let s = "the quick brown fox"
+let out = ""
+trust $ for w in \${nameof(s)}; do {nameof(out)}+="\$(cap "\$w") "; done $
+trust $ echo "\$\{{nameof(out)}% }" $
+exit(status())
+
+// === strings8__x16_heredoc_dash_tabs ===
+trust $ f() \{ cat <<<"indented \$1
+  keep two
+done"; } $
+trust $ f one $
+trust $ f two | wc -l $
+exit(status())
+
+// === strings8__x17_echo_c_stop ===
+trust $ echo -e "first\\csecond" $
+echo("never")
+trust $ echo -ne 'a\\tb\\n' $
+trust $ printf '%s\\n' "end" $
+exit(status())
+
+// === strings8__x18_wc_here_newline ===
+let s = "abc"
+trust $ wc -c <<< "\${nameof(s)}" $
+trust $ printf %s "\${nameof(s)}" | wc -c $
+let n = trust $ wc -l <<< "\$(printf 'x\\ny\\n')" $
+trust $ echo "lines=\$\{{nameof(n)}// /}" $
+exit(status())
+
+// === strings8__x19_printf_char_codes ===
+let hex = ""
+trust $ printf -v {nameof(hex)} '%x %X %o' 255 255 8 $
+echo(hex)
+trust $ printf '%c%c%c\\n' 72 105 33 $
+trust $ printf '%08.3f|%+d|%e\\n' 3.14159 5 1234.5 $
+exit(status())
+
+// === strings8__x20_slash_escape_var ===
+let p = "/a/b/c"
+let q = ""
+trust $ {nameof(q)}=\$\{{nameof(p)}//\\//_} $
+echo(q)
+let r = ""
+trust $ {nameof(r)}=\$\{{nameof(p)}////::} $
+echo(r)
+trust $ echo "\$\{{nameof(p)}//\\//\\\\}" $
+exit(status())
+
+// === strings8__x21_local_string_ops_func ===
+fun trim_all(arg1: Text) {
+    trust $ local IFS=' ' $
+    let out = ""
+    let word = ""
+    trust $ for {nameof(word)} in \$1; do {nameof(out)}="\${nameof(out)}\$\{{nameof(out)}:+,}\$\{{nameof(word)},,}"; done $
+    trust $ printf '%s\\n' "\${nameof(out)}" $
+}
+trim_all("  Alpha   BETA gamma ")
+trim_all("")
+
+// === strings8__x22_terse_oneliners ===
+let s = "a:b:c"
+trust $ IFS=: $
+trust $ set -- \${nameof(s)} $
+trust $ unset IFS $
+trust $ echo "\$# \$2" $
+let x = "hello"
+trust $ echo \$\{{nameof(x)}^^} \$\{{nameof(x)}^} \$\{{nameof(x)}:1:3} $
+let a = ["x", "y", "z"]
+trust $ echo \$\{{nameof(a)}[@]/y/Y} $
+echo(len(a))
+
+// === strings8__x23_defensive_quoting ===
+trust $ set -u $
+trust $ greet() \{ local name="\$\{1:-stranger}" greeting="\$\{2:-Hello}"; printf '%s, %s!\\n' "\$greeting" "\$name"; } $
+trust $ greet $
+trust $ greet "Ann Lee" "Hi" $
+let names = ["x y", "z"]
+for n in names {
+    trust $ greet "\${nameof(n)}" $
+}
+trust $ echo "\$\{UNSET_VAR:-default}" $
+exit(status())
+
+// === strings8__x24_at_q_array_quote ===
+let arr = ["a b", "c\"d", "e'f", "$HOME"]
+trust $ printf '%s\\n' "\$\{{nameof(arr)}[@]@Q}" $
+trust $ echo "\$\{{nameof(arr)}[1]@Q}" $
+exit(status())
+
+// === strings8_min__m01_declare_u_scalar ===
+trust $ declare -u w=abc $
+trust $ echo "\$w" $
+exit(status())
+
+// === strings8_min__m02_declare_u_later ===
+trust $ declare -u w $
+trust $ w=abc $
+trust $ echo "\$w" $
+exit(status())
+
+// === strings8_min__m03_declare_l_scalar ===
+trust $ declare -l w=ABC $
+trust $ echo "\$w" $
+exit(status())
+
+// === strings8_min__m04_local_u_func ===
+fun f(arg1: Text) {
+    trust $ local -u w="\$1" $
+    trust $ echo "\$w" $
+}
+f("abc")
+
+// === strings8_min__m05_local_l_func ===
+fun f(arg1: Text) {
+    trust $ local -l w $
+    trust $ w="\$1" $
+    trust $ echo "\$w" $
+}
+f("ABC")
+
+// === strings8_min__m06_declare_u_array ===
+trust $ declare -u a=(x y) $
+trust $ echo "\$\{a[*]}" $
+exit(status())
+
+// === strings8_min__m07_declare_u_reassign ===
+trust $ declare -u w=abc $
+trust $ w=def $
+trust $ echo "\$w" $
+exit(status())
+
+// === strings8_min__m08_declare_u_append ===
+trust $ declare -u w=abc $
+trust $ w+=xyz $
+trust $ echo "\$w" $
+exit(status())
+
+// === strings8_min__m09_declare_u_expand ===
+trust $ declare -u w=abc $
+trust $ echo "\$\{w}" $
+trust $ echo \$w $
+exit(status())
+
+// === strings9__x01_dollar_escapes_in_strings ===
+let v = 7
+echo("$v is $v and cost \\{v}")
+echo("brace $\{v} and back\\slash")
+echo("$v \"quoted\" \\n")
+
+// === strings9__x02_attr_a_and_arr_Q ===
+let arr = ["x y", "q\"z"]
+trust $ printf '%s\\n' "\$\{{nameof(arr)}[@]@Q}" $
+trust $ echo "\$\{{nameof(arr)}[0]@a}" $
+exit(status())
+
+// === strings9__x03_unicode_escape_printf ===
+trust $ printf 'Aé\\n' $
+let s = ""
+trust $ {nameof(s)}=\$'B' $
+echo(s)
+
+// === strings9__x05_assign_concat_quotes_mixed ===
+let a = "x\"y"
+let b = "'z"
+let c = "{a}{b}\"\\"
+echo("{c} {len(c)}")
+trust $ printf '%s\\n' "\${nameof(c)}" | od -c | head -1 $
+exit(status())
+
+// === strings9__x06_substr_in_func_positional ===
+trust $ mid() \{ local s=\$1; echo "\$\{s:\$\{2}:\$\{3}}"; } $
+trust $ mid "abcdefghij" 2 3 $
+trust $ mid "abcdefghij" 7 $
+exit(status())
+
+// === strings9__y01_nested_default_expansion ===
+let a = ""
+let b = ""
+let c = "deep"
+trust $ echo "\$\{{nameof(a)}:-\$\{{nameof(b)}:-\${nameof(c)}}}" $
+trust $ echo "\$\{{nameof(a)}:-\$\{{nameof(b)}:-}}end" $
+exit(status())
+
+// === strings9__y02_vowel_class_pattern_var ===
+let pat = "[aeiou]"
+let s = "education"
+trust $ echo "\$\{{nameof(s)}//\${nameof(pat)}/}" $
+trust $ echo "\$\{{nameof(s)}//[[:upper:]]/}" $
+exit(status())
+
+// === strings9__y03_regex_bash_rematch_loop ===
+let re = "^([a-z]+)=([0-9]+)$"
+for line in ["x=1", "yy=22", "bad"] {
+    trust $ [[ \${nameof(line)} =~ \${nameof(re)} ]] $
+    if status() == 0 {
+        trust $ echo "\$\{BASH_REMATCH[1]} -> \$\{BASH_REMATCH[2]}" $
+    } else {
+        echo("no: {line}")
+    }
+}
+
+// === strings9__y04_read_n_here ===
+let first = ""
+trust $ read -r -n 3 {nameof(first)} <<< "abcdef" $
+echo("first={first}")
+
+// === strings9__y05_read_d_empty_delim ===
+let doc = ""
+trust $ IFS= read -r -d '' {nameof(doc)} <<<'line one
+line two' $
+echo("[{doc}]")
+
+// === strings9__y06_newline_replace_pattern ===
+let s = ""
+trust $ {nameof(s)}=\$'a\\nb\\nc' $
+trust $ echo "\$\{{nameof(s)}//\$'\\n'/ }" $
+trust $ echo "\$\{{nameof(s)}//\$'\\n'/,}" | cat -A $
+exit(status())
+
+// === strings9__y07_prefix_suffix_anchor ===
+let f = "pre_name_pre"
+trust $ echo "\$\{{nameof(f)}/#pre_/}" $
+trust $ echo "\$\{{nameof(f)}/%_pre/}" $
+trust $ echo "\$\{{nameof(f)}/#name/X}" $
+exit(status())
+
+// === strings9__y08_case_pattern_constrained ===
+let s = "hello aeiou world"
+trust $ echo "\$\{{nameof(s)},,[AEIOU]}" $
+trust $ echo "\$\{{nameof(s)}^^[hw]}" $
+exit(status())
+
+// === strings9__y09_negative_length_substr ===
+let s = "abcdefgh"
+trust $ echo "\$\{{nameof(s)}:0:-3}" $
+trust $ echo "\$\{{nameof(s)}: -4:-1}" $
+trust $ echo "\$\{{nameof(s)}:2:-6}|" $
+exit(status())
+
+// === strings9__y10_positional_slice_join ===
+trust $ set -- one two three four $
+trust $ echo "\$\{@:2}" $
+trust $ echo "\$\{*:3:1}" $
+trust $ shift 2 $
+trust $ echo "\$# [\$*]" $
+exit(status())
+
+// === strings9__y11_ifs_empty_star ===
+trust $ set -- a b c $
+trust $ IFS= $
+trust $ echo "\$*" $
+trust $ IFS=' ' $
+trust $ echo "\$*" $
+exit(status())
+
+// === strings9__y12_base_convert_strings ===
+let h = "ff"
+trust $ echo \$((16#\${nameof(h)})) \$((8#17)) \$((2#1010)) $
+trust $ printf '%o %X %x\\n' 64 255 4096 $
+trust $ printf '%c%c\\n' 65 66 $
+exit(status())
+
+// === strings9__y13_suffix_var_pattern ===
+let suf = ".log"
+for f in ["app.log", "app.txt", "server.log.log"] {
+    trust $ echo "\$\{{nameof(f)}%\${nameof(suf)}}" $
+    trust $ [[ \${nameof(f)} == *"\${nameof(suf)}" ]] && echo "  ends-with-log" $
+}
+
+// === strings9__y14_trim_space_class ===
+let s = "   padded text   "
+let t = ""
+trust $ {nameof(t)}=\$\{{nameof(s)}##*[![:space:]]} $
+trust $ {nameof(t)}=\$\{{nameof(s)}%%[[:space:]]*} $
+let u = ""
+trust $ {nameof(u)}=\$\{{nameof(s)}#"\$\{{nameof(s)}%%[![:space:]]*}"} $
+trust $ {nameof(u)}=\$\{{nameof(u)}%"\$\{{nameof(u)}##*[![:space:]]}"} $
+echo("[{u}]")
+let blank = "   "
+trust $ [[ -z \$\{{nameof(blank)}// /} ]] $
+if status() == 0 {
+    echo("blank")
+}
+
+// === strings9__y15_nocasematch_glob ===
+trust $ shopt -s nocasematch $
+for w in ["ABC", "abc", "AbC", "xyz"] {
+    if w == "abc" {
+        echo("{w} matches")
+    } else {
+        echo("{w} no")
+    }
+}
+
+// === strings9__y16_quoted_sub_in_pattern ===
+let hay = "the quick brown fox"
+let needle = "quick*"
+trust $ [[ \${nameof(hay)} == *"quick"* ]] $
+if status() == 0 {
+    echo("found1")
+}
+trust $ [[ \${nameof(hay)} == *\${nameof(needle)} ]] $
+if status() == 0 {
+    echo("found2")
+} else {
+    echo("nf2")
+}
+trust $ [[ \${nameof(hay)} == *"\${nameof(needle)}"* ]] $
+if status() == 0 {
+    echo("found3")
+} else {
+    echo("nf3")
+}
+
+// === strings9__y17_file_slurp_subst ===
+trust $ printf 'alpha\\nbeta\\n\\n\\n' > data.txt $
+let c = trust $ <data.txt $
+echo("[{c}]")
+trust $ echo "words=\$(wc -w < data.txt)" $
+exit(status())
+
+// === strings9__y18_dash_printf_arg ===
+let x = "-v"
+trust $ printf -- '%s\\n' "\${nameof(x)}" $
+trust $ printf '%s\\n' "-n" "-e" $
+echo("-- x")
+
+// === strings9__y19_heredoc_cmdsubst_trailing ===
+let t = trust $ cat <<<'first
+
+last' $
+echo("[{t}]")
+echo(len(t))
+
+// === strings9__y20_ansi_escape_strings ===
+let bold = ""
+trust $ {nameof(bold)}=\$'\\e[1m' $
+let reset = ""
+trust $ {nameof(reset)}=\$'\\e[0m' $
+let s = "{bold}title{reset}"
+trust $ echo "\${nameof(s)}" | cat -v $
+echo(len(s))
+
+// === strings9__y21_append_array_strings ===
+let names = [Text]
+names += ["Ann Lee"]
+names += ["O'Neil"]
+names += ["plain"]
+for n in names {
+    trust $ printf '<%s>' "\${nameof(n)}" $
+}
+echo("")
+trust $ echo "\$\{{nameof(names)}[@]//e/E}" $
+exit(status())
+
+// === strings9__y22_string_in_func_case_default ===
+trust $ classify() \{ case \$\{1:-} in "") echo "empty" ;; *[!0-9]*) echo "text:\$1" ;; *) echo "num:\$1" ;; esac; } $
+trust $ classify "" $
+trust $ classify 42 $
+trust $ classify "4x" $
+trust $ classify $
+exit(status())
+
+// === strings9__y23_printf_float_string_mix ===
+let v = trust $ printf '%5.2f|%-6s|%+d' 3.14159 ok 7 $
+echo(v)
+trust $ printf '%s\\n' "\$\{{nameof(v)}//|/ }" $
+exit(status())
+
+// === strings9__y24_echo_e_c_escape ===
+trust $ echo -e "one\\ttwo\\\\nthree" $
+trust $ echo -e "stop\\cafter" $
+echo("done")
+
+// === strings9__z01_printf_q_array ===
+let args = ["hello world", "a'b", "x$y"]
+trust $ printf '%q\\n' "\$\{{nameof(args)}[@]}" $
+exit(status())
+
+// === strings9__z02_at_Q_expansion ===
+let v = "it's here"
+trust $ echo "\$\{{nameof(v)}@Q}" $
+trust $ printf '%s\\n' "\$\{{nameof(v)}@U}" $
+exit(status())
+
+// === strings9__z03_plus_alt_empty ===
+let flag = ""
+let name = "bob"
+trust $ echo "[\$\{{nameof(flag)}:+-f \${nameof(flag)}}]" "[\$\{{nameof(name)}:+-n \${nameof(name)}}]" $
+exit(status())
+
+// === strings9__z04_prefix_names ===
+trust $ my_one=1 $
+trust $ my_two=2 $
+trust $ other=3 $
+trust $ for n in "\$\{!my_@}"; do echo "\$n=\$\{!n}"; done $
+exit(status())
+
+// === strings9__z05_reverse_chars ===
+let s = "stressed"
+let r = ""
+trust $ for (( i=\$\{#{nameof(s)}}-1; i>=0; i-- )); do {nameof(r)}+="\$\{{nameof(s)}:i:1}"; done $
+echo(r)
+
+// === strings9__z06_case_range_class ===
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+for c in ["a", "Z", "5", "_", "-"] {
+    if {
+        bash_glob_match(c, "[a-z]") {
+            echo("{c} lower")
+        }
+        bash_glob_match(c, "[A-Z]") {
+            echo("{c} upper")
+        }
+        bash_glob_match(c, "[0-9]") {
+            echo("{c} digit")
+        }
+        else {
+            echo("{c} other")
+        }
+    }
+}
+
+// === strings9__z07_printf_star_width ===
+let w = 6
+trust $ printf '[%*s]\\n' "\${nameof(w)}" abc $
+trust $ printf '[%-*s]\\n' 4 xy $
+trust $ printf '[%.*s]\\n' 2 hello $
+exit(status())
+
+// === strings9__z08_printf_repeat_trick ===
+let n = 5
+let line = trust $ printf '%.0s=' \$(seq 1 \${nameof(n)}) $
+echo(line)
+trust $ printf '%*s\\n' 3 '' | tr ' ' '*' $
+exit(status())
+
+// === strings9__z09_read_a_array ===
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "one two  three" $
+echo(len(parts))
+trust $ printf '<%s>\\n' "\$\{{nameof(parts)}[@]}" $
+exit(status())
+
+// === strings9__z10_read_csv_fields ===
+trust $ while IFS=, read -r name qty price; do total=\$((qty * price)); echo "\$name: \$total"; done <<< "apple,3,4
+pear,10,2
+kiwi,0,9" $
+exit(status())
+
+// === strings9__z11_tr_ranges ===
+let s = "Hello, World 42"
+trust $ echo "\${nameof(s)}" | tr 'a-zA-Z' 'n-za-mN-ZA-M' $
+trust $ echo "\${nameof(s)}" | tr -d '[:punct:]' $
+trust $ echo "\${nameof(s)}" | tr -s ' ' '_' $
+exit(status())
+
+// === strings9__z12_cut_chars ===
+let word = "abcdefgh"
+trust $ echo "\${nameof(word)}" | cut -c2-4 $
+trust $ echo "\${nameof(word)}" | cut -c1,8 $
+let x = trust $ echo "\${nameof(word)}" | cut -c3 $
+echo("got:{x}")
+
+// === strings9__z13_hex_escapes ===
+let s = ""
+trust $ {nameof(s)}=\$'\\x41\\x42\\x43' $
+echo(s)
+trust $ printf '%s\\n' \$'\\x7e' \$'a\\x20b' $
+echo("len={len(s)}")
+
+// === strings9__z14_heredoc_tab_dash_func ===
+fun show(arg1: Text, arg2: Int) {
+    trust $ cat <<<"name: \$1
+count: \$2" $
+}
+show("alpha", 3)
+
+// === strings9__z15_assoc_string_values ===
+trust $ declare -A greet $
+trust $ greet[en]="Hello there" $
+trust $ greet[fr]="Bonjour le monde" $
+for k in ["en", "fr"] {
+    trust $ echo "\${nameof(k)} -> \$\{greet[\${nameof(k)}]} (\$\{#greet[\${nameof(k)}]})" $
+}
+trust $ echo "\$\{greet[de]:-missing}" $
+exit(status())
+
+// === strings9__z16_indices_string_loop ===
+let arr = ["alpha", "beta", "gamma"]
+trust $ for i in "\$\{!{nameof(arr)}[@]}"; do echo "\$i:\$\{{nameof(arr)}[i]^}"; done $
+trust $ echo "\$\{{nameof(arr)}[*]: -2}" $
+exit(status())
+
+// === strings9__z17_ansi_concat_printf_b ===
+let msg = "a\\tb\\\\n"
+trust $ printf '%b|\\n' "\${nameof(msg)}" $
+trust $ printf "%s\\n" "\$\{{nameof(msg)}@E}" $
+exit(status())
+
+// === strings9__z18_multi_substitution_chain ===
+let path = "/usr/local/lib/some-file.tar.gz"
+let base = ""
+trust $ {nameof(base)}=\$\{{nameof(path)}##*/} $
+let stem = ""
+trust $ {nameof(stem)}=\$\{{nameof(base)}%%.*} $
+let ext = ""
+trust $ {nameof(ext)}=\$\{{nameof(base)}#*.} $
+let dir = ""
+trust $ {nameof(dir)}=\$\{{nameof(path)}%/*} $
+echo("{base}|{stem}|{ext}|{dir}")
+
+// === strings9__z19_numeric_string_compare ===
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] $
+if status() == 0 {
+    echo("str-greater")
+} else {
+    echo("str-less")
+}
+if (a as Int) > (b as Int) {
+    echo("num-greater")
+}
+trust $ [ "\${nameof(a)}" \\> "\${nameof(b)}" ] $
+if status() == 0 {
+    echo("bracket-greater")
+}
+
+// === strings9__z20_join_with_printf_v ===
+let items = ["x", "y", "z"]
+let joined = ""
+trust $ printf -v {nameof(joined)} '%s,' "\$\{{nameof(items)}[@]}" $
+trust $ {nameof(joined)}=\$\{{nameof(joined)}%,} $
+echo("[{joined}]")
+
+// === strings9__z21_sed_like_loop_var ===
+let text = "foo=1;bar=22;baz=333"
+let pairs = ""
+trust $ IFS=';' read -ra {nameof(pairs)} <<< "\${nameof(text)}" $
+trust $ for p in "\$\{{nameof(pairs)}[@]}"; do k=\$\{p%=*}; v=\$\{p#*=}; printf '%-5s|%4s|\\n' "\$k" "\$v"; done $
+exit(status())
+
+// === strings9__z22_func_string_out_quoted ===
+trust $ pad() \{ local s=\$1 n=\$2; printf '%s%s' "\$s" "\$(printf '%*s' \$((n - \$\{#s})) '')"; } $
+trust $ echo "[\$(pad ab 5)]" $
+trust $ echo "[\$(pad toolongvalue 3)]" $
+exit(status())
+
+// === strings9__z23_lowercase_each_word ===
+let sentence = "THE quick BROWN fox"
+let out = ""
+trust $ for w in \${nameof(sentence)}; do {nameof(out)}+="\$\{w,,} "; done $
+trust $ echo "\$\{{nameof(out)}% }" $
+trust $ echo "\$\{{nameof(sentence)},,}" "\$\{{nameof(sentence)}^^}" $
+exit(status())
+
+// === strings9__z24_brace_expand_text ===
+trust $ for f in file_\{a,b}.\{txt,md}; do echo "\$f"; done $
+trust $ echo \{x,y}\{1..3} | tr ' ' '\\n' | wc -l $
+exit(status())
+
+// === strings__s01_single_quotes ===
+let x = "hello $USER \"world\" \\n tab\\t"
+echo(x)
+echo("single \\\\ backslash")
+echo("")
+echo("a b c")
+
+// === strings__s02_double_escapes ===
+let v = 42
+echo("dollar: $v value: {v}")
+echo("quote: \" and backslash: \\")
+echo("back: `echo hi`")
+echo("brace: $\{v}")
+
+// === strings__s03_concat ===
+let a = "foo"
+echo("abc{a}")
+echo("{a}-{a}")
+let x = "presuf"
+echo(x)
+
+// === strings__s04_special_chars ===
+echo("braces \{ } and \{a,b}")
+echo("bang ! and hash # and tilde ~")
+echo("unicode: héllo wörld ✓ 日本")
+trust $ echo "backtick ` inside" $
+let s = "semi; pipe | amp & gt > lt <"
+echo(s)
+
+// === strings__s05_empty ===
+let e = ""
+echo("[{e}]")
+echo("[{e}]")
+echo("[ ]")
+let n = trust $ echo "" $
+echo("len={len(n)}")
+trust $ set -- "" x "" $
+trust $ echo "\$#" $
+trust $ echo "[\$1][\$2][\$3]" $
+exit(status())
+
+// === strings__s06_unquoted_spaces ===
+let v = "a   b    c"
+trust $ echo \${nameof(v)} $
+echo(v)
+trust $ set -- \${nameof(v)} $
+trust $ echo "\$#" $
+exit(status())
+
+// === strings__s07_globs ===
+trust $ mkdir -p gdir $
+trust $ touch gdir/a.txt gdir/b.txt gdir/c.log $
+let p = "gdir/*.txt"
+echo(p)
+trust $ echo \${nameof(p)} $
+echo("gdir/*.log")
+trust $ echo gdir/*.log $
+exit(status())
+
+// === strings__s08_default_expansion ===
+trust $ unset u $
+trust $ e="" $
+trust $ echo "\$\{u:-def1}" $
+trust $ echo "\$\{e:-def2}" $
+trust $ echo "\$\{e-def3}" $
+let x = "val"
+trust $ echo "\$\{{nameof(x)}:-def4}" "\$\{{nameof(x)}:+alt}" "\$\{u:+alt}" $
+trust $ echo "[\$\{u:-}]" $
+exit(status())
+
+// === strings__s09_assign_default ===
+trust $ unset u $
+trust $ echo "\$\{u:=assigned}" $
+trust $ echo "u=\$u" $
+let e = ""
+trust $ echo "\$\{{nameof(e)}:=filled}" $
+echo("e={e}")
+
+// === strings__s10_length ===
+let s = "hello world"
+echo(len(s))
+let e = ""
+echo(len(e))
+let t = "héllo"
+echo(len(t))
+
+// === strings__s11_substring ===
+let s = "abcdefgh"
+trust $ echo "\$\{{nameof(s)}:2}" $
+trust $ echo "\$\{{nameof(s)}:1:3}" $
+trust $ echo "\$\{{nameof(s)}: -3}" $
+trust $ echo "\$\{{nameof(s)}:0:-2}" $
+exit(status())
+
+// === strings__s12_replace ===
+let s = "foo bar foo baz"
+trust $ echo "\$\{{nameof(s)}/foo/X}" $
+trust $ echo "\$\{{nameof(s)}//foo/X}" $
+trust $ echo "\$\{{nameof(s)}/#foo/Y}" $
+trust $ echo "\$\{{nameof(s)}/%baz/Z}" $
+exit(status())
+
+// === strings__s13_case ===
+let s = "Hello World"
+trust $ echo "\$\{{nameof(s)}^^}" $
+trust $ echo "\$\{{nameof(s)},,}" $
+trust $ echo "\$\{{nameof(s)}^}" $
+trust $ echo "\$\{{nameof(s)},}" $
+exit(status())
+
+// === strings__s14_trim ===
+let f = "/home/user/archive.tar.gz"
+trust $ echo "\$\{{nameof(f)}%.*}" $
+trust $ echo "\$\{{nameof(f)}%%.*}" $
+trust $ echo "\$\{{nameof(f)}##*/}" $
+trust $ echo "\$\{{nameof(f)}#*/}" $
+trust $ echo "\$\{{nameof(f)}%/*}" $
+exit(status())
+
+// === strings__s15_append ===
+let s = "a"
+s = s + "b"
+s = s + " c"
+echo(s)
+let arr = [Text]
+let out = ""
+for i in [1, 2, 3] {
+    out = out + "{i},"
+}
+echo(out)
+
+// === strings__s16_reassign ===
+let x = "1"
+x = "{x} two"
+echo(x)
+let y = x
+x = "changed"
+echo("{y}|{x}")
+let name = "world"
+let greet = "hello {name}"
+name = "bob"
+echo(greet)
+
+// === strings__s17_echo_flags ===
+trust $ echo -n "no newline" $
+echo("")
+trust $ echo -e "tab\\there" $
+trust $ echo -e "line1\\nline2" $
+trust $ echo -ne "x\\ty\\n" $
+trust $ echo -e 'back\\\\slash' $
+echo("plain\\tno-e")
+
+// === strings__s18_echo_multi ===
+echo("one two three")
+echo("one two   three")
+echo("a  b")
+trust $ echo -- dashdash $
+trust $ echo -n -n x $
+echo("")
+
+// === strings__s19_printf ===
+trust $ printf '%s\\n' hello world $
+trust $ printf '%d items\\n' 5 $
+trust $ printf '%5s|%-5s|\\n' ab cd $
+trust $ printf '%05.2f\\n' 3.14159 $
+trust $ printf '%x %o %%\\n' 255 8 $
+trust $ printf 'a\\tb\\n' $
+trust $ printf '%s-%s\\n' 1 2 3 4 $
+exit(status())
+
+// === strings__s20_printf_v ===
+let msg = ""
+trust $ printf -v {nameof(msg)} 'value=%03d' 7 $
+echo(msg)
+let s = ""
+trust $ printf -v {nameof(s)} '%s %s' foo bar $
+echo("[{s}]")
+trust $ printf '%q\\n' "a b" $
+exit(status())
+
+// === strings__s21_quoted_var_names ===
+let name = "alpha"
+echo("{name}_suffix")
+echo("{name}_x")
+trust $ echo "\$name_x" $
+echo("{name}[0]")
+
+// === strings__s22_ansi_c_quote ===
+trust $ echo \$'tab\\there\\nnewline' $
+trust $ printf '%s\\n' \$'single\\'quote' $
+trust $ echo \$'\\x41\\x42' $
+exit(status())
+
+// === strings__s23_indirect ===
+trust $ target=hello $
+trust $ ref=target $
+trust $ echo "\$\{!ref}" $
+exit(status())
+
+// === strings__s24_printf_b_echo_E ===
+trust $ printf '%b\\n' 'a\\tb\\nc' $
+trust $ echo -E 'no\\tescape' $
+trust $ printf '%s\\n' "\$(printf 'x%.0s' 1 2 3)" $
+exit(status())
+
+// === strings__s25_pattern_replace ===
+let s = "hello vowels here"
+trust $ echo "\$\{{nameof(s)}//[aeiou]/}" $
+trust $ echo "\$\{{nameof(s)}//l*/L}" $
+let t = "a.b.c"
+trust $ echo "\$\{{nameof(t)}//./-}" $
+trust $ echo "\$\{{nameof(t)}/./_}" $
+exit(status())
+
+// === strings__s26_quoted_dollar_at ===
+trust $ set -- "one two" three $
+trust $ echo "args: \$*" $
+trust $ echo "count: \$#" $
+trust $ for a in "\$@"; do echo "[\$a]"; done $
+trust $ echo "joined: \$\{*}x" $
+exit(status())
+
+// === strings__s27_substr_var_offset ===
+let s = "0123456789"
+let n = 3
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}}" $
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}:{nameof(n)}}" $
+trust $ echo "\$\{{nameof(s)}:\${nameof(n)}-1:2}" $
+exit(status())
+
+// === strings_min__m01_indirect_dq ===
+trust $ a=hi $
+trust $ r=a $
+trust $ echo "\$\{!r}" $
+exit(status())
+
+// === strings_min__m02_indirect_unq ===
+trust $ a=hi $
+trust $ r=a $
+trust $ echo \$\{!r} $
+exit(status())
+
+// === strings_min__m04_offset_var_dq ===
+let s = "0123456789"
+let n = 3
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}}" $
+exit(status())
+
+// === strings_min__m05_offset_var_unq ===
+let s = "0123456789"
+let n = 3
+trust $ echo \$\{{nameof(s)}:{nameof(n)}} $
+exit(status())
+
+// === strings_min__m06_offset_literal_control ===
+let s = "0123456789"
+trust $ echo "\$\{{nameof(s)}:3}" $
+exit(status())
+
+// === strings_min__m07_length_var ===
+let s = "0123456789"
+let n = 3
+trust $ echo "\$\{{nameof(s)}:0:{nameof(n)}}" $
+exit(status())
+
+// === strings_min__m08_offset_dollar ===
+let s = "0123456789"
+let n = 3
+trust $ echo "\$\{{nameof(s)}:\${nameof(n)}}" $
+exit(status())
+
+// === strings_min__m09_offset_expr ===
+let s = "0123456789"
+trust $ echo "\$\{{nameof(s)}:1+2}" $
+exit(status())
+

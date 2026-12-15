@@ -1,8 +1,0 @@
-trust $ nums() \{ printf '%s\\n' 5 12 9; } $
-let total = 0
-let max = "0"
-trust $ while read -r n; do {nameof(total)}=\$(({nameof(total)} + n)); (( n > {nameof(max)} )) && {nameof(max)}=\$n; done < <(nums) $
-echo("total={total} max={max}")
-let avg = 0
-trust $ {nameof(avg)}=\$(( {nameof(total)} / \$(nums | wc -l) )) $
-echo("avg={avg}")

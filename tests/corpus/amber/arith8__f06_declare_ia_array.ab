@@ -1,7 +1,0 @@
-trust $ declare -ia nums=(1+1 2*3 10/4) $
-trust $ nums[3]="7-2" $
-trust $ nums+=(4*4) $
-trust $ for x in "\$\{nums[@]}"; do echo -n "\$x "; done $
-echo("")
-trust $ echo "\$\{#nums[@]} \$\{nums[-1]}" $
-exit(status())

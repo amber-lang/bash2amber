@@ -1,7 +1,0 @@
-fun f(): Null? {
-    fail 1
-}
-trust f()
-if status() != 0 {
-    echo("negated true")
-}

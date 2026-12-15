@@ -1,8 +1,0 @@
-let a = 0
-let b = 10
-while not ((a >= 5) or ((b <= 3) and ("{a}" != ""))) {
-    a = a + 1
-    b = b - 1
-    echo("a={a} b={b}")
-}
-echo("end a={a} b={b}")

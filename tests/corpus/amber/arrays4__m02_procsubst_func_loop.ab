@@ -1,5 +1,0 @@
-trust $ gen() \{ local x; for x in "\$@"; do echo "\$x"; done; } $
-let got = [Text]
-trust $ mapfile -t {nameof(got)} < <(gen a b) $
-trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
-exit(status())

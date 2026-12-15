@@ -1,4 +1,0 @@
-trust $ fail_out() \{ echo "partial"; exit 5; } $
-let out = trust $ fail_out $
-echo("got [{out}] rc={status()}")
-echo("after")

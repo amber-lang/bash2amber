@@ -1,6 +1,0 @@
-let line = "set width 10 ; set height 20 ; bogus ; set depth 3"
-let w = "0"
-trust $ IFS=';' $
-let h = ""
-trust $ for cmd in \${nameof(line)}; do IFS=' '; set -- \$cmd; cmd_name=\$1; if [ "\$cmd_name" = set ] && [ -n "\$2" ]; then case \$2 in width) {nameof(w)}=\$3 ;; height) {nameof(h)}=\$3 ;; *) echo "unknown key \$2" ;; esac; else if [ "\$cmd_name" != set ]; then echo "not a set: \$cmd_name"; continue; fi; fi; echo "after \$2: w=\${nameof(w)} h=\$\{{nameof(h)}:-unset}"; IFS=';'; done $
-echo("w={w} h={h}")

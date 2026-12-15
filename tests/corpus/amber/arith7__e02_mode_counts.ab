@@ -1,7 +1,0 @@
-let values = "2 3 3 5 2 3 8 5"
-trust $ declare -A count $
-trust $ for v in \${nameof(values)}; do count[\$v]=\$(( \$\{count[\$v]:-0} + 1 )); done $
-let best = "0"
-let mode = ""
-trust $ for k in "\$\{!count[@]}"; do c=\$\{count[\$k]}; if (( c > {nameof(best)} )); then {nameof(best)}=\$c; {nameof(mode)}=\$k; fi; done $
-echo("mode={mode} times={best}")

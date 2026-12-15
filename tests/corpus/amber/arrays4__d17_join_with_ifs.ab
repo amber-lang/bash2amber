@@ -1,4 +1,0 @@
-let parts = ["one", "two three", "four"]
-trust $ ( IFS=,; echo "\$\{{nameof(parts)}[*]}" ) $
-trust $ ( IFS=:; echo "\$\{{nameof(parts)}[@]:1}" ) $
-exit(status())

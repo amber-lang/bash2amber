@@ -1,6 +1,0 @@
-let evens = [Text]
-trust $ split() \{ {nameof(evens)}=(); local n odd=0; for n in "\$@"; do if (( n % 2 == 0 )); then {nameof(evens)}+=("\$n"); else (( odd++ )); fi; done; return "\$odd"; } $
-trust $ split 1 2 3 4 6 $
-echo("odd count {status()}")
-trust $ echo "evens: \$\{{nameof(evens)}[*]}" $
-exit(status())

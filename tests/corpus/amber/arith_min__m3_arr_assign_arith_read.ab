@@ -1,4 +1,0 @@
-let arr = ["10", "20", "30"]
-trust $ {nameof(arr)}[1]=\$(({nameof(arr)}[1] + 5)) $
-trust $ echo "\$\{{nameof(arr)}[1]}" $
-exit(status())

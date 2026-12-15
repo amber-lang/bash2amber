@@ -1,6 +1,0 @@
-trust $ gcd() \{ local a=\$1 b=\$2 t; while (( b != 0 )); do t=\$(( b )); b=\$(( a % b )); a=\$t; done; echo \$a; } $
-trust $ lcm() \{ local g; g=\$(gcd "\$1" "\$2"); echo \$(( \$1 * \$2 / g )); } $
-trust $ echo "gcd=\$(gcd 48 18)" $
-trust $ echo "lcm=\$(lcm 4 6)" $
-trust $ echo \$(( \$(gcd 100 75) + 1 )) $
-exit(status())

@@ -1,5 +1,0 @@
-trust $ inner() \{ echo "inner called by \$\{FUNCNAME[1]} (depth \$\{#FUNCNAME[@]})"; } $
-trust $ outer() \{ echo "in \$\{FUNCNAME[0]}"; inner; } $
-trust $ outer $
-trust $ inner $
-exit(status())

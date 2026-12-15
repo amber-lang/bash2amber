@@ -1,8 +1,0 @@
-let items = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
-let head = [Text]
-trust $ {nameof(head)}=("\$\{{nameof(items)}[@]:0:3}") $
-let tail = [Text]
-trust $ {nameof(tail)}=("\$\{{nameof(items)}[@]: -2}") $
-trust $ echo "head: \$\{{nameof(head)}[*]}" $
-trust $ echo "tail: \$\{{nameof(tail)}[*]}" $
-echo("count: {len(head)} {len(tail)}")

@@ -1,4 +1,0 @@
-trust $ printf 'Aé\\n' $
-let s = ""
-trust $ {nameof(s)}=\$'B' $
-echo(s)

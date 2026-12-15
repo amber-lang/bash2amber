@@ -1,7 +1,0 @@
-trust $ sum_to() \{ local n=\$1 acc=\$\{2:-0}; if [ "\$n" -le 0 ]; then echo "\$acc"; return; fi; sum_to \$((n - 1)) \$((acc + n)); } $
-trust $ sum_to 5 $
-trust $ sum_to 10 $
-trust $ digits() \{ local n=\$1 out=\$2; if (( n < 10 )); then echo "\$n\$out"; else digits "\$((n / 10))" "\$((n % 10))\$out"; fi; } $
-trust $ digits 90817 $
-trust $ digits 7 $
-exit(status())

@@ -1,5 +1,0 @@
-trust $ next_id() \{ local id=\$\{1:-0}; id=\$(( id + 1 )); echo "\$id"; } $
-let a = trust $ next_id $
-let b = trust $ next_id "\${nameof(a)}" $
-let c = trust $ next_id "\${nameof(b)}" $
-echo("{a} {b} {c}")

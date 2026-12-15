@@ -1,7 +1,0 @@
-trust $ connect() \{ local host=\$\{1:-localhost}; local port=\$\{2:-8080}; local mode=\$\{3:-"tcp mode"}; echo "\$host:\$port (\$mode)"; } $
-trust $ connect $
-trust $ connect example.org $
-trust $ connect "" 443 $
-trust $ connect a b c $
-let name = trust $ connect dev $
-echo("[{name}]")

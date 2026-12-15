@@ -1,5 +1,0 @@
-let s = ""
-trust $ {nameof(s)}=\$'a\\nb\\nc' $
-trust $ echo "\$\{{nameof(s)}//\$'\\n'/ }" $
-trust $ echo "\$\{{nameof(s)}//\$'\\n'/,}" | cat -A $
-exit(status())

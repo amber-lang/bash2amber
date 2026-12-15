@@ -1,4 +1,0 @@
-let item = ""
-trust $ list_items() \{ for {nameof(item)} in "\$@"; do echo "item: \${nameof(item)}"; done; } $
-trust $ list_items apple banana "cherry pie" $
-exit(status())

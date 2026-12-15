@@ -1,6 +1,0 @@
-trust $ declare -A score $
-trust $ score[zed]=3 $
-trust $ score[amy]=10 $
-trust $ score[bob]=7 $
-trust $ for name in \$(printf '%s\\n' "\$\{!score[@]}" | sort); do printf '%-5s %3d\\n' "\$name" "\$\{score[\$name]}"; done $
-exit(status())

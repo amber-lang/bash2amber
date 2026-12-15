@@ -1,3 +1,0 @@
-let s = "abc"
-trust $ [ "\${nameof(s)}" = x ] && echo yes $
-exit(status())

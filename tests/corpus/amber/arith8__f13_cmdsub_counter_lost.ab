@@ -1,6 +1,0 @@
-let count = 0
-let out = trust $ for i in 1 2 3; do {nameof(count)}=\$(({nameof(count)}+1)); echo x; done $
-echo("count={count}")
-trust $ echo "\${nameof(out)}" | wc -l $
-count = count + 10
-echo("count={count}")

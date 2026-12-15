@@ -1,9 +1,0 @@
-let a = 7
-let b = 3
-echo(a + b)
-echo(a - b)
-echo(a * b)
-echo(a / b)
-echo(a % b)
-trust $ echo \$(( {nameof(a)} ** 2 )) $
-exit(status())

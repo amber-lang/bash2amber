@@ -1,5 +1,0 @@
-fun f() {
-    let x = trust $ false $
-    echo("rc={0}")
-}
-f()

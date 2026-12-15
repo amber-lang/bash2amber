@@ -1,5 +1,0 @@
-let n = 3
-trust $ printf '%s\\n' "\${nameof(n)}" | head -n "\${nameof(n)}" $
-let count = 2
-trust $ seq 1 10 | tail -n \${nameof(count)} $
-exit(status())

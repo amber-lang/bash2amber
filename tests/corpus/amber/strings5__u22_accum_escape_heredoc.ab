@@ -1,8 +1,0 @@
-let buf = ""
-for name in ["A", "B$", "C\\D"] {
-    buf = buf + trust $ printf '%s=%q;' "\${nameof(name)}" "\${nameof(name)}" $
-}
-echo(buf)
-trust $ cat <<<"result: \${nameof(buf)}
-literal: \\\$buf" $
-exit(status())

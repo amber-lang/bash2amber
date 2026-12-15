@@ -1,5 +1,0 @@
-trust $ step() \{ echo "version one"; } $
-trust $ step $
-trust $ step() \{ echo "version two \$1"; } $
-trust $ step 2 $
-exit(status())

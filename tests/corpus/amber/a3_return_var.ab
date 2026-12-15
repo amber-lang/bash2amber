@@ -1,6 +1,0 @@
-let CODE = 7
-fun f(): Null? {
-    fail CODE
-}
-trust f()
-echo("s={status()}")

@@ -1,5 +1,0 @@
-let arr = ["x", "y"]
-trust $ cat <<<"items: \$\{{nameof(arr)}[*]}
-first: \$\{{nameof(arr)}[0]}
-count: \$\{#{nameof(arr)}[@]}" $
-exit(status())

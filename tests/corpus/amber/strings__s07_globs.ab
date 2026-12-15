@@ -1,8 +1,0 @@
-trust $ mkdir -p gdir $
-trust $ touch gdir/a.txt gdir/b.txt gdir/c.log $
-let p = "gdir/*.txt"
-echo(p)
-trust $ echo \${nameof(p)} $
-echo("gdir/*.log")
-trust $ echo gdir/*.log $
-exit(status())

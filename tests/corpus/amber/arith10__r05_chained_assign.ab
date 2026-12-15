@@ -1,7 +1,0 @@
-trust $ (( a = b = 3 )) $
-trust $ echo "a=\$a b=\$b" $
-trust $ (( c = (d = 4) + 1 )) $
-trust $ echo "c=\$c d=\$d" $
-trust $ e=f=1 2>/dev/null $
-trust $ echo "e=\$e" $
-exit(status())

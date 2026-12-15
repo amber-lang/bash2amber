@@ -1,7 +1,0 @@
-trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out+="\$sep\$x"; fi; done; printf '%s' "\$out"; } $
-trust $ join ", " apple "big pear" cherry $
-echo("")
-trust $ join "|" $
-echo("[empty]")
-trust $ join "" a b c $
-echo("")

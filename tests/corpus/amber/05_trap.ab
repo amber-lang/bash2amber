@@ -1,3 +1,0 @@
-trust $ cleanup() \{ echo "cleanup"; } $
-trust $ trap cleanup EXIT $
-echo("main")

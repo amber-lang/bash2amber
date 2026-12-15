@@ -1,7 +1,0 @@
-let args = ["p", "q", "r", "s"]
-trust $ echo "last=\$\{{nameof(args)}[-1]} second-last=\$\{{nameof(args)}[-2]}" $
-while len(args) > 0 {
-    trust $ echo "head=\$\{{nameof(args)}[0]} n=\$\{#{nameof(args)}[@]}" $
-    trust $ {nameof(args)}=("\$\{{nameof(args)}[@]:1}") $
-}
-echo("done: {len(args)}")

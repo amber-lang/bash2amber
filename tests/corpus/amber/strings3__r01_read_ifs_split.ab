@@ -1,6 +1,0 @@
-let line = "alpha:beta:gamma:delta"
-let a = ""
-let b = ""
-let c = ""
-trust $ IFS=: read -r {nameof(a)} {nameof(b)} {nameof(c)} <<< "\${nameof(line)}" $
-echo("a={a} b={b} c={c}")

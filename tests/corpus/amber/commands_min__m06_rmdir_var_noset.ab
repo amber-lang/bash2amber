@@ -1,3 +1,0 @@
-let d = "/tmp"
-trust $ rmdir "\${nameof(d)}" $
-echo("rc={status()}")

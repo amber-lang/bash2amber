@@ -1,8 +1,0 @@
-let c = 1
-let x = c != 0 then 10 else 20
-echo("x={x}")
-c = 0
-let y = c != 0 then 10 else 20
-echo("y={y}")
-let z = c != 0 then 1 else c + 5
-echo("z={z}")

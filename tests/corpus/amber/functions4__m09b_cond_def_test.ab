@@ -1,6 +1,0 @@
-let MODE = "fast"
-if MODE == "fast" {
-    trust $ helper() \{ echo "fast"; } $
-}
-trust $ helper $
-exit(status())

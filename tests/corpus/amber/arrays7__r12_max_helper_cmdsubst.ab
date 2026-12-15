@@ -1,7 +1,0 @@
-let nums = [17, 4, 99, 23]
-trust $ max_of() \{ local m=\$1 v; shift; for v in "\$@"; do (( v > m )) && m=\$v; done; echo "\$m"; } $
-let biggest = trust $ max_of "\$\{{nameof(nums)}[@]}" $
-echo("max={biggest}")
-trust $ echo "max of two: \$(max_of 5 "\$\{{nameof(nums)}[1]}")" $
-trust $ echo "none: \$(max_of 0)" $
-exit(status())

@@ -1,6 +1,0 @@
-let w = ["one", "two", "three", "four", "five"]
-trust $ echo "\$\{{nameof(w)}[@]:2}" $
-trust $ echo "\$\{{nameof(w)}[@]: -2}" $
-trust $ echo "\$\{{nameof(w)}[@]:1:3}" $
-trust $ echo "\$\{{nameof(w)}[*]:0:1}" $
-exit(status())

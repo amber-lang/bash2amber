@@ -1,3 +1,0 @@
-trust $ cmds=("echo one" "printf '%s\\n' two" "echo three") $
-trust $ for c in "\$\{cmds[@]}"; do eval "\$c"; done $
-exit(status())

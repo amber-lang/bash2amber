@@ -1,4 +1,0 @@
-trust $ IFS=":" $
-let parts = [Text]
-trust $ read -ra {nameof(parts)} <<< "a:b:c" $
-echo(len(parts))

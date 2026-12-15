@@ -1,5 +1,0 @@
-let nl = ""
-trust $ {nameof(nl)}=\$'\\n' $
-let s = "one{nl}two"
-trust $ printf '%s\\n' "\${nameof(s)}" $
-exit(status())

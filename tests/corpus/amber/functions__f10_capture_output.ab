@@ -1,5 +1,0 @@
-trust $ make_name() \{ echo "user_\$1"; } $
-let name = trust $ make_name 42 $
-echo("got: {name}")
-trust $ echo "inline: \$(make_name 7)" $
-exit(status())

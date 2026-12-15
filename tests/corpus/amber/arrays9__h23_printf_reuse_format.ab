@@ -1,3 +1,0 @@
-let arr = ["a", "b", "c"]
-trust $ printf '%s-%s\\n' "\$\{{nameof(arr)}[@]}" $
-exit(status())

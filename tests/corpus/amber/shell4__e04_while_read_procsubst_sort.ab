@@ -1,4 +1,0 @@
-trust $ printf '%s\\n' pear apple fig > words.txt $
-let count = 0
-trust $ while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}:\$w"; done < <(sort words.txt) $
-echo("total={count}")

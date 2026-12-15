@@ -1,5 +1,0 @@
-trust $ echo -e "first\\csecond" $
-echo("never")
-trust $ echo -ne 'a\\tb\\n' $
-trust $ printf '%s\\n' "end" $
-exit(status())

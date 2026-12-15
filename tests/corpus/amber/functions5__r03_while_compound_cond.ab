@@ -1,8 +1,0 @@
-let n = 0
-trust $ step() \{ {nameof(n)}=\$(({nameof(n)} + 1)); } $
-while true {
-    trust $ \{ step; [ "\${nameof(n)}" -lt 3 ]; } $
-    if status() != 0 { break }
-    echo("n={n}")
-}
-echo("end {n}")

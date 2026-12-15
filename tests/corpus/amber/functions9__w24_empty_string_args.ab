@@ -1,5 +1,0 @@
-trust $ count() \{ echo "argc=\$# [\$1][\$2]"; } $
-trust $ count "" "" $
-trust $ count $
-trust $ count "" x $
-exit(status())

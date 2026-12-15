@@ -1,4 +1,0 @@
-let items = [Text]
-trust $ {nameof(items)}=(one two) && echo "\$\{#{nameof(items)}[@]}" $
-items += ["three"]
-echo(len(items))

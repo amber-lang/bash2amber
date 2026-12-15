@@ -1,5 +1,0 @@
-let n = 5
-let line = trust $ printf '%.0s=' \$(seq 1 \${nameof(n)}) $
-echo(line)
-trust $ printf '%*s\\n' 3 '' | tr ' ' '*' $
-exit(status())

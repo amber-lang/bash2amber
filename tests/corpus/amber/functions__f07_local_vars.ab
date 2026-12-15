@@ -1,7 +1,0 @@
-let x = "outer"
-fun f() {
-    let x_2 = "inner"
-    echo("in f: {x_2}")
-}
-f()
-echo("after f: {x}")

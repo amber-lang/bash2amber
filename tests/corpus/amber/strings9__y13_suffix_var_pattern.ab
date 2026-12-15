@@ -1,5 +1,0 @@
-let suf = ".log"
-for f in ["app.log", "app.txt", "server.log.log"] {
-    trust $ echo "\$\{{nameof(f)}%\${nameof(suf)}}" $
-    trust $ [[ \${nameof(f)} == *"\${nameof(suf)}" ]] && echo "  ends-with-log" $
-}

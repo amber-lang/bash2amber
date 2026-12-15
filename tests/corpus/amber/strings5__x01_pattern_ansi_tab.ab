@@ -1,8 +1,0 @@
-let s = ""
-trust $ {nameof(s)}=\$'col1\\tcol2\\tcol3' $
-trust $ echo "\$\{{nameof(s)}//\$'\\t'/ | }" $
-trust $ echo "\$\{{nameof(s)}%%\$'\\t'*}" $
-let first = ""
-trust $ {nameof(first)}=\$'head\\nbody' $
-trust $ echo "\$\{{nameof(first)}%%\$'\\n'*}" $
-exit(status())

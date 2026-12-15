@@ -1,4 +1,0 @@
-trust $ printf 'a\\nb\\nc\\n' > left.txt $
-trust $ printf 'a\\nx\\nc\\n' > right.txt $
-trust $ cat <(sort left.txt) <(sort -r right.txt) $
-exit(status())

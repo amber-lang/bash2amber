@@ -1,5 +1,0 @@
-trust $ printf 'ABCDEFGH' | dd bs=1 skip=2 count=3 2>/dev/null $
-echo("")
-trust $ printf '\\x00\\x01\\xff' | od -An -tx1 | tr -s ' ' $
-trust $ printf 'hi' | od -An -c | tr -s ' ' $
-exit(status())

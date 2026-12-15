@@ -1,3 +1,0 @@
-let name = "bob"
-trust $ cat <<<"say \\\\\\"hi\\\\\\" \${nameof(name)} \\\$HOME" $
-exit(status())

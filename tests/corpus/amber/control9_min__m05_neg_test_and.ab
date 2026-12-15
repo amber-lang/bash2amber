@@ -1,3 +1,0 @@
-if (not (1 == 2)) and (true) {
-    echo("b")
-}

@@ -1,2 +1,0 @@
-trust $ select opt in apple banana; do echo "got \$opt"; break; done <<< "1" $
-exit(status())

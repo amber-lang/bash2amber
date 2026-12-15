@@ -1,3 +1,0 @@
-let b = ""
-trust $ IFS=: read -r a {nameof(b)} <<< "x:y" $
-echo("[{b}]")

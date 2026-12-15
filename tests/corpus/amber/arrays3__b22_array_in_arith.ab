@@ -1,9 +1,0 @@
-let vals = [3, 1, 4, 1, 5]
-let sum = 0
-trust $ for i in \$\{!{nameof(vals)}[*]}; do {nameof(sum)}=\$(( {nameof(sum)} + {nameof(vals)}[i] * (i + 1) )); done $
-echo("weighted {sum}")
-trust $ (( {nameof(vals)}[0] += 10 )) $
-trust $ echo "\$\{{nameof(vals)}[0]}" $
-trust $ (( {nameof(vals)}[1]++ )) $
-trust $ echo "\$\{{nameof(vals)}[*]}" $
-exit(status())

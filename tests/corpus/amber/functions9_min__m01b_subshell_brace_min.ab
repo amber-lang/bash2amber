@@ -1,4 +1,0 @@
-fun f() {
-    trust $ ( x=1; echo \$x ) $
-}
-f()

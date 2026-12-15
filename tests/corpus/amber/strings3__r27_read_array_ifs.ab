@@ -1,5 +1,0 @@
-let parts = ""
-trust $ IFS=',' read -ra {nameof(parts)} <<< "x,,y,z," $
-trust $ echo "\$\{#{nameof(parts)}[@]}" $
-trust $ for p in "\$\{{nameof(parts)}[@]}"; do echo "[\$p]"; done $
-exit(status())

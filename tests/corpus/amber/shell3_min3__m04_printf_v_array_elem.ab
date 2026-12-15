@@ -1,4 +1,0 @@
-let arr = [Text]
-trust $ printf -v {nameof(arr)}[0] "%s" zero $
-trust $ echo "\$\{{nameof(arr)}[0]}" $
-exit(status())

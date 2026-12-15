@@ -1,5 +1,0 @@
-let out = ""
-for w in ["a", "b", "c"] {
-    out = "{out}{w}"
-}
-echo(out)

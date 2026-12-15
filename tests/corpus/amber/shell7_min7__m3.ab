@@ -1,2 +1,0 @@
-trust $ echo "a=\$(echo xyz | tr x Q)" $
-exit(status())

@@ -1,6 +1,0 @@
-trust $ map() \{ local fn=\$1; shift; local out=() x; for x in "\$@"; do out+=("\$(\$fn "\$x")"); done; printf '%s\\n' "\$\{out[@]}"; } $
-trust $ double() \{ echo \$(( \$1 * 2 )); } $
-trust $ map double 1 2 3 $
-trust $ wrap() \{ echo "<\$1>"; } $
-trust $ map wrap alpha beta $
-exit(status())

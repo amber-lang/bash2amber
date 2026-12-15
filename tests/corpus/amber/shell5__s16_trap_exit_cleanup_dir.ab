@@ -1,7 +1,0 @@
-let work = trust $ mktemp -d $
-trust $ cleanup() \{ rm -rf "\${nameof(work)}"; echo "cleaned"; } $
-trust $ trap cleanup EXIT $
-trust $ echo "a" > "\${nameof(work)}/one" $
-trust $ echo "b" > "\${nameof(work)}/two" $
-trust $ ls "\${nameof(work)}" | wc -l $
-exit(status())

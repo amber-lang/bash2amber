@@ -1,4 +1,0 @@
-let arr = ["alpha", "beta", "gamma"]
-trust $ for i in "\$\{!{nameof(arr)}[@]}"; do echo "\$i:\$\{{nameof(arr)}[i]^}"; done $
-trust $ echo "\$\{{nameof(arr)}[*]: -2}" $
-exit(status())

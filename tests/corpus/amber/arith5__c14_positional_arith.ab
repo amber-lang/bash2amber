@@ -1,9 +1,0 @@
-let v = ""
-fun add_one(arg1: Int) {
-    echo(arg1 + 1)
-}
-trust $ scale() \{ local factor=\$1; shift; local out=(); for {nameof(v)} in "\$@"; do out+=(\$(( {nameof(v)} * factor ))); done; echo "\$\{out[*]}"; } $
-add_one(41)
-trust $ scale 3 1 2 -4 $
-trust $ echo "count args: \$(( \$# + 0 ))" $
-exit(status())

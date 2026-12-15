@@ -1,6 +1,0 @@
-fun f(arg1: Text) {
-    let parts = [Text]
-    trust $ read -ra {nameof(parts)} <<< "\$1" $
-    echo(len(parts))
-}
-f("a b c")

@@ -1,6 +1,0 @@
-trust $ ls() \{ echo "fake ls: \$*"; } $
-fun pwd_fn() {
-    echo("/fake/path")
-}
-trust $ ls -la /tmp $
-pwd_fn()

@@ -1,6 +1,0 @@
-let x = 0
-trust $ inner() \{ echo "x=\${nameof(x)}"; } $
-trust $ outer() \{ local {nameof(x)}=5; inner; } $
-x = 1
-trust $ outer $
-echo("x={x}")

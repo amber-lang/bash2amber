@@ -1,5 +1,0 @@
-fun f(name: Text, arg2: Text) {
-    echo("[{arg2}]")
-    echo(name)
-}
-f("ann", "bob")

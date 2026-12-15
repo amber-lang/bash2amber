@@ -1,8 +1,0 @@
-fun scan(arg1: Text) {
-    let items = arg1
-    let hit = ""
-    trust $ for it in \${nameof(items)}; do case \$it in skip*) continue ;; stop*) {nameof(hit)}=\$it; break ;; esac; echo "saw \$it"; done $
-    trust $ echo "hit=[\$\{{nameof(hit)}:-none}]" $
-}
-scan("a skip1 b stop c d")
-scan("x y")

@@ -1,9 +1,0 @@
-trust $ is_yes() \{ case "\$\{1,,}" in y|yes|true) return 0 ;; *) return 1 ;; esac; } $
-for a in ["YES", "n", "True", "maybe"] {
-    trust $ is_yes "\${nameof(a)}" $
-    if status() == 0 {
-        echo("{a}: yes")
-    } else {
-        echo("{a}: no")
-    }
-}

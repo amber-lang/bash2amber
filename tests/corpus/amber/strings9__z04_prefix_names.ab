@@ -1,5 +1,0 @@
-trust $ my_one=1 $
-trust $ my_two=2 $
-trust $ other=3 $
-trust $ for n in "\$\{!my_@}"; do echo "\$n=\$\{!n}"; done $
-exit(status())

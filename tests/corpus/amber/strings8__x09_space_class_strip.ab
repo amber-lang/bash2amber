@@ -1,9 +1,0 @@
-let t = ""
-trust $ {nameof(t)}=\$'  a \\t b\\n  ' $
-let u = ""
-trust $ {nameof(u)}=\$\{{nameof(t)}//[[:space:]]/} $
-echo("[{u}]")
-let v = ""
-trust $ {nameof(v)}=\$\{{nameof(t)}#"\$\{{nameof(t)}%%[![:space:]]*}"} $
-trust $ {nameof(v)}=\$\{{nameof(v)}%"\$\{{nameof(v)}##*[![:space:]]}"} $
-echo("[{v}]")

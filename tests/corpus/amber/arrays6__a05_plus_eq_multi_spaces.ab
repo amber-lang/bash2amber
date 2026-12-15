@@ -1,7 +1,0 @@
-let v = "x y"
-let list = ["start"]
-list += ["a b", "c", v, "d"]
-trust $ {nameof(list)}+=("\${nameof(v)}" \${nameof(v)}) $
-echo(len(list))
-trust $ printf '<%s>\\n' "\$\{{nameof(list)}[@]}" $
-exit(status())

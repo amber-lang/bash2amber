@@ -1,6 +1,0 @@
-trust $ IFS=";" $
-let d = "x;y"
-trust $ echo \${nameof(d)} $
-trust $ set -- \${nameof(d)} $
-trust $ echo \$# $
-exit(status())

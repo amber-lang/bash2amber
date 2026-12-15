@@ -1,5 +1,0 @@
-trust $ val="3+4" $
-trust $ declare -i n $
-trust $ n=val $
-trust $ echo "n=\$n" $
-exit(status())

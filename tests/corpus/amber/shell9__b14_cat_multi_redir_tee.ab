@@ -1,7 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ printf 'hello\\n' | tee a.txt b.txt > /dev/null $
-trust $ printf 'more\\n' | tee -a a.txt | wc -l $
-trust $ cat a.txt b.txt | sort | uniq -c | awk '\{print \$1, \$2}' $
-trust cd("/")
-trust rm(d, true, true)

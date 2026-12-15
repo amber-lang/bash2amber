@@ -1,8 +1,0 @@
-trust $ cd "\$(mktemp -d)" || exit 1 $
-trust $ touch a.txt b.txt $
-let pattern = "*.txt"
-let f = ""
-trust $ for {nameof(f)} in \${nameof(pattern)}; do echo "unquoted: \${nameof(f)}"; done $
-for f_2 in [pattern] {
-    echo("quoted: {f_2}")
-}

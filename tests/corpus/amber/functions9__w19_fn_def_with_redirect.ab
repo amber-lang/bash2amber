@@ -1,3 +1,0 @@
-trust $ noisy() \{ \{ echo "out"; echo "err" >&2; } 2>/dev/null; } $
-trust $ noisy $
-echo("rc={status()}")

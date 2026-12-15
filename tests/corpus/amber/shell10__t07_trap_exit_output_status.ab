@@ -1,9 +1,0 @@
-trust $ cleanup() \{ echo "cleanup rc=\$?"; } $
-trust $ trap cleanup EXIT $
-fun work(): Null? {
-    echo("working")
-    fail 3
-}
-trust work()
-echo("after work")
-exit(5)

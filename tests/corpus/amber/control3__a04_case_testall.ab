@@ -1,7 +1,0 @@
-let v = "hello"
-trust $ case \${nameof(v)} in h*) echo "h-match" ;;& *l*) echo "has-l" ;;& hello) echo "exact" ;;& x*) echo "never" ;; *) echo "star" ;; esac $
-if {
-    "a b" == "a b" {
-        echo("quoted ok")
-    }
-}

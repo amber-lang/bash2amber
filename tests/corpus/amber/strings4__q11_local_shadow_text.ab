@@ -1,6 +1,0 @@
-let name = "global"
-trust $ inner() \{ local {nameof(name)}="inner"; echo "inner sees \${nameof(name)}"; outer2; } $
-trust $ outer2() \{ echo "outer2 sees \${nameof(name)}"; } $
-trust $ outer() \{ local {nameof(name)}="outer"; inner; echo "outer after inner: \${nameof(name)}"; } $
-trust $ outer $
-echo("global: {name}")

@@ -1,5 +1,0 @@
-trust $ set -C $
-trust $ echo first > nc.txt $
-trust $ echo second > nc.txt 2>/dev/null || echo refused $
-trust $ cat nc.txt $
-exit(status())

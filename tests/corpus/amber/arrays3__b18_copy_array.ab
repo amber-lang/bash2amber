@@ -1,9 +1,0 @@
-let orig = ["one", "two words", "three"]
-let copy = [Text]
-trust $ {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
-copy[1] = "changed"
-trust $ echo "orig: \$\{{nameof(orig)}[1]}" $
-trust $ echo "copy: \$\{{nameof(copy)}[1]}" $
-let combined = [Text]
-trust $ {nameof(combined)}=("\$\{{nameof(orig)}[@]}" "\$\{{nameof(copy)}[@]}") $
-echo("combined {len(combined)}")

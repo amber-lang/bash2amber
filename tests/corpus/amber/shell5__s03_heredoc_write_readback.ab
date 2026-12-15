@@ -1,7 +1,0 @@
-trust $ cat > table.txt <<<'id name score
-1 ann 90
-2 ben 75
-3 cy 62' $
-let n = 0
-trust $ while read -r id name score; do {nameof(n)}=\$(({nameof(n)}+1)); [ "\${nameof(n)}" -eq 1 ] && \{ echo "header: \$id/\$name/\$score"; continue; }; if (( score >= 70 )); then echo "\$id \$name pass"; else echo "\$id \$name fail"; fi; done < table.txt $
-echo("rows={n}")

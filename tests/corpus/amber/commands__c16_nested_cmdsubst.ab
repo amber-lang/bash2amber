@@ -1,5 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ touch "\${nameof(d)}/a.txt" "\${nameof(d)}/b.log" $
-trust $ echo "count: \$(ls "\${nameof(d)}" | grep "\$(echo txt)" | wc -l | tr -d ' ')" $
-trust $ echo "outer: \$(echo "inner: \$(echo deep)")" $
-trust rm(d, true, true)

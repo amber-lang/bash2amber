@@ -1,9 +1,0 @@
-fun set_it(arg1: Text) {
-    trust $ printf -v "\$1" '%s' "val" $
-}
-fun relay(arg1: Text) {
-    set_it(arg1)
-}
-relay("out")
-trust $ echo "[\$out]" $
-exit(status())

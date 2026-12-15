@@ -1,3 +1,0 @@
-let first = ""
-trust $ read -r -n 3 {nameof(first)} <<< "abcdef" $
-echo("first={first}")

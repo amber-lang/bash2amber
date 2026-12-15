@@ -1,5 +1,0 @@
-let v = 255
-for m in [15, 3] {
-    trust $ (( {nameof(v)} &= {nameof(m)} )) $
-}
-echo("v={v}")

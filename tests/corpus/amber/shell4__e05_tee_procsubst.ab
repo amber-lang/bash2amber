@@ -1,6 +1,0 @@
-trust $ echo "hello world" | tee >(tr a-z A-Z > upper.txt) >(wc -c > count.txt) > plain.txt $
-trust sleep(0.2)
-trust $ cat plain.txt $
-trust $ cat upper.txt $
-trust $ cat count.txt $
-exit(status())

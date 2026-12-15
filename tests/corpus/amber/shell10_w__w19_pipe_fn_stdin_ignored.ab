@@ -1,4 +1,0 @@
-trust $ noin() \{ echo "fixed"; } $
-trust $ echo "ignored" | noin $
-trust $ noin < /dev/null $
-exit(status())

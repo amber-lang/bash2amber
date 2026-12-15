@@ -1,6 +1,0 @@
-let count = 0
-for f in ["a", "b", "c"] {
-    count = count + 1
-}
-echo("count={count}")
-exit(count * 2 + 1)

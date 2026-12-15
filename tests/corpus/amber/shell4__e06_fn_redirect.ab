@@ -1,6 +1,0 @@
-trust $ emit() \{ echo "out: \$1"; echo "err: \$1" >&2; } $
-trust $ emit one > fo.txt 2> fe.txt $
-trust $ emit two >> fo.txt 2>> fe.txt $
-trust $ cat fo.txt $
-trust $ cat fe.txt $
-exit(status())

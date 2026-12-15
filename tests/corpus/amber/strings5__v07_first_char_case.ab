@@ -1,6 +1,0 @@
-let w = "hELLO wORLD"
-trust $ echo "\$\{{nameof(w)}^}" $
-trust $ echo "\$\{{nameof(w)}^^[aeiou]}" $
-trust $ echo "\$\{{nameof(w)},}" $
-trust $ echo "\$\{{nameof(w)}~~}" $
-exit(status())

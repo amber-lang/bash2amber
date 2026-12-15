@@ -1,4 +1,0 @@
-for i in [1, 2] {
-    trust $ cat <<<"row \${nameof(i)}: \\\$HOME is not expanded, but \${nameof(i)} is
-path=\\\\tmp \\\\\\"q\\\\\\"" $
-}

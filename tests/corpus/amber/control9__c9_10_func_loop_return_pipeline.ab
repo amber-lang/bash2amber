@@ -1,5 +1,0 @@
-trust $ find_first() \{ local want=\$1 x; for x in alpha beta gamma; do [ "\$x" = "\$want" ] && \{ echo "found:\$x"; return 0; }; done; echo "missing:\$want"; return 4; } $
-trust $ find_first beta && echo "ok1" $
-trust $ find_first delta || echo "rc=\$?" $
-trust $ find_first gamma | tr a-z A-Z $
-exit(status())

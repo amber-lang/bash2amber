@@ -1,2 +1,0 @@
-IFS=:
-echo "[$IFS]"

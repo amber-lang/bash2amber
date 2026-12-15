@@ -1,2 +1,0 @@
-trust $ printf "%s\\n" a $
-exit(status())

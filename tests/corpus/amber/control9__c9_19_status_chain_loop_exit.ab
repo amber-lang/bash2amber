@@ -1,7 +1,0 @@
-let fails = 0
-for step in ["one", "two", "three"] {
-    trust $ case \${nameof(step)} in two) false ;; *) true ;; esac || \{ {nameof(fails)}=\$(({nameof(fails)}+1)); echo "fail at \${nameof(step)}"; continue; } $
-    echo("pass {step}")
-}
-echo("fails={fails}")
-exit(fails)

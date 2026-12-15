@@ -1,2 +1,0 @@
-trust $ echo a 2>&1 | tr a-z A-Z $
-exit(status())

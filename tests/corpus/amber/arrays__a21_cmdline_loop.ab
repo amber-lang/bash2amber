@@ -1,7 +1,0 @@
-trust $ set -- "a b" c "" d $
-trust $ for arg in "\$@"; do echo "arg=[\$arg]"; done $
-let args = [Text]
-trust $ {nameof(args)}=("\$@") $
-echo("n={len(args)}")
-trust $ echo "\$\{{nameof(args)}[2]:-empty}" $
-exit(status())

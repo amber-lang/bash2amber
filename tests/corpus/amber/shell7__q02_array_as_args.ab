@@ -1,7 +1,0 @@
-let files = ["-l", "-a", "-d"]
-let args = ["one two", "three"]
-trust $ printf '[%s]\\n' "\$\{{nameof(args)}[@]}" $
-trust $ printf '<%s>' "\$\{{nameof(files)}[@]}" $
-echo("")
-trust $ printf '%s|' "\$\{#{nameof(files)}[@]}" "\$\{{nameof(args)}[0]}" $
-echo("")

@@ -1,5 +1,0 @@
-trust $ printf 'a\\nb\\nc\\nd\\n' > col.txt $
-trust $ paste -sd, col.txt $
-trust $ paste - - < col.txt $
-trust $ paste -d'|' col.txt <(printf '1\\n2\\n3\\n4\\n') $
-trust rm("col.txt", false, true)

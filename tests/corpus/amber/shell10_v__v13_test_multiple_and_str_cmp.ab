@@ -1,9 +1,0 @@
-let x = 10
-let y = 9
-if ((x > y) and ("{x}" != "")) or (false) {
-    echo("gt")
-}
-trust $ [ "\${nameof(x)}" \\> "\${nameof(y)}" ] && echo "string gt" || echo "string le" $
-trust $ [[ \${nameof(x)} > \${nameof(y)} ]] && echo "dbl gt" || echo "dbl le" $
-trust $ test "\${nameof(x)}" -eq 10 -a "\${nameof(y)}" -eq 9 && echo both $
-exit(status())

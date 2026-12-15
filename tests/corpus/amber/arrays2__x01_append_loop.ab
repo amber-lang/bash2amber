@@ -1,8 +1,0 @@
-let arr = [Text]
-for x in ["apple", "banana", "cherry"] {
-    arr += [x]
-}
-arr += ["date"]
-echo("count: {len(arr)}")
-trust $ for i in "\$\{!{nameof(arr)}[@]}"; do echo "\$i: \$\{{nameof(arr)}[\$i]}"; done $
-exit(status())

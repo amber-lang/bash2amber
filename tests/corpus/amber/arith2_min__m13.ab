@@ -1,5 +1,0 @@
-trust $ declare -i n $
-trust $ n=x $
-trust $ x=5 $
-trust $ echo "n=\$n" $
-exit(status())

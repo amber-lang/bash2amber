@@ -1,6 +1,0 @@
-let sentence = "THE quick BROWN fox"
-let out = ""
-trust $ for w in \${nameof(sentence)}; do {nameof(out)}+="\$\{w,,} "; done $
-trust $ echo "\$\{{nameof(out)}% }" $
-trust $ echo "\$\{{nameof(sentence)},,}" "\$\{{nameof(sentence)}^^}" $
-exit(status())

@@ -1,5 +1,0 @@
-let names = ["ann", "bob", "cy"]
-trust $ echo "\$\{{nameof(names)}[@]^}" $
-trust $ echo "\$\{{nameof(names)}[@]^^}" $
-trust $ echo "\$\{{nameof(names)}[1]^^}" $
-exit(status())

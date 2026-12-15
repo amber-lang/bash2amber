@@ -1,5 +1,0 @@
-trust $ printf '%-10s|%5s|\\n' apple pear $
-trust $ printf '%05d %x %o\\n' 42 255 8 $
-trust $ printf '%.3s|\\n' abcdef $
-trust $ printf '%s %s\\n' one two three four $
-exit(status())

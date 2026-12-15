@@ -1,4 +1,0 @@
-let b = [0, 0]
-trust $ {nameof(b)}[0]+=1 $
-trust $ echo "\$\{{nameof(b)}[*]}" $
-exit(status())

@@ -1,6 +1,0 @@
-let sep = ":"
-let min = 2
-trust $ printf 'a:1\\nb:5\\nc:3\\nd:0\\n' > kv.txt $
-trust $ awk -v sep="\${nameof(sep)}" -v min="\${nameof(min)}" -F"\${nameof(sep)}" '\$2 >= min \{ print \$1 sep \$2 }' kv.txt $
-trust $ awk -v label=total '\{ s += \$2 } END \{ print label, s }' FS=: kv.txt $
-exit(status())

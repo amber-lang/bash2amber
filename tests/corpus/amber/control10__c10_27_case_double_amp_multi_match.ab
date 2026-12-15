@@ -1,3 +1,0 @@
-for w in ["apple", "banana", "cherry"] {
-    trust $ case \${nameof(w)} in a*) echo "A-word \${nameof(w)}" ;;& *an*) echo "has an: \${nameof(w)}" ;;& c*) echo "C-word \${nameof(w)}" ;; *) echo "fallback \${nameof(w)}" ;; esac $
-}

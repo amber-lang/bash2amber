@@ -1,4 +1,0 @@
-trust $ cmd_add() \{ echo "added"; } $
-let op = "add"
-trust $ "cmd_\${nameof(op)}" $
-exit(status())

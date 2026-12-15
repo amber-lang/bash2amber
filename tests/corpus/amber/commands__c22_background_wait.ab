@@ -1,7 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ \{ ( sleep 0; echo job1 > "\${nameof(d)}/1.txt" ) & } $
-trust $ \{ ( sleep 0; echo job2 > "\${nameof(d)}/2.txt" ) & } $
-trust $ wait $
-trust $ cat "\${nameof(d)}/1.txt" "\${nameof(d)}/2.txt" $
-trust rm(d, true, true)
-echo("all done")

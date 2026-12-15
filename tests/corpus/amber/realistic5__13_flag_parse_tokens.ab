@@ -1,7 +1,0 @@
-trust $ tokenize() \{ local input=\$1 tok="" in_q="" ch i; local -a out=(); for (( i = 0; i < \$\{#input}; i++ )); do ch=\$\{input:i:1}; if [[ -n \$in_q ]]; then if [[ \$ch == "\$in_q" ]]; then in_q=""; else tok+=\$ch; fi; else if [[ \$ch == [\\"\\'] ]]; then in_q=\$ch; else if [[ \$ch == " " ]]; then if [[ -n \$tok ]]; then out+=("\$tok"); tok=""; fi; else tok+=\$ch; fi; fi; fi; done; [[ -n \$tok ]] && out+=("\$tok"); printf '%s\\n' "\$\{out[@]}"; } $
-trust $ show_argv() \{ local i=0 arg; for arg in "\$@"; do printf 'argv[%d]=<%s>\\n' "\$i" "\$arg"; (( i++ )); done; } $
-let line = "deploy --env \"prod east\" -m 'hello world' --dry  run"
-let words = [Text]
-trust $ mapfile -t {nameof(words)} < <(tokenize "\${nameof(line)}") $
-trust $ show_argv "\$\{{nameof(words)}[@]}" $
-echo("count={len(words)}")

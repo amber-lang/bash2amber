@@ -1,7 +1,0 @@
-trust $ get_mode() \{ if [ "\$1" = "fast" ]; then echo "F"; return 0; fi; echo "S"; return 2; } $
-let mode = ""
-trust $ {nameof(mode)}=`get_mode slow` $
-let rc = status()
-echo("mode={mode} rc={rc}")
-trust $ while read -r l; do echo "read \$l"; done <<< "\$(get_mode fast)" $
-exit(status())

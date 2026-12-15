@@ -1,4 +1,0 @@
-let RESULT = ""
-trust $ process() \{ local item; for item in "\$@"; do echo "processing \$item..."; {nameof(RESULT)}+="[\$item]"; done; echo "done"; } $
-trust $ process a b c $
-echo("result={RESULT}")

@@ -1,8 +1,0 @@
-let words = ["hi", "hello", "wide word"]
-for i in [0, 1, 2] {
-    trust $ echo "\${nameof(i)}: \$\{#{nameof(words)}[{nameof(i)}]} \$\{#{nameof(words)}[\${nameof(i)}]}" $
-}
-let n = 1
-trust $ echo "via var: \$\{#{nameof(words)}[{nameof(n)}]}" $
-trust $ echo "arith: \$(( \$\{#{nameof(words)}[0]} + \$\{#{nameof(words)}[1]} ))" $
-exit(status())

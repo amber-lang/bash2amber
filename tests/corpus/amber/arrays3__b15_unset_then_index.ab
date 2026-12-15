@@ -1,9 +1,0 @@
-let a = ["p", "q", "r", "s"]
-trust $ unset '{nameof(a)}[1]' $
-echo("len {len(a)}")
-trust $ echo "keys \$\{!{nameof(a)}[*]}" $
-trust $ echo "vals \$\{{nameof(a)}[*]}" $
-a += ["t"]
-trust $ echo "last idx \$\{!{nameof(a)}[@]: -1}" $
-trust $ for i in "\$\{!{nameof(a)}[@]}"; do printf '%s:%s ' "\$i" "\$\{{nameof(a)}[i]}"; done $
-echo("")

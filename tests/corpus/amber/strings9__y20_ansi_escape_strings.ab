@@ -1,7 +1,0 @@
-let bold = ""
-trust $ {nameof(bold)}=\$'\\e[1m' $
-let reset = ""
-trust $ {nameof(reset)}=\$'\\e[0m' $
-let s = "{bold}title{reset}"
-trust $ echo "\${nameof(s)}" | cat -v $
-echo(len(s))

@@ -1,8 +1,0 @@
-trust $ f() \{ echo hi; } $
-trust $ g() \{ "\$@"; } $
-trust $ g f $
-fun h() {
-    let fn = "f"
-    trust $ "\${nameof(fn)}" $
-}
-h()

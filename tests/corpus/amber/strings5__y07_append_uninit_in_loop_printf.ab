@@ -1,7 +1,0 @@
-let out = ""
-for w in ["a", "b"] {
-    let tmp = ""
-    trust $ printf -v {nameof(tmp)} '<%s>' "\${nameof(w)}" $
-    out = out + tmp
-}
-echo(out)

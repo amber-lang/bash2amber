@@ -1,5 +1,0 @@
-for i in [1, 2, 3] {
-    let v = trust $ if [ \${nameof(i)} -eq 2 ]; then exit 5; fi; echo "v\${nameof(i)}" $
-    echo("i={i} st={status()} v={v}")
-}
-echo("end")

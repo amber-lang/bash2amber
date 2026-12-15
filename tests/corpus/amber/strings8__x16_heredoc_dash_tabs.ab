@@ -1,6 +1,0 @@
-trust $ f() \{ cat <<<"indented \$1
-  keep two
-done"; } $
-trust $ f one $
-trust $ f two | wc -l $
-exit(status())

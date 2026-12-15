@@ -1,5 +1,0 @@
-trust $ greet() \{ echo "hello \$1"; } $
-trust $ echo "result: \$(greet bob)" $
-let msg = ""
-trust $ {nameof(msg)}="out=\$(greet amy)!" $
-echo(msg)

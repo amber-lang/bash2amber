@@ -1,7 +1,0 @@
-trust $ set -uo pipefail $
-trust $ is_ready() \{ [[ -f "\$1" ]]; } $
-trust $ check_all() \{ local f; for f in "\$@"; do if is_ready "\$f"; then echo "ready"; else echo "not ready"; fi; done; } $
-$ tmpf="\$(mktemp)" $ failed(code) { exit(code) }
-$ trap 'rm -f "\$tmpf"' EXIT $ failed(code) { exit(code) }
-$ set -e; check_all "\$tmpf" /nonexistent/zzz; set +e $ failed(code) { exit(code) }
-echo("done")

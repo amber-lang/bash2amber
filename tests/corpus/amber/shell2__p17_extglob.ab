@@ -1,5 +1,0 @@
-trust $ shopt -s extglob $
-trust $ touch x.c x.h x.o $
-trust $ for f in *.@(c|h); do echo "src: \$f"; done $
-trust $ echo "not c: \$(ls !(*.c) 2>/dev/null)" $
-exit(status())

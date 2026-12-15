@@ -1,4 +1,0 @@
-trust $ gen() \{ echo "x"; return 4; } $
-trust $ wrap() \{ gen | tr x y; return "\$\{PIPESTATUS[0]}"; } $
-trust $ wrap $
-echo("rc={status()}")

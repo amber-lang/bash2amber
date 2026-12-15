@@ -1,5 +1,0 @@
-trust $ emit_csv() \{ local rows=\$1; cat <<<"id,name,score
-\$(for i in \$(seq 1 "\$rows"); do echo "\$i,item\$i,\$((i * 10))"; done)"; } $
-trust $ emit_csv 3 | awk -F, 'NR>1 \{ s += \$3 } END \{ print "total", s }' $
-trust $ emit_csv 2 | head -n 2 $
-exit(status())

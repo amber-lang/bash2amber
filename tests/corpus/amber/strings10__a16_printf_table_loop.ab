@@ -1,9 +1,0 @@
-let rows = ["apple:1.5:3", "kiwi:0.25:12", "melon:3:1"]
-trust $ printf '%-8s|%6s|%4s\\n' NAME PRICE QTY $
-for r in rows {
-    let n = ""
-    let p = ""
-    let q = ""
-    trust $ IFS=: read -r {nameof(n)} {nameof(p)} {nameof(q)} <<< "\${nameof(r)}" $
-    trust $ printf '%-8s|%6.2f|%4d\\n' "\${nameof(n)}" "\${nameof(p)}" "\${nameof(q)}" $
-}

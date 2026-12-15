@@ -1,5 +1,0 @@
-let files = ["main.c", "util.c", "test.c"]
-let objs = [Text]
-trust $ {nameof(objs)}=("\$\{{nameof(files)}[@]/%.c/.o}") $
-trust $ echo "\$\{{nameof(objs)}[*]}" $
-echo(len(objs))

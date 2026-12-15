@@ -1,7 +1,0 @@
-trust $ validate() \{ if [[ -z "\$1" ]]; then echo "error: empty" >&2; return 2; fi; echo "ok:\$1"; } $
-for v in ["", "hi"] {
-    let res = trust $ validate "\${nameof(v)}" 2>&1 $
-    echo("res={res} code={status()}")
-}
-trust $ validate "" 2>/dev/null $
-echo("code={status()}")

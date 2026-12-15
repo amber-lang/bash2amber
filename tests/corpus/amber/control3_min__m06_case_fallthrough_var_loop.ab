@@ -1,3 +1,0 @@
-for v in ["apple"] {
-    trust $ case \${nameof(v)} in apple) echo "A" ;& banana) echo "B" ;; esac $
-}

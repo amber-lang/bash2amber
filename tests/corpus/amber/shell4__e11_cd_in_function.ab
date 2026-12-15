@@ -1,7 +1,0 @@
-trust $ mkdir -p sub/deep $
-trust $ enter() \{ cd "\$1" || return 1; pwd -P | sed 's#.*/sub#sub#'; } $
-trust $ enter sub/deep $
-trust $ echo "after fn: \$(basename "\$PWD")" $
-trust $ ( cd .. && echo "in subshell: \$(basename "\$PWD")" ) $
-trust $ echo "still: \$(basename "\$PWD")" $
-exit(status())

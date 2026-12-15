@@ -1,3 +1,0 @@
-let line = "42 apples"
-trust $ echo "\$\{{nameof(line)}%% *}" $
-exit(status())

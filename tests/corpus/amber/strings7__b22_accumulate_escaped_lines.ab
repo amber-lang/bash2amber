@@ -1,6 +1,0 @@
-trust $ out="" $
-trust $ for f in 'a"b' "c'd" 'e\$f' 'g`h`'; do out+=\$(printf '%q' "\$f")" "; done $
-trust $ echo "\$out" $
-trust $ eval "set -- \$out" $
-trust $ for x in "\$@"; do echo "<\$x>"; done $
-exit(status())

@@ -1,5 +1,0 @@
-let items = ["x", "y", "z"]
-let joined = ""
-trust $ printf -v {nameof(joined)} '%s,' "\$\{{nameof(items)}[@]}" $
-trust $ {nameof(joined)}=\$\{{nameof(joined)}%,} $
-echo("[{joined}]")

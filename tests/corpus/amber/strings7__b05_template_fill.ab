@@ -1,9 +1,0 @@
-let tmpl = "Dear NAME, your order ORDER ships on DATE."
-let NAME = "Bob"
-let ORDER = "#42"
-let DATE = "Monday"
-let out = tmpl
-trust $ {nameof(out)}=\$\{{nameof(out)}/NAME/\${nameof(NAME)}} $
-trust $ {nameof(out)}=\$\{{nameof(out)}/ORDER/\${nameof(ORDER)}} $
-trust $ {nameof(out)}=\$\{{nameof(out)}/DATE/\${nameof(DATE)}} $
-echo(out)

@@ -1,8 +1,0 @@
-let extra = "p q"
-let list = [Text]
-trust $ {nameof(list)}+=(\${nameof(extra)} "r s") $
-list += ["t"]
-echo("count={len(list)}")
-for e in list {
-    echo("[{e}]")
-}

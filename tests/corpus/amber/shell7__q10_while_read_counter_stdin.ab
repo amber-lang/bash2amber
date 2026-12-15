@@ -1,4 +1,0 @@
-let total = 0
-let blank = 0
-trust $ while IFS= read -r line; do if [ -z "\$line" ]; then {nameof(blank)}=\$(({nameof(blank)} + 1)); continue; fi; {nameof(total)}=\$(({nameof(total)} + \$\{#line})); done <<< "\$(printf 'abc\\n\\nhello\\n\\n')" $
-echo("total={total} blank={blank}")

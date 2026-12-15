@@ -1,4 +1,0 @@
-trust $ kind_of() \{ case "\$1" in *.sh) echo script ;; *.txt|*.md) echo text ;; *) echo unknown ;; esac; } $
-for f in ["run.sh", "notes.md", "photo.png"] {
-    trust $ case \$(kind_of "\${nameof(f)}") in script) echo "\${nameof(f)}: run it" ;; text) echo "\${nameof(f)}: read it" ;; *) echo "\${nameof(f)}: skip" ;; esac $
-}

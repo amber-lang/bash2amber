@@ -1,8 +1,0 @@
-let cnt = 0
-let tmp = trust $ mktemp -d $
-trust touch("{tmp}/present")
-trust $ [ -f "\${nameof(tmp)}/present" ] && {nameof(cnt)}=\$(({nameof(cnt)}+1)) || {nameof(cnt)}=\$(({nameof(cnt)}-1)) $
-trust $ [ -f "\${nameof(tmp)}/absent" ] && {nameof(cnt)}=\$(({nameof(cnt)}+10)) || {nameof(cnt)}=\$(({nameof(cnt)}+100)) $
-trust $ [ -d "\${nameof(tmp)}" ] && [ -f "\${nameof(tmp)}/present" ] && {nameof(cnt)}=\$(({nameof(cnt)}*2)) $
-echo("cnt={cnt}")
-trust rm(tmp, true, true)

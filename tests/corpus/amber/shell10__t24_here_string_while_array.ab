@@ -1,5 +1,0 @@
-let stack = [Text]
-trust $ while IFS= read -r item; do {nameof(stack)}+=("\$item"); done <<< "\$(printf 'x\\n y \\n\\nz')" $
-echo("n={len(stack)}")
-trust $ printf '[%s]' "\$\{{nameof(stack)}[@]}" $
-echo("")

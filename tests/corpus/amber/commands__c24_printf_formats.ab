@@ -1,7 +1,0 @@
-trust $ printf '%s|%5s|%-5s|\\n' abc ab ab $
-trust $ printf '%d items at %.2f each\\n' 3 1.5 $
-trust $ printf '%x %o %c\\n' 255 8 65 $
-trust $ printf '%s\\n' one two $
-let msg = ""
-trust $ printf -v {nameof(msg)} 'val=%03d' 7 $
-echo(msg)

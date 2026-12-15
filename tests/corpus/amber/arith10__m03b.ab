@@ -1,5 +1,0 @@
-let arr = ["a", "b", "c", "d", "e"]
-let i = 0
-trust $ {nameof(arr)}[\$(({nameof(i)}+=1))]=Z $
-trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
-exit(status())

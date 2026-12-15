@@ -1,8 +1,0 @@
-let msg = "costs $5 & \{braces}"
-let first = ""
-let rest = ""
-trust $ read -r {nameof(first)} {nameof(rest)} <<< "\${nameof(msg)}" $
-echo("first={first}")
-echo("rest={rest}")
-trust $ cat <<< "\${nameof(msg)}" $
-exit(status())

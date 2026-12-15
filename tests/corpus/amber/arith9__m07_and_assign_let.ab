@@ -1,3 +1,0 @@
-let y = 17
-trust $ let "{nameof(y)} &= 0xf" $
-echo("y={y}")

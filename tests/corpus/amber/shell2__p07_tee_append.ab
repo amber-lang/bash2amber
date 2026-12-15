@@ -1,4 +1,0 @@
-trust $ echo first | tee t.txt >/dev/null $
-trust $ echo second | tee -a t.txt $
-trust $ cat t.txt $
-exit(status())

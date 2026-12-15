@@ -1,8 +1,0 @@
-fun greet_user(who: Text) {
-    echo("hi {who}")
-}
-fun farewell(arg1: Text) {
-    echo("bye {arg1}")
-}
-greet_user("kim")
-farewell("kim")

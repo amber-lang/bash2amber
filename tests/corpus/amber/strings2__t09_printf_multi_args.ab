@@ -1,6 +1,0 @@
-trust $ printf '%s|%d|%5s|%-10s|%05d\\n' hi 42 right left 7 $
-trust $ printf '%x %X %o\\n' 255 255 64 $
-trust $ printf '[%-8s][%8s]\\n' abc abc $
-trust $ printf '%s\\n' one two three $
-trust $ printf '%d-%d\\n' 1 2 3 $
-exit(status())

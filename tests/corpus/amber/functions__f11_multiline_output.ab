@@ -1,5 +1,0 @@
-trust $ report() \{ echo "line one"; echo "line two"; printf '%s\\n' "line three"; } $
-trust $ report $
-let out = trust $ report $
-trust $ echo "captured lines: \$(echo "\${nameof(out)}" | wc -l)" $
-exit(status())

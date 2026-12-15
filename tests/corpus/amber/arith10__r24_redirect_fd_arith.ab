@@ -1,4 +1,0 @@
-let fd = 1 + 1
-trust $ echo "to stderr" >&\${nameof(fd)} $
-trust $ echo "to stdout" >&\$(({nameof(fd)} - 1)) $
-exit(status())

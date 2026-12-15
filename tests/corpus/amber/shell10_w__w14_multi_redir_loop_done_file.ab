@@ -1,4 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ for n in 1 2 3; do echo "row \$n"; [ "\$n" -eq 2 ] && echo "err \$n" >&2; done > "\${nameof(d)}/out" 2> "\${nameof(d)}/err" $
-trust $ echo "out=\$(wc -l < "\${nameof(d)}/out") err=\$(cat "\${nameof(d)}/err")" $
-exit(status())

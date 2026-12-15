@@ -1,9 +1,0 @@
-let i = 0
-trust $ until false; do {nameof(i)}=\$(({nameof(i)}+1)); [ \${nameof(i)} -lt 3 ] && continue; break; done $
-echo("until={status()} i={i}")
-while not (i == 0) {
-    i = i - 1
-}
-echo("u2={0}")
-trust $ while [ \${nameof(i)} -lt 2 ]; do {nameof(i)}=\$(({nameof(i)}+1)); false; done $
-echo("w={status()}")

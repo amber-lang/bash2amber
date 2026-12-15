@@ -1,5 +1,0 @@
-trust $ gen() \{ local i; for i in 1 2 3; do printf 'line %s\\n' "\$i"; done; } $
-let text = trust $ gen $
-let n = 0
-trust $ while IFS= read -r l; do {nameof(n)}=\$(({nameof(n)}+1)); echo "\${nameof(n)}: \$l"; done <<< "\${nameof(text)}" $
-echo("total={n}")

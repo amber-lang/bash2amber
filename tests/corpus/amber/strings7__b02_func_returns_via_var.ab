@@ -1,8 +1,0 @@
-let greeting = ""
-fun make_greet(name: Text) {
-    greeting = "Hi, {name}!  "
-}
-make_greet("Ann Lee")
-echo("[{greeting}]")
-make_greet(greeting)
-echo("[{greeting}]")

@@ -1,4 +1,0 @@
-trust $ f() \{ echo "in f"; } $
-for t in ["f"] {
-    trust $ \${nameof(t)} $
-}

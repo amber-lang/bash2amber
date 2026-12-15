@@ -1,6 +1,0 @@
-trust $ err() \{ printf 'error: %s\\n' "\$*" >&2; } $
-trust $ die() \{ err "\$@"; exit 3; } $
-trust $ parse() \{ local arg; for arg in "\$@"; do case \$arg in --fail) return 4 ;; --die) die "fatal flag seen" ;; *) echo "arg=\$arg" ;; esac; done; } $
-trust $ main() \{ parse a b; parse --fail; echo "unreachable?"; } $
-trust $ main "\$@" $
-echo("exit should not print")

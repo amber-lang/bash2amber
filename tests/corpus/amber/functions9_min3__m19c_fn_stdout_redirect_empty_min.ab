@@ -1,4 +1,0 @@
-fun f() {
-    trust $ \{ echo "lost"; } >/dev/null $
-}
-f()

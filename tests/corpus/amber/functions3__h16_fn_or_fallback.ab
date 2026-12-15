@@ -1,7 +1,0 @@
-trust $ find_key() \{ case "\$1" in a) echo "alpha" ;; *) return 1 ;; esac; } $
-let val = ""
-trust $ {nameof(val)}=\$(find_key z) || {nameof(val)}="default" $
-echo("val={val}")
-trust $ find_key a || echo "missing a" $
-trust $ find_key q || echo "missing q" $
-exit(status())

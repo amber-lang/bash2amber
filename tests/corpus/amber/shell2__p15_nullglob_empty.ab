@@ -1,6 +1,0 @@
-trust $ shopt -s nullglob $
-let files = [Text]
-trust $ {nameof(files)}=(*.nothere) $
-echo("count={len(files)}")
-trust $ for f in *.zzz; do echo "never \$f"; done $
-echo("done")

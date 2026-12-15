@@ -1,9 +1,0 @@
-fun set_it(arg1: Text) {
-    trust $ printf -v "\$1" '%s' "val" $
-}
-fun f() {
-    trust $ local t $
-    set_it("t")
-    trust $ echo "[\$t]" $
-}
-f()

@@ -1,8 +1,0 @@
-for i in [1, 2, 3, 4] {
-    echo("try {i}")
-    if "{i}" == "3" {
-        trust $ break $
-    }
-    echo("after {i}")
-}
-echo("done")

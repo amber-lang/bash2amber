@@ -1,6 +1,0 @@
-let a = 4
-let b = a * 3 + 2
-echo(b)
-let c = b / 2
-echo(c)
-echo((a + b) * 2)

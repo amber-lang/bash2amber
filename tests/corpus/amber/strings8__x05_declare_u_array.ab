@@ -1,6 +1,0 @@
-trust $ declare -u words=(alpha beta) $
-trust $ words+=(gamma) $
-trust $ echo "\$\{words[*]}" $
-trust $ words[0]=zeta $
-trust $ echo "\$\{words[0]} \$\{#words[@]}" $
-exit(status())

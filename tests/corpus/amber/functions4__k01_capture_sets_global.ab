@@ -1,6 +1,0 @@
-let counter = 0
-trust $ bump() \{ {nameof(counter)}=\$(({nameof(counter)} + 1)); echo "value-\${nameof(counter)}"; } $
-let out = trust $ bump $
-echo("out={out} counter={counter}")
-trust $ bump >/dev/null $
-echo("counter={counter}")

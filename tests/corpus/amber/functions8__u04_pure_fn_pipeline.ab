@@ -1,7 +1,0 @@
-trust $ trim() \{ local s="\$*"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s\\n' "\$s"; } $
-trust $ upper() \{ tr 'a-z' 'A-Z'; } $
-trust $ strip_dups() \{ awk '!seen[\$0]++'; } $
-trust $ printf '  apple \\n  apple\\n banana  \\n' | while IFS= read -r l; do trim "\$l"; done | strip_dups | upper $
-echo("---")
-trust $ trim "   spaced out   " | upper $
-exit(status())

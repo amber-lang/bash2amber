@@ -1,5 +1,0 @@
-let n = 7
-trust $ [[ \${nameof(n)} -eq 7 ]] && echo G $
-if status() == 0 {
-    trust $ : $
-}

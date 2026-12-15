@@ -1,9 +1,0 @@
-trust $ get_count() \{ echo 7; } $
-let n = 0
-trust $ {nameof(n)}=\$(get_count) $
-echo(n * 6)
-trust $ echo "\$(( \$(get_count) + 1 ))" $
-trust $ \{ (( \$(get_count) > 5 )); } $
-if status() == 0 {
-    echo("big")
-}

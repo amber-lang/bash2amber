@@ -1,4 +1,0 @@
-trust $ printf 'a\\nb\\nc\\n' > words.txt $
-trust $ while read -r w; do [ "\$w" = b ] && break; done < words.txt $
-trust $ echo "last=\$w" $
-exit(status())

@@ -1,6 +1,0 @@
-let value_2 = 5
-fun value(arg1: Int) {
-    echo("function value called with {arg1}")
-}
-value(9)
-echo("variable value={value_2}")

@@ -1,4 +1,0 @@
-let hits = [Text]
-trust $ {nameof(hits)}=(\$(compgen -W "apple banana avocado cherry" -- a)) $
-trust $ echo "\$\{#{nameof(hits)}[@]}: \$\{{nameof(hits)}[*]}" $
-exit(status())

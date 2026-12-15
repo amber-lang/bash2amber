@@ -1,8 +1,0 @@
-let count = 0
-trust $ more() \{ (( {nameof(count)}++ < 3 )); } $
-while true {
-    trust $ more $
-    if status() != 0 { break }
-    echo("count={count}")
-}
-echo("end={count}")

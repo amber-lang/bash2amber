@@ -1,5 +1,0 @@
-trust $ echo \$((0x1F)) \$((010)) \$((2#1011)) \$((8#17)) \$((036)) $
-let n = "0xff"
-trust $ echo \$(({nameof(n)} + 1)) \$((16#\$(printf 'ff'))) $
-trust $ printf '%d %i %o %x %X\\n' 0x10 010 64 255 255 $
-exit(status())

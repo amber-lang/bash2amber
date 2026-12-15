@@ -1,8 +1,0 @@
-let out = ""
-for w in ["alpha", "beta", "gamma delta"] {
-    out = "{out}[{w}]"
-}
-fun show(arg1: Text) {
-    echo("got: {arg1}")
-}
-show(out)

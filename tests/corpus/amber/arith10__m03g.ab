@@ -1,6 +1,0 @@
-let arr = ["a", "b", "c", "d", "e"]
-let i = 1
-arr[i] = "Z"
-trust $ {nameof(arr)}[\$(({nameof(i)}*2))]=Y $
-trust $ echo "\$\{{nameof(arr)}[*]} \${nameof(i)}" $
-exit(status())

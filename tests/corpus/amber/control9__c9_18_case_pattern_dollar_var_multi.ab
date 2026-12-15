@@ -1,5 +1,0 @@
-let pat1 = "*.log"
-let pat2 = "err?"
-for f in ["app.log", "err1", "notes.txt"] {
-    trust $ case \${nameof(f)} in \${nameof(pat1)}|\${nameof(pat2)}) echo "match \${nameof(f)}" ;; *.txt|*.md) echo "doc \${nameof(f)}" ;; *) echo "none \${nameof(f)}" ;; esac $
-}

@@ -1,5 +1,0 @@
-fun noisy() {
-    trust $ \{ echo "out"; } >/dev/null $
-}
-noisy()
-echo("done")

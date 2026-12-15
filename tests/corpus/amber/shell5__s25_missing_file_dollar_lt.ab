@@ -1,6 +1,0 @@
-let data = trust $ < nosuch.txt $
-echo("status={status()} data=[{data}]")
-trust $ [ ! -r nosuch.txt ] $
-if status() == 0 {
-    echo("unreadable")
-}

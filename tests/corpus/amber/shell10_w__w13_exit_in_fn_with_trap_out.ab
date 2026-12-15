@@ -1,4 +1,0 @@
-trust $ trap 'echo "bye \$?"' EXIT $
-trust $ fail() \{ echo "failing: \$1" >&2; exit "\$\{2:-3}"; } $
-trust $ fail "disk" 9 $
-echo("unreachable")

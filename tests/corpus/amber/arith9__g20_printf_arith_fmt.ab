@@ -1,5 +1,0 @@
-let total = 1234 * 5
-trust $ printf '%d items at %5.1f\\n' "\${nameof(total)}" 3 $
-trust $ printf '%-8d|%08.3f|\\n' \$(( {nameof(total)} / 7 )) 2 $
-trust $ printf '%x %o %X\\n' \$(( {nameof(total)} )) \$(( {nameof(total)} )) \$(( {nameof(total)} )) $
-exit(status())

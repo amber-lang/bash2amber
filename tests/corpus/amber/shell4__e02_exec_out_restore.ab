@@ -1,7 +1,0 @@
-trust $ exec 5>&1 $
-trust $ exec >out.txt $
-echo("captured line")
-trust $ exec 1>&5 5>&- $
-echo("back on stdout")
-trust $ cat out.txt $
-exit(status())

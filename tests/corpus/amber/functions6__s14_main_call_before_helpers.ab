@@ -1,5 +1,0 @@
-trust $ main() \{ local x; x=\$(compute 6); show "\$x"; } $
-trust $ compute() \{ echo \$(( \$1 * 7 )); } $
-trust $ show() \{ printf 'value=%s\\n' "\$1"; } $
-trust $ main "\$@" $
-exit(status())

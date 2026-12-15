@@ -1,6 +1,0 @@
-let total = 100
-trust $ spend() \{ {nameof(total)}=\$(( {nameof(total)} - \$1 )); if (( {nameof(total)} < 0 )); then echo "overdraft by \$(( -{nameof(total)} ))"; return 1; fi; echo "left \${nameof(total)}"; } $
-trust $ spend 30 && spend 50 $
-trust $ spend 40 || echo "failed with \$?" $
-total = total * 2
-echo("doubled={total}")

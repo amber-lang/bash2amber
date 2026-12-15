@@ -1,4 +1,0 @@
-trust $ check() \{ [ "\$1" -gt 3 ]; } $
-trust $ echo \$(( \$(check 2; echo \$?) + 10 )) $
-let x = trust $ check 9; echo \$? $
-echo("x={x}")

@@ -1,8 +1,0 @@
-trust $ declare -A greet $
-trust $ greet[en]="Hello there" $
-trust $ greet[fr]="Bonjour le monde" $
-for k in ["en", "fr"] {
-    trust $ echo "\${nameof(k)} -> \$\{greet[\${nameof(k)}]} (\$\{#greet[\${nameof(k)}]})" $
-}
-trust $ echo "\$\{greet[de]:-missing}" $
-exit(status())

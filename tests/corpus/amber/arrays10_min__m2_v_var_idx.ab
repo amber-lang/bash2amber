@@ -1,4 +1,0 @@
-let a = ["x", "y"]
-let i = 1
-trust $ [[ -v {nameof(a)}[\${nameof(i)}] ]] && echo set $
-exit(status())

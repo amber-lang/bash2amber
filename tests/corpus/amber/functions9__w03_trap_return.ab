@@ -1,3 +1,0 @@
-trust $ work() \{ trap 'echo "leaving work"' RETURN; echo "inside work \$1"; return 3; } $
-trust $ work a $
-echo("rc={status()}")

@@ -1,8 +1,0 @@
-let n = 0
-trust $ ready() \{ {nameof(n)}=\$(({nameof(n)} + 1)); [ "\${nameof(n)}" -ge 3 ]; } $
-while true {
-    trust $ ready $
-    if status() == 0 { break }
-    echo("not yet n={n}")
-}
-echo("ready at n={n}")

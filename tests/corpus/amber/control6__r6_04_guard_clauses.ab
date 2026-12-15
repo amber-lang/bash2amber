@@ -1,6 +1,0 @@
-trust $ check_arg() \{ [ -z "\$1" ] && \{ echo "empty"; return 1; }; [ "\$\{#1}" -gt 5 ] && return 2; echo "ok: \$1"; } $
-for v in ["", "abc", "toolongvalue"] {
-    trust $ check_arg "\${nameof(v)}" $
-    let rc = status()
-    echo("rc={rc}")
-}

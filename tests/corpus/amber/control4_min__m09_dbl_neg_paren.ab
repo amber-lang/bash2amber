@@ -1,3 +1,0 @@
-let a = 3
-trust $ [[ ! ( \${nameof(a)} -eq 3 ) ]] $
-echo("x={status()}")

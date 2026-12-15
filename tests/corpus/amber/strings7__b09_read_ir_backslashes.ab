@@ -1,8 +1,0 @@
-trust $ printf '%s\\n' 'C:\\new\\tab' 'a\\\\b' > in.txt $
-let res = [Text]
-for line in trust lines("in.txt") {
-    res += ["[{line}]"]
-}
-trust $ echo "\$\{{nameof(res)}[*]}" $
-trust $ echo "\$\{#{nameof(res)}[0]} \$\{{nameof(res)}[1]}" $
-exit(status())

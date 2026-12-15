@@ -1,8 +1,0 @@
-let arr = ["alpha", "Beta", "gamma"]
-let up = [Text]
-trust $ {nameof(up)}=("\$\{{nameof(arr)}[@]^^}") $
-trust $ echo "\$\{{nameof(up)}[@]}" $
-trust $ echo "\$\{{nameof(arr)}[@]^}" $
-trust $ echo "\$\{{nameof(arr)}[@],,}" $
-trust $ echo "\$\{{nameof(arr)}[0]^^}" $
-exit(status())

@@ -1,4 +1,0 @@
-trust $ declare -A m=([a]=1 [b]=2 [c]=3) $
-trust $ for k in "\$\{!m[@]}"; do if [ "\$\{m[\$k]}" -gt 1 ]; then unset "m[\$k]"; fi; done $
-trust $ printf '%s\\n' "\$\{!m[@]}" | sort $
-exit(status())

@@ -1,9 +1,0 @@
-let counts = ["0", "0", "0"]
-fun add(arg1: Int) {
-    trust $ {nameof(counts)}[\$1]=\$(( {nameof(counts)}[\$1] + 1 )) $
-}
-for k in [0, 2, 2, 1, 2] {
-    add(k)
-}
-trust $ echo "\$\{{nameof(counts)}[@]}" $
-exit(status())

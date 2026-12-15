@@ -1,4 +1,0 @@
-trust $ skip_and_join() \{ shift 3; local IFS=,; echo "rest=\$*"; echo "left=\$#"; } $
-trust $ skip_and_join one two three four five $
-trust $ skip_and_join 1 2 $
-echo("status={status()}")

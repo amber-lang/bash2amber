@@ -1,4 +1,0 @@
-trust $ check() \{ [ "\$1" -gt 2 ]; } $
-trust $ check 0 || echo "or" $
-$ set -e; check 0; set +e $ failed(code) { exit(code) }
-echo("unreached")

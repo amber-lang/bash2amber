@@ -1,4 +1,0 @@
-let flag = ""
-let name = "bob"
-trust $ echo "[\$\{{nameof(flag)}:+-f \${nameof(flag)}}]" "[\$\{{nameof(name)}:+-n \${nameof(name)}}]" $
-exit(status())

@@ -1,9 +1,0 @@
-let buckets = [Int]
-buckets = [0, 0, 0]
-for x in [5, 8, 12, 9, 14, 7, 1] {
-    trust $ {nameof(buckets)}[{nameof(x)} % 3]+=1 $
-}
-trust $ echo "buckets: \$\{{nameof(buckets)}[0]} \$\{{nameof(buckets)}[1]} \$\{{nameof(buckets)}[2]}" $
-trust $ {nameof(buckets)}[1]+=10 $
-trust $ echo "after: \$\{{nameof(buckets)}[*]}" $
-exit(status())

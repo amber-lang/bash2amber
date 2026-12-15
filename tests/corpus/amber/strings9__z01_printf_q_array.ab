@@ -1,3 +1,0 @@
-let args = ["hello world", "a'b", "x$y"]
-trust $ printf '%q\\n' "\$\{{nameof(args)}[@]}" $
-exit(status())

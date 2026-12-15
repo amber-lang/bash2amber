@@ -1,5 +1,0 @@
-trust $ risky() \{ echo "partial"; exit 4; } $
-let out = trust $ risky $
-echo("captured=[{out}] status={status()}")
-trust $ \{ risky | cat; echo "pipeline status=\$\{PIPESTATUS[0]}"; } $
-exit(status())

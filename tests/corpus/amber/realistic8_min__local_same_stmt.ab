@@ -1,7 +1,0 @@
-let book = "G"
-fun f() {
-    let other = book
-    let book_2 = "L"
-    echo("other={other}")
-}
-f()

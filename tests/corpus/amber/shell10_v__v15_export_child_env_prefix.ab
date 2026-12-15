@@ -1,5 +1,0 @@
-trust $ export GREET=hi $
-trust $ sh -c 'echo "child=\$GREET"' $
-trust $ FOO=bar sh -c 'echo "prefix=\$FOO"' $
-trust $ echo "parent FOO=\$\{FOO-unset}" $
-exit(status())

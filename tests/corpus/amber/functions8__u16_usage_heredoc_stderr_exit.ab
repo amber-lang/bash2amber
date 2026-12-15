@@ -1,9 +1,0 @@
-let verbose = 0
-let count = ""
-trust $ usage() \{ cat >&2 <<<"usage: \$(basename "\$0") [-v] [-n count] NAME"; exit 2; } $
-count = "1"
-verbose = 0
-trust $ parse_opts() \{ local opt; while getopts ":vn:" opt; do case \$opt in v) {nameof(verbose)}=1 ;; n) {nameof(count)}=\$OPTARG ;; *) usage ;; esac; done; shift \$((OPTIND - 1)); echo "verbose=\${nameof(verbose)} count=\${nameof(count)} rest=\$*"; } $
-trust $ parse_opts -v -n 4 bob $
-trust $ parse_opts -n 2 -q $
-echo("not reached")

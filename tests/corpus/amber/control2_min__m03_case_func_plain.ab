@@ -1,8 +1,0 @@
-fun f(arg1: Text) {
-    if {
-        arg1 == "a" {
-            echo("x")
-        }
-    }
-}
-f("a")

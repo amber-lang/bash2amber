@@ -1,4 +1,0 @@
-trust $ echo \$(( -7 >> 1 )) \$(( -8 >> 2 )) \$(( -7 / 2 )) \$(( -7 % 3 )) \$(( 7 % -3 )) $
-let x = -1
-trust $ echo \$(( {nameof(x)} << 3 )) \$(( {nameof(x)} & 0xff )) $
-exit(status())

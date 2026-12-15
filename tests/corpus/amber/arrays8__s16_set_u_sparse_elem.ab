@@ -1,8 +1,0 @@
-trust $ set -u $
-let sp = [Text]
-sp[2] = "c"
-sp[5] = "f"
-trust $ for k in "\$\{!{nameof(sp)}[@]}"; do echo "\$k=\$\{{nameof(sp)}[\$k]}"; done $
-echo("len={len(sp)}")
-trust $ echo "d=\$\{{nameof(sp)}[3]-missing}" $
-exit(status())

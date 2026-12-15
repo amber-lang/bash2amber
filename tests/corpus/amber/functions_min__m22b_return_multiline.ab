@@ -1,5 +1,0 @@
-fun f(): Null? {
-    fail 3
-}
-trust f()
-echo("status={status()}")

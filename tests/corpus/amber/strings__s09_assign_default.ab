@@ -1,6 +1,0 @@
-trust $ unset u $
-trust $ echo "\$\{u:=assigned}" $
-trust $ echo "u=\$u" $
-let e = ""
-trust $ echo "\$\{{nameof(e)}:=filled}" $
-echo("e={e}")

@@ -1,9 +1,0 @@
-let pat = "^[A-Z]\{3}-[0-9]+$"
-for id in ["ABC-12", "abc-12", "XYZ-7"] {
-    trust $ [[ \${nameof(id)} =~ \${nameof(pat)} ]] $
-    if status() == 0 {
-        echo("valid {id}")
-    } else {
-        echo("invalid {id}")
-    }
-}

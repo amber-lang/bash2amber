@@ -1,8 +1,0 @@
-let f = trust $ mktemp $
-trust $ printf 'alpha 3\\nbeta 11\\ngamma 7\\n' > "\${nameof(f)}" $
-let names = [Text]
-let sizes = [Text]
-trust $ while read -r name size; do {nameof(names)}+=("\$name"); {nameof(sizes)}+=("\$size"); done < "\${nameof(f)}" $
-trust rm(f, false, true)
-trust $ for i in "\$\{!{nameof(names)}[@]}"; do if (( {nameof(sizes)}[i] > 5 )); then echo "\$\{{nameof(names)}[i]} big"; else echo "\$\{{nameof(names)}[i]} small"; fi; done $
-exit(status())

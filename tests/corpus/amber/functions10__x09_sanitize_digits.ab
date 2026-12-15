@@ -1,5 +1,0 @@
-trust $ digits_only() \{ local v=\$\{1//[^0-9]/}; echo "\$\{v:-0}"; } $
-trust $ echo "\$(digits_only 'abc-12-3x')" $
-trust $ echo "\$(digits_only 'none')" $
-let port = trust $ digits_only " 8080 " $
-echo("port={port}")

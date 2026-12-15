@@ -1,4 +1,0 @@
-trust $ pick() \{ [[ \$1 ]] && echo "\$2" || echo "\$3"; } $
-let x = trust $ pick "" yes no $
-let y = trust $ pick "set" yes no $
-echo("{x} {y}")

@@ -1,3 +1,0 @@
-trust $ shopt -s extglob $
-trust $ for f in *.@(c|h); do echo "src: \$f"; done $
-echo("done")

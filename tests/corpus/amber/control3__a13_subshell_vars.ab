@@ -1,6 +1,0 @@
-let x = 1
-trust $ ( {nameof(x)}=2; y=9; echo "in \${nameof(x)} \$y" ) $
-trust $ echo "out \${nameof(x)} \$\{y:-unset}" $
-trust $ ( cd /; cnt=0; for i in 1 2 3; do cnt=\$((cnt+i)); done; echo "sub cnt=\$cnt" ) $
-trust $ echo "cnt=\$\{cnt:-none}" $
-exit(status())

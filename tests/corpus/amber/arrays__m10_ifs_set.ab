@@ -1,5 +1,0 @@
-let x = "a:b"
-trust $ IFS=":" $
-trust $ set -- \${nameof(x)} $
-trust $ echo "\$1|\$2" $
-exit(status())

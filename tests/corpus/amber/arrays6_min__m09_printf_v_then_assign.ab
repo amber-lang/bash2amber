@@ -1,4 +1,0 @@
-let csv = ""
-trust $ printf -v {nameof(csv)} "%s" x $
-csv = "y"
-echo(csv)

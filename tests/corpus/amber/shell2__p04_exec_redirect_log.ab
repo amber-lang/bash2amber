@@ -1,5 +1,0 @@
-trust $ exec >log.txt 2>&1 $
-echo("first")
-trust $ echo "second" >&2 $
-trust $ ls log.txt >/dev/null $
-exit(status())

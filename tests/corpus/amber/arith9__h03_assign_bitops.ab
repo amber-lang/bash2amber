@@ -1,9 +1,0 @@
-let m = 12
-let n = 10
-let and_var = 0
-trust $ {nameof(and_var)}=\$(( {nameof(m)} & {nameof(n)} )) $
-let or_var = 0
-trust $ {nameof(or_var)}=\$(( {nameof(m)} | {nameof(n)} )) $
-let xor = 0
-trust $ {nameof(xor)}=\$(( {nameof(m)} ^ {nameof(n)} )) $
-echo("{and_var} {or_var} {xor}")

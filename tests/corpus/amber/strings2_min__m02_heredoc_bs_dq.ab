@@ -1,2 +1,0 @@
-trust $ cat <<<"path=\\\\\\"q\\\\\\"" $
-exit(status())

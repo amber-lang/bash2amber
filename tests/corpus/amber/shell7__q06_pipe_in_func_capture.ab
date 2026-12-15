@@ -1,5 +1,0 @@
-trust $ list_names() \{ printf '%s\\n' banana apple cherry | sort | head -n 2; } $
-let result = trust $ list_names | tr '\\n' ' ' $
-echo("result=[{result}]")
-let count = trust $ list_names | wc -l $
-echo("count={(count as Int) * 10}")

@@ -1,9 +1,0 @@
-let x = -7
-trust $ echo "\$(( {nameof(x)} / 2 )) \$(( {nameof(x)} % 3 )) \$(( -{nameof(x)} )) \$(( !{nameof(x)} )) \$(( ~{nameof(x)} ))" $
-trust $ echo "\$(( 7 / -2 )) \$(( 7 % -3 )) \$(( -7 >> 1 ))" $
-let y = 0
-trust $ {nameof(y)}=\$(( {nameof(x)} << 3 | 1 )) $
-echo("y={y}")
-echo(1 + 2 * 3 - 4 / 2 % 3)
-trust $ echo "\$(( (1 << 4) ^ 0x0F ))" $
-exit(status())

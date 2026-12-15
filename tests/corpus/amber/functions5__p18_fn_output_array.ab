@@ -1,9 +1,0 @@
-trust $ list_items() \{ echo "red"; echo "green"; echo "blue"; } $
-let items = [Text]
-trust $ {nameof(items)}=(\$(list_items)) $
-echo("count={len(items)}")
-trust $ echo "second=\$\{{nameof(items)}[1]}" $
-let lines_var = [Text]
-trust $ while IFS= read -r l; do {nameof(lines_var)}+=("\$l:\$\{#l}"); done < <(list_items) $
-trust $ printf '%s\\n' "\$\{{nameof(lines_var)}[@]}" $
-exit(status())

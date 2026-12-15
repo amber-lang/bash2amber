@@ -1,7 +1,0 @@
-echo(2 + 3 * 4 - 6 / 2)
-echo((2 + 3) * (4 - 6) / 2)
-echo(1 + 2 == 3 and 4 > 5 or 0 != 0 then 1 else 0)
-echo((not (0 != 0) then 1 else 0) + (not (5 != 0) then 1 else 0))
-echo(-(-4))
-echo(5 - -3)
-echo(10 - 2 - 3)

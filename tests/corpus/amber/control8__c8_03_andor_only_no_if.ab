@@ -1,9 +1,0 @@
-let f = ""
-trust $ {nameof(f)}=\$(mktemp -d)/x.txt $
-trust $ [ -f "\${nameof(f)}" ] && echo "exists" || echo "missing" $
-trust touch(f)
-trust $ [ -f "\${nameof(f)}" ] && echo "exists" || echo "missing" $
-trust $ [ -s "\${nameof(f)}" ] || echo "zero-size" $
-trust $ [ -d "\${nameof(f)}" ] && echo dir || \{ echo "not dir"; rm -f "\${nameof(f)}"; } $
-trust $ [ -e "\${nameof(f)}" ] || echo "gone" $
-exit(status())

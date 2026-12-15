@@ -1,7 +1,0 @@
-let words = ["one", "three", "seven"]
-let s = ""
-trust $ {nameof(s)}="\$\{{nameof(words)}[*]}" $
-echo(len(s))
-trust $ echo "\$\{#{nameof(words)}[@]} \$\{#{nameof(words)}[1]}" $
-trust $ echo "\$\{#{nameof(words)}[@]}:\$\{{nameof(words)}[-1]}" $
-exit(status())

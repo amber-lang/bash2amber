@@ -1,5 +1,0 @@
-trust $ emit() \{ printf '%s\\n' "\$@"; } $
-trust $ upcase() \{ tr '[:lower:]' '[:upper:]'; } $
-let count = 0
-trust $ emit alpha beta | upcase | while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}:\$w"; done $
-echo("count={count}")

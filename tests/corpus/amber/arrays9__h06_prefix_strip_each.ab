@@ -1,4 +1,0 @@
-let files = ["/a/x.txt", "/b/y.txt", "/c/d/z.log"]
-trust $ echo "\$\{{nameof(files)}[@]#/*/}" $
-trust $ echo "\$\{{nameof(files)}[@]##*/}" $
-exit(status())

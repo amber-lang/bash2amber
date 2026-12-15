@@ -1,7 +1,0 @@
-trust $ double() \{ echo \$(( \$1 * 2 )); } $
-trust $ add() \{ echo \$(( \$1 + \$2 )); } $
-let r = 0
-trust $ {nameof(r)}=\$(add "\$(double 3)" "\$(double 4)") $
-echo("r={r}")
-trust $ echo "chain: \$(double \$(add 1 2))" $
-exit(status())

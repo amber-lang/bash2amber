@@ -1,5 +1,0 @@
-trust $ exec > >(sed 's/^/LOG: /') $
-echo("one")
-trust $ echo "two" >&2 $
-trust $ printf 'three\\n' $
-exit(status())

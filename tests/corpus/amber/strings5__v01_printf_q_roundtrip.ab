@@ -1,6 +1,0 @@
-trust $ s='it'"'"'s \$a "b" `c`' $
-trust $ q=\$(printf '%q' "\$s") $
-trust $ echo "\$q" $
-trust $ eval "back=\$q" $
-trust $ echo "\$back" $
-exit(status())

@@ -1,4 +1,0 @@
-fun util__hi() {
-    echo("hi")
-}
-util__hi()

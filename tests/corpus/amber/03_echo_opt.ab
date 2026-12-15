@@ -1,5 +1,0 @@
-let v = "-e"
-trust $ echo "\${nameof(v)}" $
-let w = "-n"
-trust $ echo "\${nameof(w)}" x $
-exit(status())

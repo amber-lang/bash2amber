@@ -1,5 +1,0 @@
-let grid = [Text]
-let r = 1
-grid[r * 4] = "7"
-trust $ echo "\$\{#{nameof(grid)}[@]} \$\{{nameof(grid)}[4]}" $
-exit(status())

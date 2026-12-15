@@ -1,9 +1,0 @@
-trust $ declare -A cfg=([host]=localhost [port]=8080 [empty]=) $
-for k in ["host", "port", "empty", "missing"] {
-    trust $ [[ -v cfg[\${nameof(k)}] ]] $
-    if status() == 0 {
-        trust $ echo "\${nameof(k)} set: '\$\{cfg[\${nameof(k)}]}'" $
-    } else {
-        echo("{k} unset")
-    }
-}

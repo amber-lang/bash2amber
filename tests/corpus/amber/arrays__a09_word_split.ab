@@ -1,7 +1,0 @@
-let text = "the quick  brown fox the lazy dog the end"
-let count = 0
-let w = ""
-trust $ for {nameof(w)} in \${nameof(text)}; do if [ "\${nameof(w)}" = "the" ]; then {nameof(count)}=\$(({nameof(count)}+1)); fi; done $
-echo("the appears {count} times")
-trust $ for {nameof(w)} in \${nameof(text)}; do echo "\${nameof(w)}"; done | sort | uniq -c | sort -rn | head -3 $
-exit(status())

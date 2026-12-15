@@ -1,8 +1,0 @@
-trust $ set -o pipefail $
-trust $ false | true $
-echo("rc1={status()}")
-trust $ echo hi | cat | grep -q hi $
-echo("rc2={status()}")
-trust $ set +o pipefail $
-trust $ false | true $
-echo("rc3={status()}")

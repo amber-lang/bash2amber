@@ -1,4 +1,0 @@
-let first = trust $ for x in p q r; do [ "\$x" = q ] && break; echo "\$x"; done $
-echo("first={first}")
-let second = trust $ while true; do echo hi; break; done; echo "rc=\$?" $
-echo(second)

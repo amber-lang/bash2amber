@@ -1,5 +1,0 @@
-trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s' "\$s"; } $
-let t = trust $ trim "   hello world  " $
-echo("[{t}]")
-let t2 = trust $ trim \$'\\t x \\t' $
-echo("[{t2}]")

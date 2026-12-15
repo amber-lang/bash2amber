@@ -1,6 +1,0 @@
-let mode = ""
-trust $ {nameof(mode)}=\$\{1:-fast} $
-let opts = mode == "fast" then ["-q", "--no-color"] else ["-v", "--color"]
-echo("opts count: {len(opts)}")
-trust $ printf 'opt=%s\\n' "\$\{{nameof(opts)}[@]}" $
-exit(status())

@@ -1,9 +1,0 @@
-let stack = ["one", "two", "three", "four"]
-trust $ unset '{nameof(stack)}[-1]' $
-trust $ echo "after pop: \$\{{nameof(stack)}[*]} (\$\{#{nameof(stack)}[@]})" $
-stack += ["five"]
-trust $ unset {nameof(stack)} $
-echo("unset: {len(stack)}")
-trust $ {nameof(stack)}=("\$\{{nameof(stack)}[@]:-none}") $
-trust $ echo "\$\{{nameof(stack)}[0]}" $
-exit(status())

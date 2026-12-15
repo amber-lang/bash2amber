@@ -1,5 +1,0 @@
-let s = "Hello, World 42"
-trust $ echo "\${nameof(s)}" | tr 'a-zA-Z' 'n-za-mN-ZA-M' $
-trust $ echo "\${nameof(s)}" | tr -d '[:punct:]' $
-trust $ echo "\${nameof(s)}" | tr -s ' ' '_' $
-exit(status())

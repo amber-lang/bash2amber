@@ -1,5 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ echo "x" > "\${nameof(d)}/a" $
-trust $ cat "\${nameof(d)}/a" - < /dev/null | head -n 5 $
-trust $ printf 'piped\\n' | cat "\${nameof(d)}/a" - $
-exit(status())

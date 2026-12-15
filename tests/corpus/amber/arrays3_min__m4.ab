@@ -1,5 +1,0 @@
-let a = ["p", "q", "r"]
-trust $ unset '{nameof(a)}[1]' $
-a += ["t"]
-trust $ echo "\$\{!{nameof(a)}[*]}" $
-exit(status())

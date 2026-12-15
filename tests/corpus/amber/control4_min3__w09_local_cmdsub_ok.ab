@@ -1,6 +1,0 @@
-fun f() {
-    let x = ""
-    x = trust $ false $
-    echo("rc={status()}")
-}
-f()

@@ -1,6 +1,0 @@
-let w = "mIxEd"
-trust $ echo "\$\{{nameof(w)}^^}" $
-trust $ echo "\$\{{nameof(w)},,}" $
-trust $ echo "\$\{{nameof(w)}^}" $
-trust $ echo "\$\{{nameof(w)}~~}" $
-exit(status())

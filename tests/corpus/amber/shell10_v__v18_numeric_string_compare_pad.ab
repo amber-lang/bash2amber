@@ -1,5 +1,0 @@
-for n in [7, 42, 100] {
-    let padded = ""
-    trust $ printf -v {nameof(padded)} '%03d' "\${nameof(n)}" $
-    trust $ [ "\${nameof(padded)}" \\< "050" ] && echo "\${nameof(padded)} less" || echo "\${nameof(padded)} notless" $
-}

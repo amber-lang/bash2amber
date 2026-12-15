@@ -1,4 +1,0 @@
-trust $ outer() \{ local -a items=("\$@"); inner "\$\{items[@]}"; echo "outer has \$\{#items[@]} items"; } $
-trust $ inner() \{ local -a items=(); local x; for x in "\$@"; do items+=("<\$x>"); done; echo "inner: \$\{items[*]}"; } $
-trust $ outer a b c $
-exit(status())

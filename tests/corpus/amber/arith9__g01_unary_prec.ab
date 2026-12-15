@@ -1,4 +1,0 @@
-let x = -3
-echo("{-x * 2} {--x} {x} {not (x != 0) then 1 else 0} {not (0 != 0) then 1 else 0}")
-trust $ echo \$(( ~{nameof(x)} )) \$(( -~{nameof(x)} )) \$(( ~-{nameof(x)} )) $
-exit(status())

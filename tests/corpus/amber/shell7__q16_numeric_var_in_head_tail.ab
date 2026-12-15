@@ -1,6 +1,0 @@
-let lines_var = trust $ printf '%s\\n' 1 2 3 4 5 6 $
-let n = 2
-trust $ echo "\${nameof(lines_var)}" | head -"\${nameof(n)}" $
-echo("---")
-trust $ echo "\${nameof(lines_var)}" | tail -n +\$(({nameof(n)} + 3)) $
-exit(status())

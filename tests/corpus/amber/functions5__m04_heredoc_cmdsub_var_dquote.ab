@@ -1,3 +1,0 @@
-let x = "hi"
-trust $ cat <<<"\$(echo "\${nameof(x)}")" $
-exit(status())

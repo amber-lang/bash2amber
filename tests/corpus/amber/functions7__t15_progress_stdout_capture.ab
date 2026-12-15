@@ -1,6 +1,0 @@
-let COUNT = 0
-trust $ count_lines() \{ local line; while IFS= read -r line; do {nameof(COUNT)}=\$(({nameof(COUNT)} + 1)); echo "seen \${nameof(COUNT)}"; done; echo "total \${nameof(COUNT)}"; } $
-trust $ printf 'a\\nb\\n' | count_lines $
-let out = trust $ printf 'x\\ny\\nz\\n' | count_lines $
-echo("captured: {out}")
-echo("global={COUNT}")

@@ -1,5 +1,0 @@
-let f = "pre_name_pre"
-trust $ echo "\$\{{nameof(f)}/#pre_/}" $
-trust $ echo "\$\{{nameof(f)}/%_pre/}" $
-trust $ echo "\$\{{nameof(f)}/#name/X}" $
-exit(status())

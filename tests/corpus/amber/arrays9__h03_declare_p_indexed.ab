@@ -1,3 +1,0 @@
-trust $ arr=(1 "two words" three) $
-trust $ declare -p arr $
-exit(status())

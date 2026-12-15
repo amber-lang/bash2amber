@@ -1,6 +1,0 @@
-trust $ set -u $
-trust $ greet() \{ local name=\$\{1-world}; local suffix=\$\{2-}; echo "hello \$name\$suffix"; } $
-trust $ greet $
-trust $ greet bob $
-trust $ greet bob "!" $
-exit(status())

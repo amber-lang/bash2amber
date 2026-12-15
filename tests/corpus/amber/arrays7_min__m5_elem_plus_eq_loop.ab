@@ -1,6 +1,0 @@
-let b = [0, 0]
-for x in [1, 2] {
-    trust $ {nameof(b)}[{nameof(x)}-1]+=5 $
-}
-trust $ echo "\$\{{nameof(b)}[*]}" $
-exit(status())

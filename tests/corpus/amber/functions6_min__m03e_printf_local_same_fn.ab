@@ -1,6 +1,0 @@
-fun f() {
-    let t = ""
-    trust $ printf -v {nameof(t)} '%s' "val" $
-    echo("[{t}]")
-}
-f()

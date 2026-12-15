@@ -1,6 +1,0 @@
-let data = "x:3:7
-y:4:1
-z:10:2"
-let s = 0
-trust $ for line in \${nameof(data)}; do IFS=: read -r _ a b <<< "\$line"; {nameof(s)}=\$(( {nameof(s)} + a * b )); done $
-echo("s={s}")

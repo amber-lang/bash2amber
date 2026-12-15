@@ -1,4 +1,0 @@
-let arr = [Text]
-trust $ while IFS= read -r l; do {nameof(arr)}+=("[\$l]"); done <<< "\$(printf 'x y\\n\\n z')" $
-trust $ printf '%s\\n' "\$\{{nameof(arr)}[@]}" $
-exit(status())

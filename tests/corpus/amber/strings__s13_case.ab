@@ -1,6 +1,0 @@
-let s = "Hello World"
-trust $ echo "\$\{{nameof(s)}^^}" $
-trust $ echo "\$\{{nameof(s)},,}" $
-trust $ echo "\$\{{nameof(s)}^}" $
-trust $ echo "\$\{{nameof(s)},}" $
-exit(status())

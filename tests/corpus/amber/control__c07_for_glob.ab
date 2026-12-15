@@ -1,7 +1,0 @@
-let dir = trust $ mktemp -d $
-trust $ cd "\${nameof(dir)}" || exit 1 $
-trust $ touch b.txt a.txt c.log $
-trust $ for f in *.txt; do echo "file: \$f"; done $
-trust $ echo "count: \$(ls *.txt | wc -l)" $
-trust $ cd / && rm -rf "\${nameof(dir)}" $
-exit(status())

@@ -1,3 +1,0 @@
-trust $ util::join() \{ local IFS=\$1; echo "\$*"; } $
-trust $ util::join - a b c $
-exit(status())

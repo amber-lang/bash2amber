@@ -1,6 +1,0 @@
-trust $ gen() \{ printf 'line one\\nline two\\n\\nline four\\n'; } $
-let text = trust $ gen $
-echo(text)
-let count = 0
-trust $ for w in \${nameof(text)}; do {nameof(count)}=\$(({nameof(count)}+1)); done $
-echo("words={count}")

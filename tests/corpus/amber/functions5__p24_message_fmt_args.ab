@@ -1,6 +1,0 @@
-trust $ log() \{ local lvl=\$1; shift; printf '%s %s\\n' "\$lvl" "\$*"; } $
-let x = "a b"
-trust $ log INFO "x=\${nameof(x)}" 'q"uote' "tab	here" $
-trust $ log WARN "pct 100% \\\$HOME" $
-trust $ log ERROR $
-exit(status())

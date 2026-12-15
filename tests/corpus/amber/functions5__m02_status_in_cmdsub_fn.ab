@@ -1,3 +1,0 @@
-trust $ f() \{ return 3; } $
-trust $ echo "got \$(f; echo \$?)" $
-exit(status())

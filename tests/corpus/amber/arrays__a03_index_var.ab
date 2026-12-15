@@ -1,9 +1,0 @@
-let nums = [10, 20, 30, 40, 50]
-let i = 0
-while i < len(nums) {
-    trust $ echo "nums[\${nameof(i)}]=\$\{{nameof(nums)}[{nameof(i)}]}" $
-    i = i + 1
-}
-trust $ echo "last: \$\{{nameof(nums)}[-1]}" $
-trust $ echo "second last: \$\{{nameof(nums)}[-2]}" $
-exit(status())

@@ -1,8 +1,0 @@
-for i in [1, 2, 3, 4] {
-    if i == 3 {
-        echo("exiting at {i}")
-        exit(7)
-    }
-    echo("i={i}")
-}
-echo("unreachable")

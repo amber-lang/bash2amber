@@ -1,7 +1,0 @@
-let s = "filename.tar.gz"
-trust $ echo "\$\{{nameof(s)}: -3}" $
-trust $ echo "\$\{{nameof(s)}: -7:4}" $
-trust $ echo "\$\{{nameof(s)}:0:-3}" $
-let n = 5
-trust $ echo "\$\{{nameof(s)}:{nameof(n)}:-{nameof(n)}}" $
-exit(status())

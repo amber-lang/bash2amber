@@ -1,9 +1,0 @@
-let q = "go"
-let n = 0
-while q == "go" {
-    n = n + 1
-    if n >= 2 {
-        q = "stop"
-    }
-}
-echo("n={n} q={q}")

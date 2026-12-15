@@ -1,7 +1,0 @@
-let items = [Text]
-trust $ readarray -t {nameof(items)} < <(printf '%s\\n' "pear" "apple" "fig") $
-let sorted = trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" | sort $
-echo(sorted)
-echo("n={len(items)}")
-trust $ echo "\$\{{nameof(items)}[1]^^}" $
-exit(status())

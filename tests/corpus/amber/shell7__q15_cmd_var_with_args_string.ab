@@ -1,9 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ printf 'a\\nb\\n' > in.txt $
-let cmd = "sort -r"
-let flags = "-n"
-trust $ \${nameof(cmd)} in.txt $
-trust $ \${nameof(cmd)} \${nameof(flags)} in.txt $
-trust cd("/")
-trust rm(d, true, true)

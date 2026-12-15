@@ -1,6 +1,0 @@
-let rows = "x 1
-y 22
-z 333"
-let count = 0
-trust $ while read -r name num; do if [[ \$\{#num} -gt 1 && \$name != "y" ]]; then echo "long \$name \$num"; else if [ "\$num" = "1" ]; then echo "one \$name"; fi; fi; {nameof(count)}=\$(({nameof(count)} + 1)); done <<< "\${nameof(rows)}" $
-echo("count={count}")

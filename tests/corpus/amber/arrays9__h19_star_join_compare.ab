@@ -1,6 +1,0 @@
-let arr = ["a", "b"]
-trust $ [ "\$\{{nameof(arr)}[*]}" = "a b" ] && echo same $
-trust $ [[ \$\{{nameof(arr)}[1]} == b ]] && echo yes $
-if not (len(arr) == 2) {
-    echo("bad")
-}

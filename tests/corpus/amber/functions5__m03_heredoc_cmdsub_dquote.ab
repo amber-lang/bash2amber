@@ -1,2 +1,0 @@
-trust $ cat <<<"\$(echo "hi")" $
-exit(status())

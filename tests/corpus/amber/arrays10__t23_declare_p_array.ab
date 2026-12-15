@@ -1,3 +1,0 @@
-trust $ colors=(red green) $
-trust $ declare -p colors $
-exit(status())

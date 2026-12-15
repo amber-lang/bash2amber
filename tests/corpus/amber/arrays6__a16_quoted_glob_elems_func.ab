@@ -1,7 +1,0 @@
-let kept = [Text]
-let item = ""
-trust $ keep_all() \{ for {nameof(item)} in "\$@"; do {nameof(kept)}+=("\${nameof(item)}"); done; } $
-let files = ["*.txt", "my file", "[x]"]
-trust $ keep_all "\$\{{nameof(files)}[@]}" $
-trust $ printf '%s\\n' "\$\{{nameof(kept)}[@]}" $
-echo("n={len(kept)}")

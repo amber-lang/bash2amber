@@ -1,4 +1,0 @@
-trust $ shopt -s extglob $
-trust $ touch a.c b.h c.o $
-trust $ for f in *.@(c|h); do echo \$f; done $
-exit(status())

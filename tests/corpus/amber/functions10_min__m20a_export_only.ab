@@ -1,3 +1,0 @@
-trust $ greet() \{ echo "hi \$1"; } $
-trust $ export -f greet $
-echo("done")

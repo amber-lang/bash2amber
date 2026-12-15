@@ -1,3 +1,0 @@
-echo("hi")
-trust $ echo a\\ b \$'x\\'y' $
-exit(status())

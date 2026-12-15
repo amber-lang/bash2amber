@@ -1,9 +1,0 @@
-import { trim } from "std/text"
-
-trust $ printf 'a\\nb\\nc\\n' > words.txt $
-for raw_w in trust lines("words.txt") {
-    let w = trim(raw_w)
-    trust $ : $
-}
-trust $ echo "last=\$w" $
-exit(status())

@@ -1,5 +1,0 @@
-trust $ upper() \{ tr 'a-z' 'A-Z'; } $
-trust $ emit() \{ echo "first"; echo "second"; } $
-trust $ emit | upper $
-trust $ printf 'abc\\n' | upper $
-exit(status())

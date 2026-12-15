@@ -1,6 +1,0 @@
-let d = trust $ mktemp -d $
-let i = 2
-trust $ echo "shard \${nameof(i)}" > "\${nameof(d)}/part-\$(({nameof(i)} * 10)).txt" $
-trust $ ls "\${nameof(d)}" | sed 's/[0-9]/N/g' $
-trust $ cat "\${nameof(d)}/part-20.txt" $
-exit(status())

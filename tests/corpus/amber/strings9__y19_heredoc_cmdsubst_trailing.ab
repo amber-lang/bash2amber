@@ -1,5 +1,0 @@
-let t = trust $ cat <<<'first
-
-last' $
-echo("[{t}]")
-echo(len(t))

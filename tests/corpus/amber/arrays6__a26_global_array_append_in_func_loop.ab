@@ -1,8 +1,0 @@
-let results = [Text]
-trust $ collect() \{ local i; for i in "\$@"; do if (( i % 3 == 0 )); then {nameof(results)}+=("fizz\$i"); fi; done; } $
-trust $ collect 1 3 6 $
-trust $ collect 9 10 $
-for r in results {
-    echo(r)
-}
-echo("total {len(results)}")

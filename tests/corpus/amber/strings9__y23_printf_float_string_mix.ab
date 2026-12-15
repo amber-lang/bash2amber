@@ -1,4 +1,0 @@
-let v = trust $ printf '%5.2f|%-6s|%+d' 3.14159 ok 7 $
-echo(v)
-trust $ printf '%s\\n' "\$\{{nameof(v)}//|/ }" $
-exit(status())

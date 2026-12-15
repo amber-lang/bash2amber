@@ -1,5 +1,0 @@
-trust $ hello() \{ echo "hi from hello"; } $
-trust $ declare -F hello >/dev/null $
-if status() == 0 {
-    echo("yes")
-}

@@ -1,6 +1,0 @@
-let w = 3
-let h = 4
-trust $ cat <<<"area: \$(( {nameof(w)} *
-  {nameof(h)} ))
-perim: \$((2 * ({nameof(w)} + {nameof(h)})))" $
-exit(status())

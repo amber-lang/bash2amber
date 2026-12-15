@@ -1,5 +1,0 @@
-let data = "name=alice
-age=30
-city=paris"
-trust $ while IFS='=' read -r key val; do echo "\$key -> \$val"; done <<< "\${nameof(data)}" $
-exit(status())

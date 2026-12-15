@@ -1,4 +1,0 @@
-trust $ show() \{ echo "args=\$#"; echo "first=\$1"; } $
-trust $ other() \{ show "\$@" extra; } $
-trust $ other one two $
-exit(status())

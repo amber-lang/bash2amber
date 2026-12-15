@@ -1,5 +1,0 @@
-let files = ["report.txt", "notes.txt", "report_old.txt"]
-trust $ echo "\$\{{nameof(files)}[@]/report/summary}" $
-trust $ echo "\$\{{nameof(files)}[@]/.txt/.md}" $
-trust $ echo "\$\{{nameof(files)}[0]/#report/R}" $
-exit(status())

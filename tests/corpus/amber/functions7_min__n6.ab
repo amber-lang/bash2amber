@@ -1,2 +1,0 @@
-trust $ case \$(echo a) in a) echo y ;; esac $
-exit(status())

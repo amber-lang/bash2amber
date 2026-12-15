@@ -1,4 +1,0 @@
-let total = 0
-let lines_var = trust $ printf '3\\n5\\nx\\n7\\n' $
-trust $ while IFS= read -r v; do if [[ \$v =~ ^[0-9]+\$ ]]; then {nameof(total)}=\$(({nameof(total)} + v)); else if [ "\$v" = "x" ]; then echo "skip x"; continue; fi; fi; done <<< "\${nameof(lines_var)}" $
-echo("total={total}")

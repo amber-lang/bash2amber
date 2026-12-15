@@ -1,8 +1,0 @@
-fun cd_fn(arg1: Text) {
-    echo("fake cd to {arg1}")
-}
-trust $ printf() \{ echo "fake printf: \$*"; } $
-cd_fn("/tmp")
-trust $ printf "%s\\n" hi $
-trust $ builtin printf "%s\\n" real $
-exit(status())

@@ -1,5 +1,0 @@
-let words = "apple pear apple fig pear apple"
-trust $ printf '%s\\n' \${nameof(words)} | sort | uniq -c | sort -rn $
-trust $ printf '%s\\n' \${nameof(words)} | sort | uniq -c | sort -rn | head -n 1 | awk '\{print \$2 "=" \$1}' $
-trust $ printf '%s\\n' \${nameof(words)} | sort -u | wc -l $
-exit(status())

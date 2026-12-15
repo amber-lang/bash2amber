@@ -1,6 +1,0 @@
-let s = "a"
-let a = 3
-let b = ""
-if (not (b != "")) and ((s == "x") or (a == 9)) {
-    echo("two")
-}

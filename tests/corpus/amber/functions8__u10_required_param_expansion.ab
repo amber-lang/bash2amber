@@ -1,4 +1,0 @@
-trust $ need_file() \{ local path=\$\{1:?"need a path argument"}; echo "path=\$path"; } $
-trust $ need_file /etc/hostname-ish $
-trust $ need_file "" $
-echo("after")

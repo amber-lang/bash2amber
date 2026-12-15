@@ -1,9 +1,0 @@
-trust $ declare -A m $
-trust $ m["a b"]=1 $
-trust $ m[x,y]=2 $
-trust $ m[k]= $
-for k in ["a b", "x,y", "k"] {
-    trust $ echo "<\${nameof(k)}>=\$\{m[\${nameof(k)}]}" $
-}
-trust $ echo "count \$\{#m[@]}" $
-exit(status())

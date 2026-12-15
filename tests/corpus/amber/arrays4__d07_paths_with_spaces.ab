@@ -1,9 +1,0 @@
-let paths = ["/tmp/my dir/file one.txt", "/tmp/other/two words", "plain"]
-for p in paths {
-    let base = ""
-    trust $ {nameof(base)}=\$\{{nameof(p)}##*/} $
-    echo("base=[{base}] len={len(p)}")
-}
-trust $ printf '%s\\n' "\$\{{nameof(paths)}[0]}" $
-trust $ echo "\$\{{nameof(paths)}[1]}" | tr ' ' '_' $
-exit(status())

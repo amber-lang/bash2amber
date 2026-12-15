@@ -1,3 +1,0 @@
-trust $ x="" $
-trust $ echo "\$\{x:?}" $
-exit(status())

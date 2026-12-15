@@ -1,4 +1,0 @@
-let line = "42 apples"
-let count = ""
-trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
-echo("count={count}")

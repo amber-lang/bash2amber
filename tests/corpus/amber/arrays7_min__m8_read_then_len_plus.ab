@@ -1,5 +1,0 @@
-let f = [Text]
-trust $ IFS=, read -ra {nameof(f)} <<< "a,b" $
-echo(len(f))
-f += ["c"]
-echo(len(f))

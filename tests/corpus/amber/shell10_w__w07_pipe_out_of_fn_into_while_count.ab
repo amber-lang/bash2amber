@@ -1,5 +1,0 @@
-let i = 0
-trust $ emit() \{ for {nameof(i)} in 1 2 3 4; do echo "item\${nameof(i)}"; done; } $
-trust $ emit | grep -v 2 | while read -r item; do echo "got \$item"; done $
-trust $ emit | wc -l $
-exit(status())

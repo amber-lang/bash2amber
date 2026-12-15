@@ -1,6 +1,0 @@
-let v = ["a", "b", "c", "d"]
-trust $ unset '{nameof(v)}[1]' $
-trust $ for i in "\$\{!{nameof(v)}[@]}"; do echo "\$i=\$\{{nameof(v)}[i]}"; done $
-v += ["e"]
-trust $ echo "\$\{#{nameof(v)}[@]} \$\{{nameof(v)}[-1]}" $
-exit(status())

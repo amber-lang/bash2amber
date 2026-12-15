@@ -1,7 +1,0 @@
-let out = trust $ echo partial; exit 3; echo never $
-echo("rc={status()} out=[{out}]")
-let val = trust $ printf 'a\\nb\\n' | sed -n 2p $
-echo("val={val}")
-let x = ""
-trust $ {nameof(x)}=\$(false) || echo "fallback" $
-echo("x=[{x}]")

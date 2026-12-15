@@ -1,5 +1,0 @@
-trust $ status() \{ echo "status: \$1"; return "\$\{2:-0}"; } $
-trust $ status ok $
-trust $ status bad 7 $
-let rc = status()
-echo("rc={rc}")

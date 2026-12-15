@@ -1,5 +1,0 @@
-fun add(arg1: Int, arg2: Int) {
-    echo(arg1 + arg2)
-}
-add(3, 4)
-add(10, -2)

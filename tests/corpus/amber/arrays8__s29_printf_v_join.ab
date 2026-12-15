@@ -1,8 +1,0 @@
-let parts = [10, 20, 30]
-let joined = ""
-trust $ printf -v {nameof(joined)} '%s,' "\$\{{nameof(parts)}[@]}" $
-trust $ {nameof(joined)}=\$\{{nameof(joined)}%,} $
-echo(joined)
-let last = ""
-trust $ printf -v "{nameof(last)}" '%s' "\$\{{nameof(parts)}[-1]}" $
-echo("last={last}")

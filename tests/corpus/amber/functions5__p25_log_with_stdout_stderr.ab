@@ -1,8 +1,0 @@
-trust $ info() \{ echo "info: \$*"; } $
-trust $ warn() \{ echo "warn: \$*" >&2; } $
-trust $ run_step() \{ local name=\$1; info "start \$name"; if [ "\$name" = bad ]; then warn "step \$name failed"; return 1; fi; info "done \$name"; } $
-trust $ run_step good $
-trust $ run_step bad 2>/dev/null $
-echo("rc={status()}")
-trust $ run_step bad 2>&1 | sed 's/^/> /' $
-exit(status())

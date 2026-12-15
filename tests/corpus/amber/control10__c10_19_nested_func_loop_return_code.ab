@@ -1,9 +1,0 @@
-trust $ search() \{ local target=\$1 row col; for row in 1 2 3; do for col in a b c; do if [[ \$row\$col == "\$target" ]]; then echo "at \$row,\$col"; return 0; fi; done; done; return 9; } $
-trust $ search 2b $
-echo("rc={status()}")
-trust $ search 9z $
-echo("rc={status()}")
-trust $ search 3c >/dev/null $
-if status() == 0 {
-    echo("3c found")
-}

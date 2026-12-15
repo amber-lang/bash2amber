@@ -1,6 +1,0 @@
-let words = ["strawberry", "kiwi"]
-for w in words {
-    trust $ echo "\$\{{nameof(w)}:0:3}|\$\{{nameof(w)}: -2}|\$\{#{nameof(w)}}" $
-}
-trust $ echo "\$\{{nameof(words)}[@]:1}" $
-exit(status())

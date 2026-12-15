@@ -1,5 +1,0 @@
-trust $ declare -A cache $
-trust $ paths() \{ local r=\$1 c=\$2 key="\$1,\$2"; if (( r == 0 || c == 0 )); then echo 1; return; fi; if [[ \$\{cache[\$key]+x} ]]; then echo "\$\{cache[\$key]}"; return; fi; local up left; up=\$(paths \$((r - 1)) "\$c"); left=\$(paths "\$r" \$((c - 1))); cache[\$key]=\$((up + left)); echo "\$\{cache[\$key]}"; } $
-trust $ echo "paths 3x3: \$(paths 3 3)" $
-trust $ echo "entries: \$\{#cache[@]}" $
-exit(status())

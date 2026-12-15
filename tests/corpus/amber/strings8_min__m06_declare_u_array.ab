@@ -1,3 +1,0 @@
-trust $ declare -u a=(x y) $
-trust $ echo "\$\{a[*]}" $
-exit(status())

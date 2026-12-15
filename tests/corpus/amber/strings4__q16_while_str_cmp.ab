@@ -1,8 +1,0 @@
-let s = "abc"
-let i = 0
-while (s != "abcd") and (i < 3) {
-    echo("iter {i} s={s}")
-    s = s + "d"
-    i = i + 1
-}
-echo("final={s}")

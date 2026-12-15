@@ -1,9 +1,0 @@
-trust $ list_items() \{ echo "pear"; echo ""; echo "apple pie"; echo "fig"; } $
-let items = [Text]
-trust $ mapfile -t {nameof(items)} < <(list_items) $
-echo("n={len(items)}")
-trust $ for i in "\$\{!{nameof(items)}[@]}"; do echo "\$i=[\$\{{nameof(items)}[i]}]"; done $
-let short = [Text]
-trust $ mapfile -t {nameof(short)} <<< "\$(list_items | grep -v '^\$')" $
-trust $ echo "short=\$\{#{nameof(short)}[@]} \$\{{nameof(short)}[*]}" $
-exit(status())

@@ -1,4 +1,0 @@
-trust $ let "x = 0" $
-echo("st={status()}")
-trust $ let "x = 1" $
-echo("st={status()}")

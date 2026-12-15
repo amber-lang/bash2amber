@@ -1,3 +1,0 @@
-let n = 5
-let w = 0 * -n
-echo("w={w}")

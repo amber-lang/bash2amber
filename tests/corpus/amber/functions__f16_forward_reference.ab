@@ -1,8 +1,0 @@
-fun main_fn() {
-    helper("from main")
-    echo("main done")
-}
-fun helper(arg1: Text) {
-    echo("helper got: {arg1}")
-}
-main_fn()

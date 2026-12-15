@@ -1,5 +1,0 @@
-fun greet(arg1: Text) {
-    echo("Hello, {arg1}!")
-}
-greet("World")
-greet("Amber")

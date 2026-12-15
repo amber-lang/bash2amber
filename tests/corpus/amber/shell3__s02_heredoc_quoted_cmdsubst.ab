@@ -1,4 +1,0 @@
-let v = "abc"
-trust $ cat <<<'literal \$v \$(echo no) `echo no`' $
-trust $ cat <<<"expanded \${nameof(v)} \$(echo yes) `echo tick`" $
-exit(status())

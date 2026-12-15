@@ -1,8 +1,0 @@
-let a = -9
-let b = 0
-trust $ {nameof(b)}=\$(( {nameof(a)} >> 2 )) $
-let c = 0
-trust $ {nameof(c)}=\$(( {nameof(a)} << 1 )) $
-let d = a / 4
-let e = a % 4
-echo("{b} {c} {d} {e}")

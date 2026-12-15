@@ -1,7 +1,0 @@
-let i = "0"
-let x = ""
-for x_item in ["a", "b"] {
-    x = x_item
-    i = x
-}
-echo("x={x} i={i}")

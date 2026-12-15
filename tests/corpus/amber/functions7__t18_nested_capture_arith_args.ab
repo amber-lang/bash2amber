@@ -1,7 +1,0 @@
-trust $ inc() \{ echo \$(( \$1 + 1 )); } $
-trust $ double() \{ echo \$(( \$1 * 2 )); } $
-let v = 0
-trust $ {nameof(v)}=\$(double "\$(inc 4)") $
-echo("v={v}")
-trust $ echo "w=\$(( \$(double 3) + \$(inc \$(double 2)) ))" $
-exit(status())

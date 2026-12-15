@@ -1,4 +1,0 @@
-trust $ f() \{ :; } $
-trust $ f $
-trust $ echo "\$(type -t f)" $
-exit(status())

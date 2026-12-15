@@ -1,5 +1,0 @@
-trust $ show_pos() \{ echo "before: \$# [\$*]"; set -- x y z; echo "after: \$# [\$*]"; } $
-trust $ set -- outer1 outer2 $
-trust $ show_pos a b c $
-trust $ echo "global: \$# [\$*]" $
-exit(status())

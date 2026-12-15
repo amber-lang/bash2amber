@@ -1,6 +1,0 @@
-trust $ cat > lib_strings.sh <<<'shout() \{ printf '\\''%s!\\n'\\'' "\$\{1^^}"; }
-pad() \{ printf '\\''[%-6s]\\n'\\'' "\$1"; }' $
-trust $ . ./lib_strings.sh $
-trust $ shout hey $
-trust $ pad ab $
-trust rm("lib_strings.sh", false, true)

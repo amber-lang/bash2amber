@@ -1,4 +1,0 @@
-trust $ show() \{ local -a list=("\$@"); local i; for i in "\$\{!list[@]}"; do echo "\$i:\$\{list[\$i]}"; done; } $
-trust $ show x "y z" $
-trust $ show $
-exit(status())

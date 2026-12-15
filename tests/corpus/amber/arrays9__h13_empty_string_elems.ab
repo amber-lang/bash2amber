@@ -1,8 +1,0 @@
-let arr = ["", "a", "", "b"]
-echo(len(arr))
-for x in arr {
-    trust $ printf '[%s]' "\${nameof(x)}" $
-}
-echo("")
-trust $ echo "\$\{#{nameof(arr)}[0]} \$\{#{nameof(arr)}[2]}" $
-exit(status())

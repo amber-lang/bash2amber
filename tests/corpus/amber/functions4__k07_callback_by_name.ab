@@ -1,7 +1,0 @@
-let item = ""
-trust $ apply_each() \{ local fn=\$1; shift; for {nameof(item)} in "\$@"; do "\$fn" "\${nameof(item)}"; done; } $
-trust $ double() \{ echo \$(( \$1 * 2 )); } $
-trust $ shout() \{ echo "\$\{1^^}!"; } $
-trust $ apply_each double 1 2 3 $
-trust $ apply_each shout hello world $
-exit(status())

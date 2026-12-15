@@ -1,5 +1,0 @@
-let a = "foo"
-echo("abc{a}")
-echo("{a}-{a}")
-let x = "presuf"
-echo(x)

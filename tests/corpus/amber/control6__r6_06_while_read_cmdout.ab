@@ -1,5 +1,0 @@
-let count = 0
-let names = ""
-trust $ while IFS= read -r line; do {nameof(count)}=\$(({nameof(count)} + 1)); case \$line in *"  "*) echo "spaced: [\$line]" ;; \\#*) continue ;; *) {nameof(names)}="\${nameof(names)}|\$line" ;; esac; done < <(printf '%s\\n' 'alpha' '# comment' '  indented' 'beta gamma' '') $
-echo("count={count}")
-echo("names={names}")

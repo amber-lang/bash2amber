@@ -1,9 +1,0 @@
-let line = "alpha,beta,,gamma"
-let parts = ""
-trust $ IFS=, read -ra {nameof(parts)} <<< "\${nameof(line)}" $
-trust $ echo "n=\$\{#{nameof(parts)}[@]}" $
-trust $ for p in "\$\{{nameof(parts)}[@]}"; do echo "<\$p>"; done $
-let first = ""
-let rest = ""
-trust $ read -r {nameof(first)} {nameof(rest)} <<< "one two three" $
-echo("{first}|{rest}")

@@ -1,5 +1,0 @@
-let a = -7
-let b = a / 2
-let c = 7 / -2
-let d = a % -2
-echo("{b} {c} {d}")

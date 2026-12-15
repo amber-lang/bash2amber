@@ -1,3 +1,0 @@
-trust $ main() \{ helper() \{ echo "helper \$1"; }; helper one; helper two; } $
-trust $ main $
-exit(status())

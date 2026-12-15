@@ -1,7 +1,0 @@
-let line = ""
-trust $ read {nameof(line)} <<< 'a\\tb \\\\ end' $
-echo(line)
-trust $ read -r {nameof(line)} <<< 'a\\tb \\\\ end' $
-echo(line)
-trust $ printf '%s\\n' "\$\{{nameof(line)}//\\\\/SL}" $
-exit(status())

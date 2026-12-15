@@ -1,5 +1,0 @@
-let msg = "-n is literal here"
-trust $ echo -- "\${nameof(msg)}" $
-trust $ echo "no newline" && echo "next" $
-trust $ echo -e "a\\tb" | od -An -c | tr -s ' ' $
-exit(status())

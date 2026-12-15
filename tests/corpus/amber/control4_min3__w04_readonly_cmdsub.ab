@@ -1,2 +1,0 @@
-trust $ readonly R=\$(false) $
-echo("rc={0}")

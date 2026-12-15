@@ -1,7 +1,0 @@
-let rand_state = 7
-let RET = 0
-trust $ rnd() \{ {nameof(rand_state)}=\$(( ({nameof(rand_state)} * 75 + 74) % 65537 )); {nameof(RET)}=\${nameof(rand_state)}; } $
-let deck = ["A", "B", "C", "D", "E", "F", "G", "H"]
-trust $ for (( i = \$\{#{nameof(deck)}[@]} - 1; i > 0; i-- )); do rnd; j=\$(( {nameof(RET)} % (i + 1) )); tmp=\$\{{nameof(deck)}[i]}; {nameof(deck)}[i]=\$\{{nameof(deck)}[j]}; {nameof(deck)}[j]=\$tmp; done $
-trust $ echo "\$\{{nameof(deck)}[*]}" $
-exit(status())

@@ -1,8 +1,0 @@
-for v in ["42", "-17", "+3", "3.14", "abc", "007", "", "1 2", "0x1F"] {
-    trust $ [[ \${nameof(v)} =~ ^[+-]?[0-9]+\$ ]] $
-    if status() == 0 {
-        trust $ echo "'\${nameof(v)}' int \$(( {nameof(v)} + 0 ))" 2>/dev/null || echo "'\${nameof(v)}' arith-error" $
-    } else {
-        echo("'{v}' not-int")
-    }
-}

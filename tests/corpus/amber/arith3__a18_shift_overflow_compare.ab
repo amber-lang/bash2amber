@@ -1,9 +1,0 @@
-let x = 1
-for i in [1, 2, 3, 4, 5] {
-    trust $ {nameof(x)}=\$(( {nameof(x)} << {nameof(i)} )) $
-}
-echo("x={x}")
-trust $ echo \$(( 1 << 62 )) $
-let big = 9000000000
-echo(big * 3)
-echo(big / 1000)

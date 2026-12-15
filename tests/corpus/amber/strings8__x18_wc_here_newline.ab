@@ -1,6 +1,0 @@
-let s = "abc"
-trust $ wc -c <<< "\${nameof(s)}" $
-trust $ printf %s "\${nameof(s)}" | wc -c $
-let n = trust $ wc -l <<< "\$(printf 'x\\ny\\n')" $
-trust $ echo "lines=\$\{{nameof(n)}// /}" $
-exit(status())

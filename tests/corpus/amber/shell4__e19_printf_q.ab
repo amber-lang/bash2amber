@@ -1,5 +1,0 @@
-let val = "it's a \"test\" $HOME"
-trust $ printf '%q\\n' "\${nameof(val)}" $
-trust $ printf '%q\\n' "plain" $
-trust $ printf '%q ' one "two words" 'x*y' $
-echo("")

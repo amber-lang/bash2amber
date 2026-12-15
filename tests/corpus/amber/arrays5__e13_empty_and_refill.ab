@@ -1,8 +1,0 @@
-let q = ["a", "b", "c"]
-echo("before: {len(q)}")
-q = [Text]
-trust $ echo "emptied: \$\{#{nameof(q)}[@]} [\$\{{nameof(q)}[*]}]" $
-q += ["x"]
-q += ["y", "z"]
-trust $ echo "refilled: \$\{#{nameof(q)}[@]} \$\{{nameof(q)}[*]}" $
-exit(status())

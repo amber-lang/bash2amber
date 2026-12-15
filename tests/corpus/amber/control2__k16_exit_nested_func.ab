@@ -1,6 +1,0 @@
-let item = ""
-trust $ validate() \{ for {nameof(item)} in "\$@"; do if [[ \${nameof(item)} == bad* ]]; then echo "invalid item: \${nameof(item)}"; exit 4; fi; echo "ok: \${nameof(item)}"; done; } $
-trust $ validate good1 good2 $
-echo("validated first set")
-trust $ validate good3 bad1 good4 $
-echo("never printed")

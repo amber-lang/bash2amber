@@ -1,9 +1,0 @@
-trust $ fields() \{ echo "10 20 30"; } $
-trust $ sum_args() \{ local total=0 x; for x in "\$@"; do total=\$((total + x)); done; echo "\$total"; } $
-let parts = [Text]
-trust $ read -ra {nameof(parts)} <<< "\$(fields)" $
-trust $ echo "n=\$\{#{nameof(parts)}[@]} first=\$\{{nameof(parts)}[0]}" $
-trust $ echo "sum=\$(sum_args "\$\{{nameof(parts)}[@]}")" $
-let total = 0
-trust $ {nameof(total)}=\$(sum_args \$\{{nameof(parts)}[*]} 5) $
-echo("total={total}")

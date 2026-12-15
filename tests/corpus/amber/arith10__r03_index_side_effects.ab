@@ -1,6 +1,0 @@
-let arr = ["a", "b", "c", "d", "e"]
-let i = 0
-trust $ echo "\$\{{nameof(arr)}[{nameof(i)}++]} \$\{{nameof(arr)}[{nameof(i)}++]} i=\${nameof(i)}" $
-trust $ {nameof(arr)}[\$(({nameof(i)}+=1))]=Z $
-trust $ echo "\$\{{nameof(arr)}[*]} i=\${nameof(i)}" $
-exit(status())

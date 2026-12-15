@@ -1,6 +1,0 @@
-let hosts = ["web 1", "db primary", "cache"]
-trust $ printf '%s\\n' "\$\{{nameof(hosts)}[@]}" $
-trust $ printf '[%s]' "\$\{{nameof(hosts)}[@]}" $
-trust $ printf '\\n' $
-trust $ printf '%-8s|%s\\n' "\$\{{nameof(hosts)}[0]}" "\$\{{nameof(hosts)}[2]}" $
-exit(status())

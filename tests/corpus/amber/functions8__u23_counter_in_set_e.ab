@@ -1,9 +1,0 @@
-trust $ set -uo pipefail $
-let count = 0
-trust $ bump() \{ {nameof(count)}=\$(({nameof(count)} + 1)); [[ \${nameof(count)} -lt 3 ]]; } $
-while true {
-    trust $ bump $
-    if status() != 0 { break }
-    echo("tick {count}")
-}
-echo("final {count}")

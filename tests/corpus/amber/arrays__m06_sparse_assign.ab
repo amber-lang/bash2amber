@@ -1,4 +1,0 @@
-let a = ["p", "q"]
-a[5] = "z"
-trust $ echo "\$\{!{nameof(a)}[*]}" $
-exit(status())

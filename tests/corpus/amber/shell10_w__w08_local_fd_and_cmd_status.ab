@@ -1,6 +1,0 @@
-fun check_disk() {
-    let out = ""
-    out = trust $ printf 'x\\n' | grep -q y; echo \$? $
-    echo(out)
-}
-check_disk()

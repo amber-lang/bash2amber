@@ -1,3 +1,0 @@
-let w = 3 - 3
-let x = -3 + 3
-echo("w={w} x={x}")

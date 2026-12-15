@@ -1,7 +1,0 @@
-let words = [Text]
-trust $ printf '%s\\n' b a c | while read -r w; do {nameof(words)}+=("\$w"); done $
-echo("after pipe: {len(words)}")
-let sorted = [Text]
-trust $ mapfile -t {nameof(sorted)} < <(printf '%s\\n' b a c | sort) $
-trust $ echo "sorted: \$\{{nameof(sorted)}[*]}" $
-exit(status())

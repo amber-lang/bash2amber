@@ -1,6 +1,0 @@
-trust $ printf 'first line\\nsecond\\n' > note.txt $
-let content = trust $ < note.txt $
-echo("[{content}]")
-echo("len={len(content)}")
-let lines_var = trust $ < note.txt wc -l $
-echo("wc={lines_var}")

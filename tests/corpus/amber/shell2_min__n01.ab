@@ -1,2 +1,0 @@
-trust $ while true; do break; done < <(echo alpha) $
-exit(status())

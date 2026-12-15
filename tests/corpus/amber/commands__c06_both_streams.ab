@@ -1,7 +1,0 @@
-let f = trust $ mktemp $
-trust $ \{ echo out-line; echo err-line >&2; } > "\${nameof(f)}" 2>&1 $
-trust $ cat "\${nameof(f)}" $
-trust $ ls /nope_nope > "\${nameof(f)}" 2>&1 $
-echo("rc={status()}")
-trust $ grep -c nope "\${nameof(f)}" $
-trust rm(f, false, true)

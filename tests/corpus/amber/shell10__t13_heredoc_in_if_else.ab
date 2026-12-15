@@ -1,8 +1,0 @@
-let mode = ""
-trust $ {nameof(mode)}=\$\{1:-verbose} $
-if mode == "verbose" {
-    trust $ cat <<<"Mode: \${nameof(mode)}
-Args: \$#" $
-} else {
-    trust $ cat <<<'Mode: \$mode (literal \$#)' $
-}

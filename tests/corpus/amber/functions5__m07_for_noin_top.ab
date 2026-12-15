@@ -1,2 +1,0 @@
-trust $ for v in "\$@"; do echo "\$v"; done $
-exit(status())

@@ -1,9 +1,0 @@
-fun get_limit(): Int {
-    return 3
-}
-let i = get_limit()
-while i > 0 {
-    echo("tick {i}")
-    i = i - 1
-}
-echo("done at {i}")

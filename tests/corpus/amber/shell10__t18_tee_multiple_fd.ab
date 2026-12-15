@@ -1,4 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ \{ echo out1; echo err1 >&2; } 2> "\${nameof(d)}/err" | tee "\${nameof(d)}/out" >/dev/null $
-trust $ echo "out=\$(cat "\${nameof(d)}/out") err=\$(cat "\${nameof(d)}/err")" $
-exit(status())

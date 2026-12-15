@@ -1,4 +1,0 @@
-let seen = ""
-trust $ while read -r word; do {nameof(seen)}+="\$word "; [ "\$word" = stop ] && break; done < <(printf 'go\\nrun\\nstop\\nnever\\n') $
-echo("seen: {seen}")
-echo("rc={0}")

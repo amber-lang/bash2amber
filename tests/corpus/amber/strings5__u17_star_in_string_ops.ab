@@ -1,8 +1,0 @@
-let p = "*.sh"
-let s = "a*b*c"
-trust $ echo "\$\{{nameof(s)}//\\*/-}" $
-trust $ echo "\$\{{nameof(s)}//\\*/}" $
-echo("{p} {p}")
-trust $ case "x*y" in *'*'*) echo star ;; esac $
-trust $ echo "\$\{{nameof(s)}#*\\*}" "\$\{{nameof(s)}%\\*c}" $
-exit(status())

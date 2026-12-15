@@ -1,8 +1,0 @@
-fun greet(arg1: Text) {
-    echo("hi {arg1}")
-}
-fun shout(arg1: Text) {
-    echo("HI {arg1}")
-}
-greet("bob")
-shout("bob")

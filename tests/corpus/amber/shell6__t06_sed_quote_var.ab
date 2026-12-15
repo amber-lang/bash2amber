@@ -1,7 +1,0 @@
-let expr = "s/'/\"/g"
-trust $ echo "it's Bob's" | sed "\${nameof(expr)}" $
-let line = "a/b/c"
-trust $ echo "\${nameof(line)}" | sed "s|/|::|g" $
-let pat = "[0-9]\\\{2\\}"
-trust $ printf 'x12y\\nz3\\n' | sed -n "/\${nameof(pat)}/p" $
-exit(status())

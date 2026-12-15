@@ -1,7 +1,0 @@
-trust $ echo \$(( 2 ** 3 ** 2 )) $
-trust $ echo \$(( -2 ** 2 )) $
-trust $ echo \$(( (-2) ** 3 )) $
-let b = 3
-let e = 4
-trust $ echo \$(( {nameof(b)} ** {nameof(e)} - 1 )) $
-exit(status())

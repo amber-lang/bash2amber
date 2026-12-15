@@ -1,6 +1,0 @@
-let path = "/usr/local/bin/tool"
-trust $ echo "\$\{{nameof(path)}/#\\/usr/\\/opt}" $
-let name = "foo.tar.gz"
-trust $ echo "\$\{{nameof(name)}/%.gz/.xz}" $
-trust $ echo "\$\{{nameof(name)}//./_}" $
-exit(status())

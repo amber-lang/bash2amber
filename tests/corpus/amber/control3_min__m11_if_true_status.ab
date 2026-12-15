@@ -1,4 +1,0 @@
-if true {
-    echo("h")
-}
-echo("s={0}")

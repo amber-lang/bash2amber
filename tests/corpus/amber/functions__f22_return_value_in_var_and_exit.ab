@@ -1,9 +1,0 @@
-fun check(arg1: Text): Null? {
-    if not (arg1 != "") {
-        fail 3
-    }
-    echo("ok {arg1}")
-}
-trust check("x")
-trust check("")
-echo("status={status()}")

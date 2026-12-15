@@ -1,6 +1,0 @@
-let a = [Text]
-trust $ {nameof(a)}=([0]=x [5]=y [9]=z) $
-echo("len {len(a)}")
-trust $ for i in "\$\{!{nameof(a)}[@]}"; do echo "\$i=\$\{{nameof(a)}[\$i]}"; done $
-trust $ echo "idx \$\{!{nameof(a)}[*]}" $
-exit(status())

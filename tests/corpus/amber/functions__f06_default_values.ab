@@ -1,5 +1,0 @@
-trust $ hello() \{ local name=\$\{1:-stranger}; local punct=\$\{2:-!}; echo "hi \$name\$punct"; } $
-trust $ hello $
-trust $ hello Bob $
-trust $ hello Eve ? $
-exit(status())

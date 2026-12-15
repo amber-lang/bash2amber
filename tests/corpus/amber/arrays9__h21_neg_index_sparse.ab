@@ -1,5 +1,0 @@
-let arr = ["a", "b", "c"]
-trust $ unset '{nameof(arr)}[2]' $
-trust $ echo "\$\{{nameof(arr)}[-1]}" $
-trust $ echo "\$\{{nameof(arr)}[-2]}" $
-exit(status())

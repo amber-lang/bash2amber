@@ -1,5 +1,0 @@
-let grid = [Text]
-for c in 0..3 {
-    grid[c] = "{c}"
-}
-echo(len(grid))

@@ -1,8 +1,0 @@
-echo("before")
-trust $ exec > session.log 2>&1 $
-echo("inside log")
-trust $ ls -d session.log $
-echo("more inside")
-trust $ exec 1>&2 $
-trust $ cat session.log $
-exit(status())

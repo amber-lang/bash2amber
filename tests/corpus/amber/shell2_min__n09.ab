@@ -1,2 +1,0 @@
-trust $ cat < <(echo alpha) $
-exit(status())

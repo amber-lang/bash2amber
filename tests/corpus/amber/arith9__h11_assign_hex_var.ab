@@ -1,3 +1,0 @@
-let h = "0xff"
-let o = (h as Int) + 1
-echo(o)

@@ -1,9 +1,0 @@
-let line = "red green  blue"
-let parts = [Text]
-trust $ read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
-echo("n={len(parts)}")
-for p in parts {
-    echo("<{p}>")
-}
-trust $ echo "second: \$\{{nameof(parts)}[1]}" $
-exit(status())

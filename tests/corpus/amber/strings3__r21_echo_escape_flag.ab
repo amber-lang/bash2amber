@@ -1,5 +1,0 @@
-trust $ echo -e 'a\\tb\\nc' $
-trust $ echo -E 'x\\ty' $
-trust $ echo -ne 'no newline' $
-echo("")
-echo("tail")

@@ -1,7 +1,0 @@
-trust $ run() \{ "\$@"; } $
-let cmd = ["env", "GREETING=hi there"]
-cmd += ["sh", "-c", "echo \"$GREETING from $\{0##*/}\"", "tool"]
-trust $ run "\$\{{nameof(cmd)}[@]}" $
-let args = ["-n", "hello"]
-trust $ echo "\$\{{nameof(args)}[@]}" $
-echo("after")

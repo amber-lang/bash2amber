@@ -1,7 +1,0 @@
-let x = (3 + 4) * 2
-echo(x)
-let y = (x - 1) / (2)
-echo(y)
-if (x > 10) and (y < 10) {
-    echo("both")
-}

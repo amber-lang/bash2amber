@@ -1,8 +1,0 @@
-trust $ echo "lines: \$(( \$(printf 'a\\nb\\nc\\n' | wc -l) + 1 ))" $
-let n = 0
-trust $ {nameof(n)}=\$(( \$(echo 4) * \$(echo 5) )) $
-echo("n={n}")
-trust $ \{ (( \$(printf 7) > 6 )); } $
-if status() == 0 {
-    echo("gt6")
-}

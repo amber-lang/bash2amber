@@ -1,5 +1,0 @@
-trust $ set -u $
-trust $ work=\$(mktemp -d) $
-trust $ trap 'rm -rf "\$work"' EXIT $
-trust $ echo "in \$work" >/dev/null $
-exit(status())

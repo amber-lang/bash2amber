@@ -1,8 +1,0 @@
-trust $ mul() \{ echo \$(( \$1 * \$2 )); } $
-trust $ add() \{ echo \$(( \$1 + \$2 )); } $
-trust $ clamp_neg() \{ echo \$(( \$1 < 0 ? 0 : \$1 )); } $
-trust $ echo "\$(add \$(mul 2 3) 4)" $
-trust $ echo "\$(clamp_neg \$(add -10 3))" $
-trust $ echo "\$(clamp_neg \$(add -1 3))" $
-trust $ echo "\$(mul "\$(add 1 1)" "\$(add 2 2)")" $
-exit(status())

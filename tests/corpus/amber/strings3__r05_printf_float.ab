@@ -1,6 +1,0 @@
-let x = "3.14159"
-trust $ printf '%.2f\\n' "\${nameof(x)}" $
-trust $ printf '%8.3f|\\n' 2.5 $
-trust $ printf '%e\\n' 12345 $
-trust $ printf '%%literal %s\\n' ok $
-exit(status())

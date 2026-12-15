@@ -1,6 +1,0 @@
-let text = "the quick brown fox jumps over the lazy dog and keeps running far away"
-let width = 16
-let line = ""
-trust $ for word in \${nameof(text)}; do if (( \$\{#{nameof(line)}} + \$\{#word} + 1 > {nameof(width)} )) && [ -n "\${nameof(line)}" ]; then echo "\${nameof(line)}"; {nameof(line)}="\$word"; else if [ -z "\${nameof(line)}" ]; then {nameof(line)}="\$word"; else {nameof(line)}="\${nameof(line)} \$word"; fi; fi; done $
-trust $ [ -n "\${nameof(line)}" ] && echo "\${nameof(line)}" $
-exit(status())

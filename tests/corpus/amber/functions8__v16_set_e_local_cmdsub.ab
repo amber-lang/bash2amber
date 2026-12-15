@@ -1,6 +1,0 @@
-fun grab() {
-    let x = trust $ echo ok; false $
-    echo("x={x}")
-}
-grab()
-echo("after grab")

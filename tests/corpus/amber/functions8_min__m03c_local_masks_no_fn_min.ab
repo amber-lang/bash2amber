@@ -1,7 +1,0 @@
-fun local_top() {
-    let x = ""
-    x = $ false $ failed(code) { exit(code) }
-    echo("x=[{x}]")
-}
-local_top()
-echo("after")

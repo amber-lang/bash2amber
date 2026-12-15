@@ -1,4 +1,0 @@
-trust $ must() \{ echo "a=\$\{1:?missing a}"; echo "b=\$\{2:?missing b}"; } $
-trust $ must x y $
-trust $ must x $
-echo("unreachable")

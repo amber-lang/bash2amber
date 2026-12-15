@@ -1,3 +1,0 @@
-trust $ declare -A m=([k]=v [sp]="a b") $
-trust $ declare -p m $
-exit(status())

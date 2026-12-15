@@ -44,46 +44,152 @@ fn converts_fixture(resource: &str) {
     }
 }
 
-/// Differential-testing corpus: scripts whose converted Amber was verified to
-/// behave exactly like Bash (output, errors and exit code) inside a throwaway
-/// container. Some of them touch the filesystem, so they are never executed
-/// here: the test only compares the converter output with the stored Amber.
+const CORPUS_BASH_MARKER: &str = "# === ";
+const CORPUS_AMBER_MARKER: &str = "// === ";
+const CORPUS_MARKER_END: &str = " ===";
+
+/// Differential-testing corpus: each `# === name ===` section of
+/// `tests/corpus/bash/<area>.sh` is a script whose converted Amber was verified
+/// to behave exactly like Bash (output, errors and exit code) inside a
+/// throwaway container. Some of them touch the filesystem, so they are never
+/// executed here: every section is converted on its own and compared with the
+/// `// === name ===` section of `tests/corpus/amber/<area>.ab`.
 /// Run with `BLESS=1` to rewrite the stored Amber after an intended change.
 #[test_resources("tests/corpus/bash/*.sh")]
-fn converts_corpus_script(resource: &str) {
-    let source = fs::read_to_string(resource)
+fn converts_corpus(resource: &str) {
+    let bash = fs::read_to_string(resource)
         .unwrap_or_else(|err| panic!("Failed to read '{resource}': {err}"));
-
-    let output = convert_bash_to_amber(&source, Some(resource.to_string()))
-        .unwrap_or_else(|err| panic!("Failed to convert '{resource}': {err}"));
-
     let stem = Path::new(resource)
         .file_stem()
         .and_then(|s| s.to_str())
         .expect("Invalid corpus filename");
     let expected_path = Path::new("tests/corpus/amber").join(format!("{stem}.ab"));
 
+    let cases = split_corpus_sections(&bash, CORPUS_BASH_MARKER);
+    assert!(
+        !cases.is_empty(),
+        "No '{CORPUS_BASH_MARKER}name{CORPUS_MARKER_END}' sections in '{resource}'"
+    );
+    // Cases are independent, so convert them on all cores.
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let chunk_size = cases.len().div_ceil(workers);
+    let outputs: Vec<(String, String)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = cases
+            .chunks(chunk_size)
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk
+                        .iter()
+                        .map(|(name, script)| {
+                            let path = format!("{resource}#{name}");
+                            let output =
+                                convert_bash_to_amber(script, Some(path)).unwrap_or_else(|err| {
+                                    panic!("Failed to convert '{resource}#{name}': {err}")
+                                });
+                            (name.clone(), output)
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|err| std::panic::resume_unwind(err))
+            })
+            .collect()
+    });
+
+    let expected_text = fs::read_to_string(&expected_path).unwrap_or_default();
+
     if env_flag_enabled("BLESS") {
-        fs::write(&expected_path, &output)
+        let mut text = corpus_preamble(&expected_text, CORPUS_AMBER_MARKER).to_string();
+        for (name, output) in &outputs {
+            text.push_str(&format!(
+                "{CORPUS_AMBER_MARKER}{name}{CORPUS_MARKER_END}\n{output}\n"
+            ));
+        }
+        fs::write(&expected_path, text)
             .unwrap_or_else(|err| panic!("Failed to write '{}': {err}", expected_path.display()));
         return;
     }
 
-    let expected = fs::read_to_string(&expected_path).unwrap_or_else(|err| {
-        panic!(
-            "Failed to read expected output '{}': {err}",
-            expected_path.display()
-        )
-    });
-
+    let expected = split_corpus_sections(&expected_text, CORPUS_AMBER_MARKER);
+    let expected_names: Vec<&String> = expected.iter().map(|(name, _)| name).collect();
+    let actual_names: Vec<&String> = outputs.iter().map(|(name, _)| name).collect();
     assert_eq!(
-        expected,
-        output,
-        "Converted output mismatch for '{}'. Expected file: '{}'. \
-         If the change is intended, re-verify the script's behavior and run with BLESS=1.",
+        expected_names,
+        actual_names,
+        "Sections of '{}' and '{}' differ. Run with BLESS=1 after adding or removing a case.",
         resource,
         expected_path.display()
     );
+
+    let mismatches: Vec<_> = outputs
+        .iter()
+        .zip(&expected)
+        .filter(|((_, actual), (_, expected))| actual != expected)
+        .collect();
+    if let Some(((name, actual), (_, expected))) = mismatches.first() {
+        let names: Vec<&str> = mismatches
+            .iter()
+            .map(|((name, _), _)| name.as_str())
+            .collect();
+        panic!(
+            "Converted output differs for {} case(s) in '{}': {}\n\n\
+             First mismatch, '{name}':\n--- expected\n{expected}--- actual\n{actual}\n\
+             If the change is intended, re-verify the behavior of these scripts and run with BLESS=1.",
+            names.len(),
+            resource,
+            names.join(", ")
+        );
+    }
+}
+
+/// Splits a corpus file into `(name, text)` sections. Sections are separated by
+/// `<marker>name ===` lines and one blank line; anything before the first
+/// marker is a preamble and is ignored.
+fn split_corpus_sections(text: &str, marker: &str) -> Vec<(String, String)> {
+    let mut sections: Vec<(String, String)> = Vec::new();
+    for line in text.split_inclusive('\n') {
+        let header = line
+            .trim_end_matches('\n')
+            .strip_prefix(marker)
+            .and_then(|rest| rest.strip_suffix(CORPUS_MARKER_END));
+        match header {
+            Some(name) => {
+                assert!(
+                    sections.iter().all(|(existing, _)| existing != name),
+                    "Duplicate corpus section '{name}'"
+                );
+                sections.push((name.to_string(), String::new()));
+            }
+            None => {
+                if let Some((_, body)) = sections.last_mut() {
+                    body.push_str(line);
+                }
+            }
+        }
+    }
+    for (_, body) in &mut sections {
+        if body.ends_with("\n\n") {
+            body.pop();
+        }
+    }
+    sections
+}
+
+fn corpus_preamble<'a>(text: &'a str, marker: &str) -> &'a str {
+    let mut offset = 0;
+    for line in text.split_inclusive('\n') {
+        if line.starts_with(marker) {
+            return &text[..offset];
+        }
+        offset += line.len();
+    }
+    text
 }
 
 fn expected_path_for(resource: &str) -> PathBuf {

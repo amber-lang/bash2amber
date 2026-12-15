@@ -1,7 +1,0 @@
-let line = "red,green,blue,yellow"
-let colors = ""
-trust $ IFS=, read -ra {nameof(colors)} <<< "\${nameof(line)}" $
-trust $ echo "count \$\{#{nameof(colors)}[@]}" $
-trust $ echo "second: \$\{{nameof(colors)}[1]}" $
-trust $ printf '%s\\n' "\$\{{nameof(colors)}[@]}" | sort $
-exit(status())

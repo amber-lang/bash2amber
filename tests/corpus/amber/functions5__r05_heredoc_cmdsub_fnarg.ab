@@ -1,4 +1,0 @@
-fun gen(rows: Int) {
-    trust $ cat <<<"\$(for i in \$(seq 1 "\${nameof(rows)}"); do echo "\$i"; done)" $
-}
-gen(3)

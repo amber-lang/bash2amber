@@ -1,6 +1,0 @@
-let words = "one,two,three"
-trust $ show() \{ local IFS=,; set -- \$1; echo "count=\$#"; echo "2nd=\$2"; } $
-trust $ show "\${nameof(words)}" $
-trust $ IFS=" " $
-trust $ show "\${nameof(words)}" $
-exit(status())

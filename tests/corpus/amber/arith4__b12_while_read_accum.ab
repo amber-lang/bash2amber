@@ -1,6 +1,0 @@
-let total = 0
-let lines_var = 0
-trust $ while read -r name qty price; do {nameof(total)}=\$(( {nameof(total)} + qty * price )); {nameof(lines_var)}=\$(( {nameof(lines_var)} + 1 )); echo "\$name: \$(( qty * price ))"; done <<<"apple 3 10
-pear 2 7
-melon 1 25" $
-echo("lines={lines_var} total={total}")

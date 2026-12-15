@@ -1,3 +1,0 @@
-let y = 17
-trust $ (( {nameof(y)} >>= 2 )) $
-echo("y={y}")

@@ -1,8 +1,0 @@
-trust $ need() \{ command -v "\$1" >/dev/null 2>&1 || \{ echo "missing \$1"; return 1; }; } $
-trust $ need bash && echo "have bash" $
-trust $ need no_such_tool_xyz || echo "fallback used" $
-trust $ [ -d /nonexistent_dir_q ] || echo "no dir" $
-trust $ f() \{ [ "\$1" = ok ] || exit 7; echo "f ok"; } $
-trust $ f ok $
-trust $ f bad || echo "not reached?" $
-echo("unreachable")

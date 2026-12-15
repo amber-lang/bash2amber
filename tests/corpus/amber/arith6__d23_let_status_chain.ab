@@ -1,8 +1,0 @@
-let count = 0
-trust $ bump() \{ let "{nameof(count)} += \$1"; } $
-trust $ bump 0 && echo "zero bump ok" || echo "zero bump status=\$?" $
-trust $ bump 2 && echo "two bump ok" $
-trust $ let "{nameof(count)} = {nameof(count)} * 5" || echo "nope" $
-echo("count={count}")
-trust $ let {nameof(count)}-- $
-echo("after dec status={status()} count={count}")

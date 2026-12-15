@@ -1,8 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-trust $ exec \{out}>log.txt $
-trust $ echo "via named fd" >&\$out $
-trust $ exec \{out}>&- $
-trust $ cat log.txt $
-trust cd("/")
-trust rm(d, true, true)

@@ -1,9 +1,0 @@
-let j = 0
-j = 0
-while j < 5 {
-    if j == 2 {
-        trust $ break $
-    }
-    j = j + 1
-}
-echo("j={j}")

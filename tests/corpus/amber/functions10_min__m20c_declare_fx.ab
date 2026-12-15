@@ -1,3 +1,0 @@
-trust $ greet() \{ echo "hi"; } $
-trust $ declare -fx greet $
-echo("done")

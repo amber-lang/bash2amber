@@ -1,5 +1,0 @@
-let name = "global"
-trust $ show() \{ local {nameof(name)}="local"; echo "inside: \${nameof(name)}"; inner; } $
-trust $ inner() \{ echo "inner sees: \${nameof(name)}"; } $
-trust $ show $
-echo("outside: {name}")

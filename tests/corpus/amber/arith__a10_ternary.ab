@@ -1,6 +1,0 @@
-let a = 4
-let b = 9
-echo(a > b then a else b)
-echo(a < b then a * 10 else b * 10)
-let m = a == 4 then 100 else 200
-echo(m)

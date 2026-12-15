@@ -1,8 +1,0 @@
-let rows = ["1,2,3", "4,5", ""]
-for line in rows {
-    let local_row = [Text]
-    let cells = ""
-    trust $ IFS=, read -ra {nameof(cells)} <<< "\${nameof(line)}" $
-    trust $ for c in "\$\{{nameof(cells)}[@]}"; do [[ -n \$c ]] && {nameof(local_row)}+=("\$((c * 10))"); done $
-    trust $ echo "row(\$\{#{nameof(local_row)}[@]}): \$\{{nameof(local_row)}[*]:-none}" $
-}

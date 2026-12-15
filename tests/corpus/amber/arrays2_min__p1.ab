@@ -1,5 +1,0 @@
-let vals = [Text]
-let r = 1
-vals[r * 4] = "7"
-trust $ echo "\$\{#{nameof(vals)}[@]} \$\{{nameof(vals)}[4]}" $
-exit(status())

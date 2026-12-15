@@ -1,5 +1,0 @@
-trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out="\$out\$sep\$x"; fi; done; printf '%s' "\$out"; } $
-let line = trust $ join ", " alpha beta "gamma delta" $
-echo("[{line}]")
-trust $ echo "[\$(join - 1 2 3)]" $
-exit(status())

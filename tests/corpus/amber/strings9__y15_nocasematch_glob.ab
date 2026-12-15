@@ -1,8 +1,0 @@
-trust $ shopt -s nocasematch $
-for w in ["ABC", "abc", "AbC", "xyz"] {
-    if w == "abc" {
-        echo("{w} matches")
-    } else {
-        echo("{w} no")
-    }
-}

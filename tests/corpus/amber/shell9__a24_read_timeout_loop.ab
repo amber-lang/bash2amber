@@ -1,5 +1,0 @@
-let i = 0
-trust $ while read -r -t 1 line; do {nameof(i)}=\$(({nameof(i)}+1)); echo "[\${nameof(i)}] \$line"; [ "\$line" = stop ] && break; done <<<'go
-stop
-after' $
-echo("total={i}")

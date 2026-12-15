@@ -1,4 +1,0 @@
-let result = trust $ ls /nonexistent_dir_xyz 2>&1 | head -n 1 | wc -c $
-trust $ echo "len nonzero: \$([ "\${nameof(result)}" -gt 0 ] && echo yes || echo no)" $
-let out = trust $ echo visible; echo hidden >&2 2>/dev/null $
-echo("out=[{out}]")

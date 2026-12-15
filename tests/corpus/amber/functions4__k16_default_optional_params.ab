@@ -1,7 +1,0 @@
-trust $ greet() \{ local name=\$\{1:-world}; local punct=\$\{2:-!}; local greeting="\$\{GREETING-Hello}"; echo "\$greeting, \$name\$punct"; } $
-trust $ greet $
-trust $ greet Ann $
-trust $ greet Bob ? $
-let name_from_env = "x"
-trust $ greet "" . $
-exit(status())

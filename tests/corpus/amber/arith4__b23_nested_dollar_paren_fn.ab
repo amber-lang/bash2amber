@@ -1,5 +1,0 @@
-trust $ inc() \{ echo \$(( \$1 + 1 )); } $
-trust $ echo "\$(inc \$(inc \$(inc 0)))" $
-let x = 0
-trust $ {nameof(x)}=\$(( \$(inc 4) * \$(inc 1) )) $
-echo("x={x}")

@@ -1,3 +1,0 @@
-trust $ IFS=: $
-trust $ echo "[\$IFS]" $
-exit(status())

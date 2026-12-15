@@ -1,7 +1,0 @@
-trust $ readonly -a EXCLUDES=(".git" "tmp" "build") $
-let MAX_DEPTH = 3
-trust $ is_excluded() \{ local item=\$1 e; for e in "\$\{EXCLUDES[@]}"; do [[ \$item == "\$e" ]] && return 0; done; return 1; } $
-trust $ walk() \{ local depth=\$1 item; shift; for item in "\$@"; do if is_excluded "\$item"; then echo "skip \$item"; else if (( depth < {nameof(MAX_DEPTH)} )); then echo "visit \$item at \$depth"; fi; fi; done; } $
-trust $ walk 1 src .git build docs tmp $
-trust $ walk 3 x y $
-exit(status())

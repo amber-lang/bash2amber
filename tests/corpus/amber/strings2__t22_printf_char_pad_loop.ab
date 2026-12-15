@@ -1,9 +1,0 @@
-for row in [1, 2, 3] {
-    let line = ""
-    let c = 1
-    while c <= row {
-        line = line + "*"
-        c = c + 1
-    }
-    trust $ printf '%-5s|%03d\\n' "\${nameof(line)}" "\${nameof(row)}" $
-}

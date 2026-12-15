@@ -1,3 +1,0 @@
-let a = ["x", "y"]
-trust $ [[ -n \$\{{nameof(a)}[1]} ]] && echo set1 $
-exit(status())

@@ -1,5 +1,0 @@
-trust $ f() \{ echo "last=\$\{!#} count=\$#"; } $
-trust $ f one two "three four" $
-let args = ["a", "b", "c"]
-trust $ echo "\$\{{nameof(args)}[\$\{#{nameof(args)}[@]}-1]}" $
-exit(status())

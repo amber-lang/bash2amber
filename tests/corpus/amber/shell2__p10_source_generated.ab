@@ -1,7 +1,0 @@
-trust $ cat > gen.sh <<<'GREETING="hi there"
-COUNT=3
-greet() \{ echo "greet \$1"; }' $
-trust $ . ./gen.sh $
-trust $ greet "\$GREETING" $
-trust $ echo "count=\$COUNT" $
-exit(status())

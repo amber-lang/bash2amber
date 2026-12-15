@@ -1,8 +1,0 @@
-let s = "0123456789"
-for i in [0, 4, 8] {
-    trust $ echo "\$\{{nameof(s)}:{nameof(i)}:2}" $
-}
-let len_var = 3
-trust $ echo "\$\{{nameof(s)}: -{nameof(len_var)}}" $
-trust $ echo "\$\{{nameof(s)}:2:{nameof(len_var)}}" $
-exit(status())

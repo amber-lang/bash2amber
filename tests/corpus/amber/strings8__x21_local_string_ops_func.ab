@@ -1,9 +1,0 @@
-fun trim_all(arg1: Text) {
-    trust $ local IFS=' ' $
-    let out = ""
-    let word = ""
-    trust $ for {nameof(word)} in \$1; do {nameof(out)}="\${nameof(out)}\$\{{nameof(out)}:+,}\$\{{nameof(word)},,}"; done $
-    trust $ printf '%s\\n' "\${nameof(out)}" $
-}
-trim_all("  Alpha   BETA gamma ")
-trim_all("")

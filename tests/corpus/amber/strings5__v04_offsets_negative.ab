@@ -1,7 +1,0 @@
-let s = "hello world"
-trust $ echo "\$\{{nameof(s)}: -5}" $
-trust $ echo "\$\{{nameof(s)}:0:-6}" $
-trust $ echo "\$\{{nameof(s)}: -5:3}" $
-let t = "abc"
-trust $ echo "\$\{{nameof(t)}:1}\$\{{nameof(t)}:(-1)}" $
-exit(status())

@@ -1,8 +1,0 @@
-let old = trust $ umask $
-trust $ umask 027 $
-trust touch("perm.txt")
-trust $ mkdir pdir $
-trust $ echo "umask now \$(umask)" $
-trust $ stat -c '%a' perm.txt pdir 2>/dev/null || ls -ld pdir | cut -c1-10 $
-trust $ umask "\${nameof(old)}" $
-exit(status())

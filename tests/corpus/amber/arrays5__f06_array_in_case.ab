@@ -1,3 +1,0 @@
-let modes = ["start", "stop"]
-trust $ for m in "\$\{{nameof(modes)}[@]}" other; do case "\$\{{nameof(modes)}[0]}-\$m" in start-start) echo "s-s" ;; start-*) echo "start then \$m" ;; *) echo "none" ;; esac; done $
-exit(status())

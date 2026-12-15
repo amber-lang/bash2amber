@@ -1,8 +1,0 @@
-let item = ""
-trust $ find_first() \{ local want=\$1; shift; local i=0; for {nameof(item)} in "\$@"; do i=\$((i+1)); [ "\${nameof(item)}" = "\$want" ] && \{ echo "\$i"; return 0; }; done; return 1; } $
-trust $ pos=\$(find_first c a b c d) && echo "pos=\$pos" $
-trust $ find_first z a b || echo "missing rc=\$?" $
-trust $ idx=\$(find_first b a b) $
-if status() == 0 {
-    trust $ echo "idx=\$idx" $
-}

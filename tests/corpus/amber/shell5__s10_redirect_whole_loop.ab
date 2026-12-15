@@ -1,6 +1,0 @@
-trust $ for i in 1 2 3; do echo "line \$i"; echo "err \$i" >&2; done > out.txt 2> err.txt $
-echo("out:")
-trust $ cat out.txt $
-echo("err:")
-trust $ cat err.txt $
-exit(status())

@@ -1,7 +1,0 @@
-let d = trust $ mktemp -d $
-trust $ cd "\${nameof(d)}" || exit 1 $
-let target = "combined.txt"
-trust $ \{ echo out; echo err >&2; } > "\${nameof(target)}" 2>&1 $
-trust $ sort "\${nameof(target)}" $
-trust cd("/")
-trust rm(d, true, true)

@@ -1,5 +1,0 @@
-let arr = ["apple", "banana", "cherry pie", "date"]
-trust $ echo "\$\{{nameof(arr)}[0]}" $
-trust $ echo "\$\{{nameof(arr)}[2]}" $
-trust $ echo "\$\{{nameof(arr)}[3]}" $
-echo("len: {len(arr)}")

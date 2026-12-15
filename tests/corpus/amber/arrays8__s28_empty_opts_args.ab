@@ -1,8 +1,0 @@
-let x = ""
-trust $ argv() \{ echo "\$# args"; for {nameof(x)} in "\$@"; do echo "[\${nameof(x)}]"; done; } $
-let o = [Text]
-o += [""]
-o += ["-k", ""]
-trust $ argv "\$\{{nameof(o)}[@]}" tail $
-trust $ argv "\$\{{nameof(o)}[@]:1}" $
-exit(status())

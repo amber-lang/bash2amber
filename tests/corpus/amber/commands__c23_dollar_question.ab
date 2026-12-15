@@ -1,8 +1,0 @@
-trust $ true $
-echo("a={0}")
-trust $ false $
-echo("b={status()}")
-trust $ grep -q zzz /dev/null $
-echo("c={status()}")
-trust $ ( exit 7 ) $
-echo("d={status()}")

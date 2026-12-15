@@ -1,7 +1,0 @@
-let sparse = ["x", "y", "z"]
-trust $ unset '{nameof(sparse)}[1]' $
-echo("count: {len(sparse)}")
-trust $ for i in \$\{!{nameof(sparse)}[@]}; do echo "idx \$i = \$\{{nameof(sparse)}[\$i]}"; done $
-sparse[7] = "w"
-trust $ echo "keys: \$\{!{nameof(sparse)}[*]}" $
-echo("len: {len(sparse)}")

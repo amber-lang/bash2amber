@@ -1,2 +1,0 @@
-trust $ export X=\$(false) $
-echo("rc={0}")

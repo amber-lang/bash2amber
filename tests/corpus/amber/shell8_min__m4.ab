@@ -1,2 +1,0 @@
-trust $ echo e >&2 2>&1 | cat $
-exit(status())

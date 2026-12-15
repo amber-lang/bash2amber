@@ -1,9 +1,0 @@
-let nums = "4 9 16 25"
-let n = ""
-let root = ""
-trust $ for {nameof(n)} in \${nameof(nums)}; do {nameof(root)}=\${nameof(n)}; (( {nameof(root)} = {nameof(root)} * 0 + 1 )); done $
-echo("root={root}")
-let sum = 0
-let sq = 0
-trust $ for {nameof(n)} in \${nameof(nums)}; do {nameof(sq)}=\$(( {nameof(n)} * {nameof(n)} )); {nameof(sum)}=\$(( {nameof(sum)} + {nameof(sq)} )); done $
-echo("sq={sq} sum={sum}")

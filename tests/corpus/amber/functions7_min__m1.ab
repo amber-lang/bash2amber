@@ -1,3 +1,0 @@
-trust $ f() \{ echo x; } $
-trust $ case \$(f) in x) echo yes ;; esac $
-exit(status())

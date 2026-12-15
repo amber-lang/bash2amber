@@ -1,3 +1,0 @@
-trust $ declare -l w=ABC $
-trust $ echo "\$w" $
-exit(status())

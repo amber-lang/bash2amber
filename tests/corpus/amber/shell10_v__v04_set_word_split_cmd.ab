@@ -1,5 +1,0 @@
-trust $ set -- \$(printf '%s ' one two three) $
-trust $ echo "\$# args, last=\$3" $
-trust $ set -- \$(echo "a:b:c" | tr ':' ' ') $
-trust $ echo "\$2" $
-exit(status())

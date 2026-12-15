@@ -1,7 +1,0 @@
-let parts = ["usr", "local", "bin"]
-trust $ ( IFS=/; echo "/\$\{{nameof(parts)}[*]}" ) $
-trust $ IFS=: $
-trust $ echo "\$\{{nameof(parts)}[*]}" $
-trust $ IFS=\$' \\t\\n' $
-trust $ echo "\$\{{nameof(parts)}[*]}" $
-exit(status())

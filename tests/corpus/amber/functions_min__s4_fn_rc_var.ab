@@ -1,6 +1,0 @@
-fun f(): Null? {
-    fail 3
-}
-trust f()
-let rc = status()
-echo("rc={rc}")

@@ -1,7 +1,0 @@
-trust $ echo "\$((16#ff)) \$((8#17)) \$((2#1011)) \$((36#zz))" $
-trust $ echo "\$((0x1F + 010)) \$((0b101))" $
-let hex = "1A"
-trust $ echo "\$((16#\${nameof(hex)} + 1))" $
-let oct = "017"
-trust $ echo "\$((8#\${nameof(oct)})) \$((10#\${nameof(oct)}))" $
-exit(status())

@@ -1,7 +1,0 @@
-fun countdown(arg1: Int) {
-    echo(arg1)
-    if arg1 > 0 {
-        countdown(arg1 - 1)
-    }
-}
-countdown(4)

@@ -1,5 +1,0 @@
-trust $ join() \{ local IFS=,; echo "\$*"; } $
-let items = ["a b", "c", ""]
-let r = trust $ join "\$\{{nameof(items)}[@]}" $
-echo("<{r}>")
-echo("len={len(r)}")

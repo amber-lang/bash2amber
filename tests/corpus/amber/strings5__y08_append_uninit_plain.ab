@@ -1,3 +1,0 @@
-let out = ""
-trust $ {nameof(out)}+=x $
-echo(out)

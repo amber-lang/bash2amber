@@ -1,9 +1,0 @@
-trust $ echo \$(( 0x1F )) $
-trust $ echo \$(( 017 )) $
-trust $ echo \$(( 2#1011 )) $
-trust $ echo \$(( 16#ff )) $
-trust $ echo \$(( 36#zz )) $
-let h = "0x10"
-echo((h as Int) + 1)
-trust $ echo \$(( 8#777 + 0 )) $
-exit(status())

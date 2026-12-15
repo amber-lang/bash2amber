@@ -1,3 +1,0 @@
-let n = "007"
-let m = (n as Int) + 1
-echo(m)

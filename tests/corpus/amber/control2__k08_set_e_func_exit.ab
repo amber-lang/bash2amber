@@ -1,9 +1,0 @@
-fun step(arg1: Int) {
-    echo("step {arg1}")
-    $ [ "\$1" -lt 3 ] $ failed(code) { exit(code) }
-    echo("step {arg1} ok")
-}
-step(1)
-step(2)
-step(3)
-echo("not reached")

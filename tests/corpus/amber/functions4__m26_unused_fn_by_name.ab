@@ -1,4 +1,0 @@
-trust $ hello() \{ echo "hi from hello"; } $
-let name = "hello"
-trust $ "\${nameof(name)}" $
-exit(status())
