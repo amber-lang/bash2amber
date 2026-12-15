@@ -1,5 +1,5 @@
 let fruits = ["apple", "banana", "cherry"]
-fruits = fruits + ["date"]
+fruits += ["date"]
 trust $ echo "\$\{{nameof(fruits)}[@]}" $
 echo(len(fruits))
 trust $ for i in "\$\{!{nameof(fruits)}[@]}"; do echo "\$i: \$\{{nameof(fruits)}[\$i]}"; done $

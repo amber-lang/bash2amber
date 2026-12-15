@@ -434,6 +434,82 @@ fn last_status_known(commands: &[Command]) -> bool {
     }
 }
 
+/// Functions whose name appears as a plain word (`retry f`, `type f`,
+/// `fn=f; "$fn"`) may be called by name from shell code, so they are kept as
+/// Bash functions.
+pub(super) fn functions_named_in_words(program: &Program) -> HashSet<String> {
+    let mut names: HashSet<String> = HashSet::new();
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            if let Command::Function(function) = command {
+                names.insert(function.name.clone());
+            }
+        });
+    }
+    let mut result = HashSet::new();
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            let Command::Simple(simple) = command else {
+                return;
+            };
+            let unquote = |word: &str| word.trim_matches(|c| c == '"' || c == '\'').to_string();
+            let mut words = simple
+                .words
+                .iter()
+                .skip_while(|word| matches!(word.as_str(), "!" | "time"));
+            let mut command_name = None::<String>;
+            for word in words.by_ref() {
+                // `fn=f` and `local fn=f` store a function name.
+                if let Some((_, value)) = word.split_once('=') {
+                    // Array literals too: `handlers=([add]=do_add do_show)`.
+                    let items = match value.strip_prefix('(').and_then(|v| v.strip_suffix(')')) {
+                        Some(inner) => inner.split_whitespace().collect(),
+                        None => vec![value],
+                    };
+                    for item in items {
+                        let item = item.split_once("]=").map(|(_, v)| v).unwrap_or(item);
+                        let item = unquote(item);
+                        if names.contains(&item) {
+                            result.insert(item);
+                        }
+                    }
+                    if command_name.is_none() {
+                        continue;
+                    }
+                }
+                if command_name.is_none() {
+                    command_name = Some(word.clone());
+                    continue;
+                }
+            }
+            let Some(command_name) = command_name else {
+                return;
+            };
+            let runs_arguments = names.contains(&command_name)
+                || matches!(
+                    command_name.as_str(),
+                    "type"
+                        | "command"
+                        | "declare"
+                        | "typeset"
+                        | "trap"
+                        | "eval"
+                        | "exec"
+                        | "builtin"
+                );
+            if runs_arguments {
+                for word in &simple.words {
+                    let value = unquote(word);
+                    if value != command_name && names.contains(&value) {
+                        result.insert(value);
+                    }
+                }
+            }
+        });
+    }
+    result
+}
+
 /// Bash `local` variables are dynamically scoped: a function called while
 /// `local x` is active sees (and changes) that `x` instead of the global one.
 /// Amber variables are lexically scoped, so a function declaring `local x`

@@ -493,8 +493,14 @@ fn consume_case_statement_separators(meta: &mut DefaultMetadata) {
         }
 
         if word == ";" {
-            let next = peek_word(meta, 1);
-            if next.as_deref() != Some(";") && next.as_deref() != Some("&") {
+            let index = meta.get_index();
+            let starts_operator = match (meta.get_token_at(index), meta.get_token_at(index + 1)) {
+                (Some(current), Some(next)) => {
+                    matches!(next.word.as_str(), ";" | "&") && next.start == current.start + 1
+                }
+                _ => false,
+            };
+            if !starts_operator {
                 meta.increment_index();
                 continue;
             }
@@ -524,25 +530,36 @@ fn consume_case_clause_terminator(meta: &mut DefaultMetadata) -> Option<CaseClau
         return None;
     }
 
-    match (peek_word(meta, 1), peek_word(meta, 2)) {
-        (Some(next), Some(third)) if next == ";" && third == "&" => {
-            meta.increment_index();
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::TestNext)
+    // The lexer splits `;;&` into `;`, `;` and `&`; only touching tokens
+    // form one operator (`echo a; ;&` is `;` followed by `;&`).
+    let index = meta.get_index();
+    let mut operator = String::new();
+    let mut end = None::<usize>;
+    let mut count = 0usize;
+    while let Some(token) = meta.get_token_at(index + count) {
+        if !matches!(token.word.as_str(), ";" | "&")
+            || end.is_some_and(|end| end != token.start)
+            || count == 3
+        {
+            break;
         }
-        (Some(next), _) if next == ";" => {
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::Break)
-        }
-        (Some(next), _) if next == "&" => {
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::Fallthrough)
-        }
-        _ => None,
+        end = Some(token.start + 1);
+        operator.push_str(&token.word);
+        count += 1;
     }
+    let (terminator, length) = if operator.starts_with(";;&") {
+        (CaseClauseTerminator::TestNext, 3)
+    } else if operator.starts_with(";;") {
+        (CaseClauseTerminator::Break, 2)
+    } else if operator.starts_with(";&") {
+        (CaseClauseTerminator::Fallthrough, 2)
+    } else {
+        return None;
+    };
+    for _ in 0..length {
+        meta.increment_index();
+    }
+    Some(terminator)
 }
 
 fn parse_if(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
@@ -866,13 +883,11 @@ fn consume_grouped_word(meta: &mut DefaultMetadata, assignment_position: bool) -
             .split_once('[')
             .is_some_and(|(name, _)| is_identifier(name));
     let mut depth = paren_balance(&token.word).max(0);
-    let mut brackets = if subscript_open {
-        bracket_balance(&token.word)
-    } else {
-        0
-    };
+    // `${v%% *}` and `arr[i * 2]=x` are single words despite the spaces.
+    let mut open = Brackets::default();
+    open.scan(&token.word, subscript_open);
     let mut last = token.clone();
-    while depth > 0 || brackets > 0 {
+    while depth > 0 || open.is_open() {
         let Some(next) = meta.get_current_token() else {
             break;
         };
@@ -881,9 +896,7 @@ fn consume_grouped_word(meta: &mut DefaultMetadata, assignment_position: bool) -
         }
         meta.increment_index();
         depth = (depth + paren_balance(&next.word)).max(0);
-        if subscript_open {
-            brackets += bracket_balance(&next.word);
-        }
+        open.scan(&next.word, subscript_open);
         last = next;
     }
 
@@ -963,11 +976,6 @@ fn consume_word(meta: &mut DefaultMetadata) -> Option<String> {
         meta.increment_index();
     }
     token.map(|tok| tok.word)
-}
-
-fn peek_word(meta: &DefaultMetadata, offset: usize) -> Option<String> {
-    meta.get_token_at(meta.get_index() + offset)
-        .map(|tok| tok.word)
 }
 
 fn looks_like_function(meta: &DefaultMetadata) -> bool {
@@ -1138,27 +1146,43 @@ fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
     result
 }
 
-/// Counts unquoted brackets and braces: `[`/`{` add one, `]`/`}` remove one.
-fn bracket_balance(word: &str) -> isize {
-    let mut balance = 0isize;
-    let mut in_single = false;
-    let mut in_double = false;
-    let mut escaped = false;
-    for ch in word.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        match ch {
-            '\\' if !in_single => escaped = true,
-            '\'' if !in_double => in_single = !in_single,
-            '"' if !in_single => in_double = !in_double,
-            '[' | '{' if !in_single => balance += 1,
-            ']' | '}' if !in_single => balance -= 1,
-            _ => {}
+/// Unclosed `${` expansions and `[` subscripts outside of quotes.
+#[derive(Default)]
+struct Brackets {
+    braces: usize,
+    subscripts: usize,
+}
+
+impl Brackets {
+    fn is_open(&self) -> bool {
+        self.braces > 0 || self.subscripts > 0
+    }
+
+    fn scan(&mut self, word: &str, subscripts: bool) {
+        let chars: Vec<char> = word.chars().collect();
+        let mut in_single = false;
+        let mut in_double = false;
+        let mut i = 0usize;
+        while i < chars.len() {
+            let ch = chars[i];
+            match ch {
+                '\\' if !in_single => i += 1,
+                '\'' if !in_double => in_single = !in_single,
+                '"' if !in_single => in_double = !in_double,
+                '$' if !in_single && chars.get(i + 1) == Some(&'{') => {
+                    self.braces += 1;
+                    i += 1;
+                }
+                '}' if !in_single && self.braces > 0 => self.braces -= 1,
+                '[' if subscripts && !in_single && !in_double => self.subscripts += 1,
+                ']' if subscripts && !in_single && !in_double && self.subscripts > 0 => {
+                    self.subscripts -= 1
+                }
+                _ => {}
+            }
+            i += 1;
         }
     }
-    balance
 }
 
 /// Counts unquoted parentheses: `(` adds one, `)` removes one.

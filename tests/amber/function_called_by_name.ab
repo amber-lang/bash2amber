@@ -1,0 +1,14 @@
+trust $ f() \{ echo hi; } $
+trust $ g() \{ "\$@"; } $
+trust $ g f $
+fun h() {
+    let fn = "f"
+    trust $ "\${nameof(fn)}" $
+}
+h()
+trust $ type -t f $
+trust $ work=abc $
+trust $ trap 'echo "bye \$work"' EXIT $
+for x in ["apple", "banana"] {
+    trust $ case \${nameof(x)} in apple) echo "A" ;& banana) echo "B" ;; esac $
+}

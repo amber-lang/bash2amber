@@ -120,6 +120,13 @@ pub(super) fn render_simple(
             Some(failable) if ctx.errexit() => ctx.handle_failure(failable),
             _ => assignment.value,
         };
+        // `arr+=(x)` appends after the highest index, keeping sparse arrays.
+        if assignment.is_reassignment
+            && ctx.alias_type(&assignment.name).is_array()
+            && let Some(items) = value.strip_prefix(&format!("{} + ", assignment.name))
+        {
+            return Some(raw(format!("{} += {items}", assignment.name)));
+        }
         return Some(
             VarStmtFragment {
                 name: assignment.name,

@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::bash::ast::*;
 
+use super::analysis::referenced_names;
 use super::context::VarType;
 use super::syntax::{is_identifier, is_int_literal, strip_outer_double_quotes};
 
@@ -308,6 +309,15 @@ impl Collector<'_> {
         let Some(first) = simple.words.first() else {
             return;
         };
+
+        // A trap handler runs later as shell code and sees variables under
+        // their Bash names.
+        if first == "trap" {
+            for name in referenced_names(&[Command::Simple(simple.clone())]) {
+                self.facts.assignments.push((name, Source::Conflict));
+            }
+            return;
+        }
 
         if self.functions.contains(first) {
             let args = simple.words[1..]

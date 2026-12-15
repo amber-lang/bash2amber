@@ -1,0 +1,16 @@
+trust $ \{ false | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+if true {
+    echo("h")
+}
+echo("s={0}")
+while false {
+    trust $ : $
+}
+echo("s={0}")
+trust $ false && echo h $
+echo("s={status()}")
+let x = 1
+trust $ if [ \${nameof(x)} -eq 1 ]; then grep -q zz /dev/null; fi $
+echo("s={status()}")
+let r = trust $ \{ ( echo sub ); } $
+echo("r={r}")

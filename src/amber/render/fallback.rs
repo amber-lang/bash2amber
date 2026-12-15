@@ -272,7 +272,10 @@ impl<'a> ShellWriter<'a> {
             if name == "printf" {
                 if printf_expects_name {
                     printf_expects_name = false;
-                    rendered.push(self.rewrite_name(word));
+                    rendered.push(
+                        self.rewrite_element_reference(word)
+                            .unwrap_or_else(|| self.rewrite_name(word)),
+                    );
                 } else {
                     printf_expects_name = word == "-v";
                     rendered.push(self.rewrite_shell_text(word));
@@ -595,7 +598,14 @@ impl<'a> ShellWriter<'a> {
 }
 
 fn command_literal(body: &str) -> String {
-    format!("trust $ {} $", body.trim())
+    let body = body.trim();
+    // Amber captures output with `$(...)`; a leading subshell would turn it
+    // into `$((...`, an arithmetic expansion.
+    if body.starts_with('(') {
+        let separator = if body.ends_with('&') { "" } else { ";" };
+        return format!("trust $ \\{{ {body}{separator} }} $");
+    }
+    format!("trust $ {body} $")
 }
 
 /// Commands whose arguments name variables (and not their values).

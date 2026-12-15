@@ -8,7 +8,7 @@ fun f() {
     let items = [Text]
     let a = ""
     let b = 2
-    items = items + ["{b}"]
+    items += ["{b}"]
     echo("{len(items)} {b}")
 }
 f()

@@ -48,6 +48,7 @@ pub fn render_program(
     type_info.set_dynamically_scoped(dynamically_scoped);
     let type_info = Rc::new(type_info);
     let mut forced_shell_functions: HashSet<String> = dynamic_scope_functions;
+    forced_shell_functions.extend(function::functions_named_in_words(program));
 
     // Functions called from shell code have to be Bash functions. Which calls
     // end up in shell code is only known after rendering, so render again
@@ -182,8 +183,13 @@ fn render_commands(
     let mut globals_declared = false;
     let outer_refs = ctx.outer_refs();
     let mut skip_next_return = false;
+    let mut skip_merged = false;
 
     for (index, command) in commands.iter().enumerate() {
+        if skip_merged {
+            skip_merged = false;
+            continue;
+        }
         let mut later: HashSet<String> = referenced_names(&commands[index + 1..]);
         later.extend(outer_refs.iter().cloned());
 
@@ -256,7 +262,30 @@ fn render_commands(
         }
 
         ctx.set_outer_refs(Rc::new(later));
-        ctx.set_status_zero(index > 0 && always_succeeds(&commands[index - 1]));
+        ctx.set_status_zero(index > 0 && status_is_zero(&commands[index - 1]));
+
+        // `${PIPESTATUS[@]}` describes the pipeline right before it, so both
+        // run as one shell statement.
+        if let Some(next) = commands.get(index + 1)
+            && next
+                .own_words()
+                .iter()
+                .any(|word| word.contains("PIPESTATUS"))
+        {
+            let group = Command::Group(vec![command.clone(), next.clone()]);
+            fragments.push(raw(statement_from_command(&group, ctx)));
+            skip_merged = true;
+            continue;
+        }
+        // Amber does not track the status of native compound commands.
+        if commands.get(index + 1).is_some_and(reads_exit_status)
+            && sets_status_natively(command)
+            && !status_is_zero(command)
+        {
+            fragments.push(raw(statement_from_command(command, ctx)));
+            continue;
+        }
+
         let tail_return = return_tail && index + 1 == commands.len();
         fragments.extend(render_command(command, ctx, tail_return));
     }
@@ -296,6 +325,40 @@ fn always_succeeds(command: &Command) -> bool {
                 is_identifier(name.trim_end_matches('+').split('[').next().unwrap_or(""))
             })
         })
+}
+
+/// True when `$?` is certainly zero after the command.
+fn status_is_zero(command: &Command) -> bool {
+    let tail_is_zero = |body: &[Command]| body.last().is_none_or(status_is_zero);
+    match command {
+        Command::If(if_cmd) => {
+            tail_is_zero(&if_cmd.then_body) && if_cmd.else_body.as_deref().is_none_or(tail_is_zero)
+        }
+        Command::While(while_cmd) => tail_is_zero(&while_cmd.body),
+        Command::For(for_cmd) => tail_is_zero(&for_cmd.body),
+        Command::CStyleFor(for_cmd) => tail_is_zero(&for_cmd.body),
+        Command::Case(case_cmd) => case_cmd
+            .clauses
+            .iter()
+            .all(|clause| tail_is_zero(&clause.body)),
+        Command::Group(body) => tail_is_zero(body),
+        _ => always_succeeds(command),
+    }
+}
+
+/// Commands that may be rendered as Amber code that does not update `status()`.
+fn sets_status_natively(command: &Command) -> bool {
+    match command {
+        Command::Connection(connection) => connection.op != Connector::Pipe,
+        Command::If(_)
+        | Command::While(_)
+        | Command::For(_)
+        | Command::CStyleFor(_)
+        | Command::Case(_)
+        | Command::Group(_)
+        | Command::Arithmetic(_) => true,
+        _ => false,
+    }
 }
 
 fn reads_exit_status(command: &Command) -> bool {
@@ -476,6 +539,10 @@ fn render_command(
             ]
         }
         Command::For(for_cmd) => {
+            // A loop variable that has to stay a shell variable.
+            if ctx.inferred_type(&for_cmd.variable).is_none() {
+                return vec![raw(statement_from_command(command, ctx))];
+            }
             let Some((items, element)) = render_for_items(&for_cmd.items, ctx) else {
                 return vec![raw(statement_from_command(command, ctx))];
             };

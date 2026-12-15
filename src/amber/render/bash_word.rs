@@ -116,7 +116,8 @@ pub(crate) fn parse_word_parts(word: &str, ctx: &RenderContext) -> Option<Vec<Wo
             // Globs, brace expansion, tilde expansion, command substitution and
             // redirections are not plain text.
             '*' | '?' | '[' | '{' | '`' | '<' | '>' | '(' | ')' | '|' | '&' | ';' => return None,
-            '~' if i == 0 => return None,
+            // `~` expands at the start of a word and after `=` or `:`.
+            '~' if i == 0 || matches!(chars[i - 1], '=' | ':') => return None,
             '=' if i == 0 => {
                 literal.push(ch);
                 i += 1;
