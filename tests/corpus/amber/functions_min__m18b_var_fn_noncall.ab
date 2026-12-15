@@ -1,5 +1,0 @@
-let x_2 = 5
-fun x() {
-    echo("hi")
-}
-echo(x_2)

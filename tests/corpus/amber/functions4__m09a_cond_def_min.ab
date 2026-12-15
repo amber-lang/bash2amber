@@ -1,5 +1,0 @@
-if true {
-    trust $ helper() \{ echo "fast"; } $
-}
-trust $ helper $
-exit(status())

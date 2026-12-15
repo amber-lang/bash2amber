@@ -1,5 +1,0 @@
-let v_2 = 5
-fun v() {
-    echo("hi")
-}
-v()

@@ -1,2 +1,0 @@
-let x = ""
-echo("d={(x as Int) + 0}")

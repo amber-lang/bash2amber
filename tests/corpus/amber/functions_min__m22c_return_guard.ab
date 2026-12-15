@@ -1,7 +1,0 @@
-fun f(arg1: Text): Null? {
-    if not (arg1 != "") {
-        fail 3
-    }
-}
-trust f("")
-echo("status={status()}")

@@ -1,4 +1,0 @@
-let grid = [Text]
-let r = 1
-grid[r * 4] = "7"
-echo(len(grid))

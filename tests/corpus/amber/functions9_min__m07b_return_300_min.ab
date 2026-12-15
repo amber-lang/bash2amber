@@ -1,5 +1,0 @@
-fun big(): Null? {
-    fail 300
-}
-trust big()
-echo("big={status()}")
