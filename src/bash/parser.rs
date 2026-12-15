@@ -8,12 +8,20 @@ pub fn parse(source: &str, path: Option<String>) -> Result<Program, String> {
     if let Some(path) = path.clone() {
         compiler.set_path(path);
     }
-    let prepared = rewrite_heredocs(source);
-    compiler.load(prepared.as_str());
+    let prepared = rewrite_legacy_arithmetic(&rewrite_heredocs(source));
+    let protected = protect_literal_characters(&prepared);
+    compiler.load(protected.as_str());
 
     let tokens = compiler
         .tokenize()
         .map_err(|(kind, pos)| lexer_error_to_string(kind, pos, &prepared))?;
+    let tokens = tokens
+        .into_iter()
+        .map(|mut token| {
+            token.word = restore_literal_characters(&token.word);
+            token
+        })
+        .collect();
     let tokens = split_subshell_parens(merge_adjacent_tokens(tokens));
 
     let mut module = ProgramModule::new();
@@ -91,7 +99,6 @@ fn parse_and_or(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_pipeline(meta)?;
 
     while let Some(word) = current_word(meta) {
-
         let connector = match word.as_str() {
             "&&" => Connector::And,
             "||" => Connector::Or,
@@ -116,7 +123,6 @@ fn parse_pipeline(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_command_unit(meta)?;
 
     while let Some(word) = current_word(meta) {
-
         if word != "|" {
             break;
         }
@@ -179,7 +185,7 @@ fn parse_trailing_redirections(
             .all(|c| matches!(c, '<' | '>' | '&'));
         let mut redirection = word;
         if is_bare_operator && !redirection.ends_with('&') {
-            let Some(target) = consume_word(meta) else {
+            let Some(target) = consume_grouped_word(meta, false) else {
                 return error!(meta, None, "Expected redirection target");
             };
             redirection.push(' ');
@@ -626,8 +632,7 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
             break;
         }
 
-        items.push(word);
-        meta.increment_index();
+        items.push(consume_grouped_word(meta, false).unwrap_or(word));
     }
 
     consume_separators(meta);
@@ -745,9 +750,10 @@ fn parse_function_keyword(meta: &mut DefaultMetadata) -> Result<Command, Failure
     expect_word(meta, "function")?;
     consume_separators(meta);
 
-    let Some(name) = consume_word(meta) else {
+    let Some(word) = consume_word(meta) else {
         return error!(meta, None, "Expected function name");
     };
+    let name = word.strip_suffix("()").unwrap_or(&word).to_string();
 
     if !is_identifier(&name) {
         return error!(meta, None, format!("Invalid function name '{name}'"));
@@ -816,33 +822,16 @@ fn parse_block_in_braces(
 }
 
 fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    let mut words = Vec::new();
+    let mut words: Vec<String> = Vec::new();
 
     while let Some(token) = meta.get_current_token() {
         if is_simple_stop(&token.word) || is_comment(&token.word) {
             break;
         }
-        meta.increment_index();
-
-        // Words with unbalanced parentheses (`$(cmd arg`, `$((a + b`,
-        // `arr=(a b`) continue until the parentheses close. The grouped word
-        // is taken verbatim from the source to keep its exact spacing.
-        let mut depth = paren_balance(&token.word).max(0);
-        let mut last = token.clone();
-        while depth > 0 {
-            let Some(next) = meta.get_current_token() else {
-                break;
-            };
-            meta.increment_index();
-            depth = (depth + paren_balance(&next.word)).max(0);
-            last = next;
-        }
-
-        let word = if last.start == token.start {
-            token.word
-        } else {
-            source_slice(meta, token.start, last.start + last.word.chars().count())
-                .unwrap_or(token.word)
+        // `arr[i * 2]=x` is one assignment word although it contains spaces.
+        let assignment_position = words.iter().all(|word| is_assignment_word(word));
+        let Some(word) = consume_grouped_word(meta, assignment_position) else {
+            break;
         };
         words.push(word);
     }
@@ -854,9 +843,66 @@ fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     Ok(Command::Simple(SimpleCommand { words }))
 }
 
+fn is_assignment_word(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        let name = name.trim_end_matches('+');
+        let name = name.split_once('[').map(|(name, _)| name).unwrap_or(name);
+        is_identifier(name)
+    })
+}
+
+/// Consumes one word. Words with unbalanced parentheses (`$(cmd arg`,
+/// `$((a + b`, `arr=(a b`, `*.@(c|h)`) continue until the parentheses close;
+/// in assignment position the same holds for an element subscript
+/// (`arr[i * 2]=x`). A grouped word is taken verbatim from the source to keep
+/// its exact spacing.
+fn consume_grouped_word(meta: &mut DefaultMetadata, assignment_position: bool) -> Option<String> {
+    let token = meta.get_current_token()?;
+    meta.increment_index();
+
+    let subscript_open = assignment_position
+        && token
+            .word
+            .split_once('[')
+            .is_some_and(|(name, _)| is_identifier(name));
+    let mut depth = paren_balance(&token.word).max(0);
+    let mut brackets = if subscript_open {
+        bracket_balance(&token.word)
+    } else {
+        0
+    };
+    let mut last = token.clone();
+    while depth > 0 || brackets > 0 {
+        let Some(next) = meta.get_current_token() else {
+            break;
+        };
+        if depth == 0 && is_simple_stop(&next.word) {
+            break;
+        }
+        meta.increment_index();
+        depth = (depth + paren_balance(&next.word)).max(0);
+        if subscript_open {
+            brackets += bracket_balance(&next.word);
+        }
+        last = next;
+    }
+
+    Some(if last.start == token.start {
+        token.word
+    } else {
+        source_slice(meta, token.start, last.start + last.word.chars().count())
+            .unwrap_or(token.word)
+    })
+}
+
 fn source_slice(meta: &DefaultMetadata, start: usize, end: usize) -> Option<String> {
     let code = meta.code.as_ref()?;
-    Some(code.chars().skip(start).take(end.saturating_sub(start)).collect())
+    Some(
+        code.chars()
+            .skip(start)
+            .take(end.saturating_sub(start))
+            .collect(),
+    )
 }
 
 fn skip_comment(meta: &mut DefaultMetadata) {
@@ -1068,8 +1114,21 @@ fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
         command_start = closing == 0
             && (matches!(
                 word.as_str(),
-                ";" | "\n" | "|" | "&&" | "||" | "&" | "then" | "do" | "else" | "elif" | "{" | "!"
-                    | "if" | "while" | "until" | "time"
+                ";" | "\n"
+                    | "|"
+                    | "&&"
+                    | "||"
+                    | "&"
+                    | "then"
+                    | "do"
+                    | "else"
+                    | "elif"
+                    | "{"
+                    | "!"
+                    | "if"
+                    | "while"
+                    | "until"
+                    | "time"
             ) || (closing == 0 && word.is_empty()));
         if closing > 0 {
             command_start = false;
@@ -1077,6 +1136,29 @@ fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
     }
 
     result
+}
+
+/// Counts unquoted brackets and braces: `[`/`{` add one, `]`/`}` remove one.
+fn bracket_balance(word: &str) -> isize {
+    let mut balance = 0isize;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for ch in word.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if !in_single => escaped = true,
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            '[' | '{' if !in_single => balance += 1,
+            ']' | '}' if !in_single => balance -= 1,
+            _ => {}
+        }
+    }
+    balance
 }
 
 /// Counts unquoted parentheses: `(` adds one, `)` removes one.
@@ -1100,6 +1182,165 @@ fn paren_balance(word: &str) -> isize {
         }
     }
     balance
+}
+
+/// Rewrites the deprecated `$[expr]` arithmetic expansion to `$((expr))`.
+fn rewrite_legacy_arithmetic(source: &str) -> String {
+    if !source.contains("$[") {
+        return source.to_string();
+    }
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::with_capacity(source.len());
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_single {
+            in_single = ch != '\'';
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        match ch {
+            '\\' => {
+                out.extend(chars.get(i..i + 2).unwrap_or(&chars[i..]));
+                i += 2;
+                continue;
+            }
+            '\'' if !in_double => in_single = true,
+            '"' => in_double = !in_double,
+            '$' if chars.get(i + 1) == Some(&'[') => {
+                let mut depth = 0usize;
+                let mut end = None;
+                for (offset, &inner) in chars[i + 1..].iter().enumerate() {
+                    match inner {
+                        '[' => depth += 1,
+                        ']' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                end = Some(i + 1 + offset);
+                                break;
+                            }
+                        }
+                        '\n' => break,
+                        _ => {}
+                    }
+                }
+                if let Some(end) = end {
+                    out.push_str("$((");
+                    out.extend(&chars[i + 2..end]);
+                    out.push_str("))");
+                    i = end + 1;
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+/// First private-use character used to hide characters from the lexer.
+const PROTECTED_BASE: u32 = 0xE000;
+
+/// The lexer knows nothing about Bash quoting rules: it treats `\` as an
+/// escape inside single quotes, splits escaped operators (`\;`, `\|`,
+/// `\ `) and opens quote regions inside comments. Characters that are
+/// literal in Bash are replaced with private-use placeholders (one character
+/// each, so token positions stay valid) and restored after lexing.
+fn protect_literal_characters(source: &str) -> String {
+    let protect = |ch: char| char::from_u32(PROTECTED_BASE + ch as u32).unwrap_or(ch);
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::with_capacity(source.len());
+    let mut i = 0usize;
+    let mut in_double = false;
+    let mut in_backtick = false;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        let at_word_start = i == 0
+            || chars[i - 1].is_whitespace()
+            || matches!(chars[i - 1], ';' | '|' | '&' | '(' | ')');
+        match ch {
+            '\\' => {
+                out.push(ch);
+                if let Some(&next) = chars.get(i + 1) {
+                    let quoted = in_double || in_backtick;
+                    if !quoted
+                        && next != '\n'
+                        && (next.is_whitespace() || matches!(next, ';' | '|' | '&' | '<' | '>'))
+                    {
+                        out.push(protect(next));
+                    } else {
+                        out.push(next);
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            '"' if !in_backtick => in_double = !in_double,
+            '`' if !in_double => in_backtick = !in_backtick,
+            '\'' if !in_double && !in_backtick => {
+                let ansi_c = i > 0 && chars[i - 1] == '$';
+                out.push(ch);
+                i += 1;
+                while i < chars.len() {
+                    let inner = chars[i];
+                    if ansi_c && inner == '\\' {
+                        out.push(inner);
+                        if let Some(&next) = chars.get(i + 1) {
+                            out.push(next);
+                        }
+                        i += 2;
+                        continue;
+                    }
+                    if inner == '\'' {
+                        break;
+                    }
+                    out.push(if inner == '\\' { protect(inner) } else { inner });
+                    i += 1;
+                }
+                if i < chars.len() {
+                    out.push('\'');
+                    i += 1;
+                }
+                continue;
+            }
+            '#' if !in_double && !in_backtick && at_word_start => {
+                while i < chars.len() && chars[i] != '\n' {
+                    let inner = chars[i];
+                    out.push(if matches!(inner, '\'' | '"' | '`' | '\\') {
+                        protect(inner)
+                    } else {
+                        inner
+                    });
+                    i += 1;
+                }
+                continue;
+            }
+            _ => {}
+        }
+        out.push(ch);
+        i += 1;
+    }
+
+    out
+}
+
+fn restore_literal_characters(word: &str) -> String {
+    word.chars()
+        .map(|ch| {
+            let code = ch as u32;
+            if (PROTECTED_BASE..PROTECTED_BASE + 0x80).contains(&code) {
+                char::from_u32(code - PROTECTED_BASE).unwrap_or(ch)
+            } else {
+                ch
+            }
+        })
+        .collect()
 }
 
 struct PendingHeredoc {
@@ -1168,8 +1409,33 @@ fn heredoc_to_herestring(body: &str, quoted: bool) -> String {
     if quoted {
         format!("<<<'{}'", content.replace('\'', "'\\''"))
     } else {
-        format!("<<<\"{}\"", content.replace('"', "\\\""))
+        format!("<<<\"{}\"", unquoted_heredoc_to_double_quoted(content))
     }
+}
+
+/// In an unquoted heredoc a backslash only escapes `$`, `` ` ``, `\` and a
+/// newline; everything else (including `"`) stays literal. Inside double
+/// quotes `\"` is an escape too, so literal quotes and backslashes before
+/// them need extra escaping.
+fn unquoted_heredoc_to_double_quoted(content: &str) -> String {
+    let mut out = String::with_capacity(content.len());
+    let mut chars = content.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => match chars.peek() {
+                Some(&next @ ('$' | '`' | '\\' | '\n')) => {
+                    out.push('\\');
+                    out.push(next);
+                    chars.next();
+                }
+                Some('"') => out.push_str("\\\\"),
+                _ => out.push('\\'),
+            },
+            '"' => out.push_str("\\\""),
+            _ => out.push(ch),
+        }
+    }
+    out
 }
 
 /// Finds `<<DELIM` / `<<-DELIM` operators on a line and replaces each with a

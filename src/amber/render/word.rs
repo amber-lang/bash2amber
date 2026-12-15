@@ -2,8 +2,8 @@ use crate::bash::ast::*;
 
 use super::arithmetic::{parse_arithmetic_expansion, render_arithmetic_condition_expr};
 use super::bash_word::{
-    has_unquoted_redirection, has_unquoted_text_expansion, parse_word_parts,
-    parts_to_text_content, WordPart,
+    WordPart, has_unquoted_redirection, has_unquoted_text_expansion, parse_word_parts,
+    parts_to_text_content,
 };
 use super::context::{FunctionRenderMode, RenderContext, VarType};
 use super::substitution::{
@@ -66,7 +66,11 @@ pub(super) fn parse_assignment(
     ctx: &mut RenderContext,
 ) -> Option<AssignmentRender> {
     let first_word = simple.words.first()?;
-    if simple.words.iter().any(|word| has_unquoted_redirection(word)) {
+    if simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
         return None;
     }
 
@@ -371,7 +375,11 @@ pub(super) fn render_condition_expr(command: &Command, ctx: &RenderContext) -> O
         }
         Command::Arithmetic(arith) => render_arithmetic_condition_expr(&arith.expression, ctx),
         Command::Simple(simple) => {
-            if simple.words.iter().any(|word| has_unquoted_redirection(word)) {
+            if simple
+                .words
+                .iter()
+                .any(|word| has_unquoted_redirection(word))
+            {
                 return None;
             }
             match simple.words.as_slice() {
@@ -593,7 +601,11 @@ pub(super) fn render_simple_function_call_expr(
     if sig.render_mode == FunctionRenderMode::FullFallback {
         return None;
     }
-    if simple.words.iter().any(|word| has_unquoted_redirection(word)) {
+    if simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
         return None;
     }
     let raw_args = &simple.words[1..];

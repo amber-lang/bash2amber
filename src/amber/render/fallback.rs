@@ -36,12 +36,17 @@ pub(super) fn command_literal_from_shell(shell: &str, ctx: &RenderContext) -> St
 fn record_shell_calls(command: &Command, ctx: &RenderContext) {
     command.walk(&mut |inner| {
         if let Command::Simple(simple) = inner
-            && let Some(name) = simple
-                .words
-                .iter()
-                .find(|word| !matches!(word.as_str(), "!" | "command" | "builtin" | "time" | "exec"))
+            && let Some(name) = simple.words.iter().find(|word| {
+                !matches!(word.as_str(), "!" | "command" | "builtin" | "time" | "exec")
+            })
         {
             ctx.record_shell_call(name);
+            // `trap handler EXIT` and `eval "f x"` run their arguments as code.
+            if matches!(name.as_str(), "trap" | "eval") {
+                for word in &simple.words[1..] {
+                    record_shell_calls_in_text(word, ctx);
+                }
+            }
         }
         for word in inner.own_words() {
             if word.contains("$(") || word.contains('`') {
@@ -65,6 +70,8 @@ struct ShellWriter<'a> {
     /// Set once a command has been written: from then on `$?` refers to a
     /// command of the same literal instead of the previous Amber statement.
     after_command: Cell<bool>,
+    /// Depth of Bash function definitions being written.
+    function_depth: Cell<usize>,
 }
 
 impl<'a> ShellWriter<'a> {
@@ -72,6 +79,7 @@ impl<'a> ShellWriter<'a> {
         Self {
             ctx,
             after_command: Cell::new(false),
+            function_depth: Cell::new(0),
         }
     }
 
@@ -83,7 +91,18 @@ impl<'a> ShellWriter<'a> {
 
     fn render_shell_command_inner(&self, command: &Command) -> String {
         match command {
-            Command::Simple(simple) => self.render_simple_words(&simple.words),
+            Command::Simple(simple) => {
+                // `return` in shell code of an Amber function would leave the
+                // generated Bash function behind Amber's back: such a
+                // function has to be a Bash function.
+                if simple.words.first().is_some_and(|word| word == "return")
+                    && self.function_depth.get() == 0
+                    && let Some(function) = self.ctx.current_function()
+                {
+                    self.ctx.record_shell_call(function);
+                }
+                self.render_simple_words(&simple.words)
+            }
             Command::Background(inner) => format!("{} &", self.render_shell_command(inner)),
             Command::Arithmetic(arith) => format!(
                 "(( {} ))",
@@ -168,7 +187,11 @@ impl<'a> ShellWriter<'a> {
                 )
             }
             Command::Function(function) => {
+                // `$?` in the body is the status when the function is called.
+                self.after_command.set(true);
+                self.function_depth.set(self.function_depth.get() + 1);
                 let body = self.render_shell_block(&function.body);
+                self.function_depth.set(self.function_depth.get() - 1);
                 format!("{}() \\{{ {body}; }}", function.name)
             }
             Command::Group(body) => format!("\\{{ {}; }}", self.render_shell_block(body)),
@@ -344,14 +367,39 @@ impl<'a> ShellWriter<'a> {
         let mut out = String::with_capacity(text.len());
         let mut i = 0usize;
         let mut in_single = false;
+        let mut in_ansi_c = false;
         let mut in_double = false;
 
         while i < chars.len() {
             let ch = chars[i];
 
+            if in_ansi_c {
+                // `$'...'`: a backslash escapes the next character.
+                if ch == '\\' {
+                    escape_char(ch, &mut out);
+                    if let Some(&next) = chars.get(i + 1) {
+                        escape_char(next, &mut out);
+                    }
+                    i += 2;
+                    continue;
+                }
+                in_ansi_c = ch != '\'';
+                escape_char(ch, &mut out);
+                i += 1;
+                continue;
+            }
+
             if in_single {
                 if ch == '\'' {
                     in_single = false;
+                }
+                // Amber reads `\'` as an escaped quote while tracking quotes in
+                // command literals, so a backslash right before the closing
+                // quote is written double-quoted.
+                if ch == '\\' && chars.get(i + 1) == Some(&'\'') {
+                    out.push_str("'\"\\\\\\\\\"'");
+                    i += 1;
+                    continue;
                 }
                 escape_char(ch, &mut out);
                 i += 1;
@@ -367,7 +415,11 @@ impl<'a> ShellWriter<'a> {
                     i += 2;
                 }
                 '\'' if !in_double => {
-                    in_single = true;
+                    if i > 0 && chars[i - 1] == '$' && (i < 2 || chars[i - 2] != '\\') {
+                        in_ansi_c = true;
+                    } else {
+                        in_single = true;
+                    }
                     out.push(ch);
                     i += 1;
                 }
@@ -405,7 +457,9 @@ impl<'a> ShellWriter<'a> {
             if self.after_command.get() {
                 out.push_str("\\$?");
             } else {
-                out.push_str("{status()}");
+                out.push('{');
+                out.push_str(self.ctx.status_expr());
+                out.push('}');
             }
             return start + length;
         }
@@ -435,7 +489,8 @@ impl<'a> ShellWriter<'a> {
             }
             Some(c) if c.is_ascii_alphabetic() || c == '_' => {
                 let mut end = start + 2;
-                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
+                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_')
+                {
                     end += 1;
                 }
                 let name: String = chars[start + 1..end].iter().collect();
@@ -522,7 +577,8 @@ impl<'a> ShellWriter<'a> {
             }
             if ch.is_ascii_alphabetic() || ch == '_' {
                 let mut end = i + 1;
-                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
+                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_')
+                {
                     end += 1;
                 }
                 let name: String = chars[i..end].iter().collect();

@@ -12,7 +12,7 @@ mod type_comment;
 mod types;
 pub(crate) mod word;
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::amber::fragments::{
@@ -22,6 +22,7 @@ use crate::amber::fragments::{
 use crate::bash::ast::*;
 
 use analysis::{assigned_names, referenced_names};
+use bash_word::has_unquoted_redirection;
 use context::{RenderContext, SharedState, VarType};
 use control_flow::{
     parse_c_style_for_range, render_arithmetic_assignment, render_c_style_while, render_case,
@@ -30,14 +31,23 @@ use control_flow::{
 use fallback::{command_literal_from_command, statement_from_command};
 use function::{EchoReturnShapes, preregister_function_signatures, render_function};
 use simple_cmd::render_simple;
+use syntax::is_identifier;
 use type_comment::collect_function_hints;
 use word::{render_condition_expr, render_for_items, render_simple_function_call_expr};
 
-pub fn render_program(program: &Program, source: Option<&str>, source_path: Option<&str>) -> String {
+pub fn render_program(
+    program: &Program,
+    source: Option<&str>,
+    source_path: Option<&str>,
+) -> String {
+    let program = &hoist_nested_functions(program);
     let hints = source.map(collect_function_hints).unwrap_or_default();
     let shapes = EchoReturnShapes::new(program);
-    let type_info = Rc::new(types::infer_types(program, &shapes));
-    let mut forced_shell_functions: HashSet<String> = HashSet::new();
+    let (dynamic_scope_functions, dynamically_scoped) = function::dynamic_scope_functions(program);
+    let mut type_info = types::infer_types(program, &shapes);
+    type_info.set_dynamically_scoped(dynamically_scoped);
+    let type_info = Rc::new(type_info);
+    let mut forced_shell_functions: HashSet<String> = dynamic_scope_functions;
 
     // Functions called from shell code have to be Bash functions. Which calls
     // end up in shell code is only known after rendering, so render again
@@ -58,15 +68,64 @@ pub fn render_program(program: &Program, source: Option<&str>, source_path: Opti
         forced_shell_functions.extend(shell_calls);
         if forced_shell_functions.len() == before {
             shared.show_warnings();
-            return finish_program(program, items, shared.imports());
+            return finish_program(program, items, shared.imports(), shared.helpers());
         }
     }
+}
+
+/// Amber only allows functions in the global scope. Functions defined inside
+/// blocks or other functions are moved before the top-level statement that
+/// contains them, unless the name is defined more than once (then the
+/// definition order matters).
+fn hoist_nested_functions(program: &Program) -> Program {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            if let Command::Function(function) = command {
+                *counts.entry(function.name.clone()).or_default() += 1;
+            }
+        });
+    }
+    let hoistable = |name: &str| counts.get(name) == Some(&1);
+
+    fn extract(body: &mut Vec<Command>, hoistable: &dyn Fn(&str) -> bool, out: &mut Vec<Command>) {
+        let mut kept = Vec::with_capacity(body.len());
+        for mut command in std::mem::take(body) {
+            if let Command::Function(function) = &command
+                && hoistable(&function.name)
+            {
+                let mut function = command;
+                for inner in function.bodies_mut() {
+                    extract(inner, hoistable, out);
+                }
+                out.push(function);
+                continue;
+            }
+            for inner in command.bodies_mut() {
+                extract(inner, hoistable, out);
+            }
+            kept.push(command);
+        }
+        *body = kept;
+    }
+
+    let mut statements = Vec::with_capacity(program.statements.len());
+    for mut statement in program.statements.clone() {
+        let mut hoisted = Vec::new();
+        for body in statement.bodies_mut() {
+            extract(body, &hoistable, &mut hoisted);
+        }
+        statements.extend(hoisted);
+        statements.push(statement);
+    }
+    Program { statements }
 }
 
 fn finish_program(
     program: &Program,
     mut items: Vec<FragmentKind>,
     imports: BTreeMap<String, BTreeSet<String>>,
+    helpers: Vec<String>,
 ) -> String {
     // A Bash script exits with the status of its last command.
     if let Some(FragmentKind::Raw(last)) = items.last()
@@ -83,6 +142,10 @@ fn finish_program(
     }
     if !output.is_empty() {
         output.push('\n');
+    }
+    for helper in helpers {
+        output.push_str(&helper);
+        output.push_str("\n\n");
     }
 
     let fragments = Fragments {
@@ -187,14 +250,13 @@ fn render_commands(
         if let Command::Simple(simple) = command
             && let Some(name) = simple.words.first()
             && ctx.resolve_function(name).is_some_and(|sig| !sig.failable)
-            && commands
-                .get(index + 1)
-                .is_some_and(reads_exit_status)
+            && commands.get(index + 1).is_some_and(reads_exit_status)
         {
             ctx.record_shell_call(name);
         }
 
         ctx.set_outer_refs(Rc::new(later));
+        ctx.set_status_zero(index > 0 && always_succeeds(&commands[index - 1]));
         let tail_return = return_tail && index + 1 == commands.len();
         fragments.extend(render_command(command, ctx, tail_return));
     }
@@ -210,6 +272,30 @@ fn renders_as_ternary_assignment(command: &Command, ctx: &RenderContext) -> bool
     };
     let mut scratch = ctx.with_child_scope();
     ctx.echo_return().is_none() && render_if_ternary_assignment(if_cmd, &mut scratch).is_some()
+}
+
+/// Commands that set `$?` to zero: `echo`, `:` and assignments without
+/// command substitutions.
+fn always_succeeds(command: &Command) -> bool {
+    let Command::Simple(simple) = command else {
+        return false;
+    };
+    let Some(first) = simple.words.first() else {
+        return false;
+    };
+    if simple.words.iter().any(|word| {
+        word.contains('`')
+            || word.replace("$((", "").contains("$(")
+            || has_unquoted_redirection(word)
+    }) {
+        return false;
+    }
+    matches!(first.as_str(), "echo" | ":" | "true" | "local")
+        || simple.words.iter().all(|word| {
+            word.split_once('=').is_some_and(|(name, _)| {
+                is_identifier(name.trim_end_matches('+').split('[').next().unwrap_or(""))
+            })
+        })
 }
 
 fn reads_exit_status(command: &Command) -> bool {
@@ -273,7 +359,11 @@ struct Condition {
 
 fn render_condition(command: &Command, ctx: &RenderContext, negate: bool) -> Condition {
     if let Some(expr) = render_condition_expr(command, ctx) {
-        let expr = if negate { format!("not ({expr})") } else { expr };
+        let expr = if negate {
+            format!("not ({expr})")
+        } else {
+            expr
+        };
         return Condition {
             setup: None,
             expr,
@@ -363,10 +453,15 @@ fn render_command(
             let while_condition = match condition.setup {
                 None => condition.expr,
                 Some(setup) => {
-                    // Evaluate the shell condition at the top of each iteration.
-                    let negated = if while_cmd.until { "==" } else { "!=" };
+                    // Evaluate the shell condition at the top of each iteration
+                    // and leave the loop once it no longer holds.
+                    let exit_condition = match condition.expr.as_str() {
+                        "status() == 0" => "status() != 0".to_string(),
+                        "status() != 0" => "status() == 0".to_string(),
+                        expr => format!("not ({expr})"),
+                    };
                     body.push(raw(setup));
-                    body.push(raw(format!("if status() {negated} 0 {{ break }}")));
+                    body.push(raw(format!("if {exit_condition} {{ break }}")));
                     "true".to_string()
                 }
             };
@@ -610,8 +705,7 @@ fn render_connection(
     let condition = render_condition(&connection.left, ctx, negate);
     // Keep plain shell code (and its exit status) unless the condition is
     // native or the command needs Amber (function calls, returned output).
-    if !condition.native && !needs_amber(&connection.right, ctx) && ctx.echo_return().is_none()
-    {
+    if !condition.native && !needs_amber(&connection.right, ctx) && ctx.echo_return().is_none() {
         return vec![raw(command_literal_from_command(command, ctx))];
     }
 

@@ -129,8 +129,7 @@ fn tokenize(text: &str) -> Option<Vec<Token>> {
             }
             if next.is_ascii_alphabetic() || next == '_' {
                 let mut end = i + 2;
-                while end < chars.len()
-                    && (chars[end].is_ascii_alphanumeric() || chars[end] == '_')
+                while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_')
                 {
                     end += 1;
                 }
@@ -220,7 +219,11 @@ impl Parser<'_> {
             let right = self.and()?.into_bool();
             let left_bool = left.into_bool();
             left = Expr {
-                code: format!("{} or {}", left_bool.wrapped(PREC_OR), right.wrapped(PREC_AND)),
+                code: format!(
+                    "{} or {}",
+                    left_bool.wrapped(PREC_OR),
+                    right.wrapped(PREC_AND)
+                ),
                 ty: Ty::Bool,
                 prec: PREC_OR,
             };

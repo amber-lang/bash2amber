@@ -1,3 +1,15 @@
+import { ends_with } from "std/text"
+
 for f in ["report.txt", "image.png", "notes.md"] {
-    trust $ case "\${nameof(f)}" in *.txt) echo "text: \${nameof(f)}" ;; *.png|*.jpg) echo "image: \${nameof(f)}" ;; *) echo "other: \${nameof(f)}" ;; esac $
+    if {
+        ends_with(f, ".txt") {
+            echo("text: {f}")
+        }
+        ends_with(f, ".png") or ends_with(f, ".jpg") {
+            echo("image: {f}")
+        }
+        else {
+            echo("other: {f}")
+        }
+    }
 }

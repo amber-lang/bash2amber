@@ -4,8 +4,8 @@ use crate::amber::fragments::{
     BlockFragment, FragmentKind, FragmentRenderable, IfChainBranch, IfChainFragment, RawFragment,
 };
 
-use super::arithmetic::{parse_arithmetic_assignment, render_arithmetic_condition_expr};
 use super::analysis::assigned_names;
+use super::arithmetic::{parse_arithmetic_assignment, render_arithmetic_condition_expr};
 use super::context::{RenderContext, VarType};
 use super::fallback::statement_from_command;
 use super::substitution::render_echo_payload;
@@ -38,7 +38,10 @@ pub(super) fn parse_c_style_for_range(
     if !is_identifier(variable) {
         return None;
     }
-    if assigned_names(&for_cmd.body).iter().any(|name| name == variable) {
+    if assigned_names(&for_cmd.body)
+        .iter()
+        .any(|name| name == variable)
+    {
         return None;
     }
 
@@ -332,7 +335,11 @@ pub(super) fn render_case(
     }
 
     if rendered_clauses.is_empty() {
-        return case_fallback(case_cmd, ctx);
+        // Only a catch-all clause: its body always runs.
+        let Some(clause) = rendered_else else {
+            return case_fallback(case_cmd, ctx);
+        };
+        return FragmentKind::block(render_commands(&clause.body, ctx, return_tail));
     }
 
     let mut branches = Vec::new();
@@ -372,6 +379,7 @@ fn render_case_pattern_condition(
     let mut in_single = false;
     let mut in_double = false;
     let mut escaped = false;
+    let mut is_glob = false;
     for ch in pattern.chars() {
         if escaped {
             escaped = false;
@@ -381,16 +389,66 @@ fn render_case_pattern_condition(
             '\\' if !in_single => escaped = true,
             '\'' if !in_double => in_single = !in_single,
             '"' if !in_single => in_double = !in_double,
+            '*' | '?' | '[' | ']' if !in_single && !in_double => is_glob = true,
             // An unquoted expansion is matched as a pattern too.
-            '*' | '?' | '[' | ']' | '(' | ')' | '|' | '$' | '`' if !in_single && !in_double => {
-                return None;
-            }
+            '(' | ')' | '|' | '$' | '`' if !in_single && !in_double => return None,
             _ => {}
         }
     }
 
+    if is_glob {
+        return render_glob_condition(subject, pattern, ctx);
+    }
     let rhs = word_to_text(pattern, ctx)?;
     Some(format!("{subject} == {rhs}"))
+}
+
+const GLOB_MATCH_HELPER: &str = "bash_glob_match";
+
+/// Condition matching `subject` against a literal glob pattern (`*.txt`,
+/// `[0-9]*`).
+pub(super) fn render_glob_condition(
+    subject: &str,
+    pattern: &str,
+    ctx: &RenderContext,
+) -> Option<String> {
+    if pattern.contains(['\'', '"', '\\', '$', '`', '(', ')', '|']) {
+        return None;
+    }
+    let is_plain = |text: &str| !text.is_empty() && !text.contains(['*', '?', '[', ']']);
+    let literal = |text: &str| format!("\"{}\"", text.replace('{', "\\{"));
+
+    if let Some(inner) = pattern
+        .strip_prefix('*')
+        .and_then(|rest| rest.strip_suffix('*'))
+        && is_plain(inner)
+    {
+        ctx.import("std/text", "text_contains");
+        return Some(format!("text_contains({subject}, {})", literal(inner)));
+    }
+    if let Some(suffix) = pattern.strip_prefix('*')
+        && is_plain(suffix)
+    {
+        ctx.import("std/text", "ends_with");
+        return Some(format!("ends_with({subject}, {})", literal(suffix)));
+    }
+    if let Some(prefix) = pattern.strip_suffix('*')
+        && is_plain(prefix)
+    {
+        ctx.import("std/text", "starts_with");
+        return Some(format!("starts_with({subject}, {})", literal(prefix)));
+    }
+
+    ctx.use_helper(
+        GLOB_MATCH_HELPER,
+        &format!(
+            "fun {GLOB_MATCH_HELPER}(text: Text, pattern: Text): Bool {{\n    trust $ [[ \"{{text}}\" == {{pattern}} ]] $\n    return status() == 0\n}}"
+        ),
+    );
+    Some(format!(
+        "{GLOB_MATCH_HELPER}({subject}, {})",
+        literal(pattern)
+    ))
 }
 
 /// `cond && echo a || echo b` → `echo(cond then a else b)`.

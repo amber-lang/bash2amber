@@ -2,7 +2,6 @@ use std::sync::LazyLock;
 
 use crate::bash::ast::*;
 
-
 pub(crate) fn is_identifier(text: &str) -> bool {
     let mut chars = text.chars();
     let Some(first) = chars.next() else {
@@ -111,10 +110,12 @@ fn detect_command_traits(command: &Command) -> FunctionTraits {
 fn analyze_text(text: &str) -> FunctionTraits {
     FunctionTraits {
         arity: max_positional_reference(text),
-        is_variadic: text.contains("$@") || text.contains("$*") || text.contains("${@") || text.contains("${*"),
+        is_variadic: text.contains("$@")
+            || text.contains("$*")
+            || text.contains("${@")
+            || text.contains("${*"),
     }
 }
-
 
 fn max_positional_reference(text: &str) -> usize {
     let raw = strip_outer_double_quotes(text);

@@ -66,6 +66,13 @@ pub(super) fn render_echo_payload(command: &Command, ctx: &RenderContext) -> Opt
     if simple.words.first()? != "echo" {
         return None;
     }
+    // `v=-n; echo "$v"` passes an option to echo.
+    if let Some(first) = simple.words.get(1)
+        && let Some(name) = leading_variable_name(first)
+        && ctx.type_info().may_be_echo_option(name)
+    {
+        return None;
+    }
     match &simple.words[1..] {
         [] => Some(TypedExpr::new("\"\"", VarType::Text)),
         [word] => {
@@ -85,6 +92,16 @@ pub(super) fn render_echo_payload(command: &Command, ctx: &RenderContext) -> Opt
             ))
         }
     }
+}
+
+/// Name of the variable a word starts with (`"$v..."`, `${v}...`).
+fn leading_variable_name(word: &str) -> Option<&str> {
+    let rest = word.trim_start_matches('"').strip_prefix('$')?;
+    let rest = rest.strip_prefix('{').unwrap_or(rest);
+    let end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
+    (end > 0).then(|| &rest[..end])
 }
 
 fn substitution_inner(value: &str) -> Option<&str> {

@@ -199,5 +199,8 @@ fn compare_only_mode_enabled() -> bool {
         return false;
     };
 
-    matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes")
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes"
+    )
 }

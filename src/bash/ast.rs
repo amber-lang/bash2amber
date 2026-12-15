@@ -130,14 +130,34 @@ impl Command {
         }
     }
 
+    /// Command lists nested directly in this command (bodies of compound
+    /// commands, not conditions).
+    pub fn bodies_mut(&mut self) -> Vec<&mut Vec<Command>> {
+        match self {
+            Command::Simple(_) | Command::Arithmetic(_) | Command::Connection(_) => Vec::new(),
+            Command::Background(inner) | Command::Redirect(inner, _) => inner.bodies_mut(),
+            Command::If(if_cmd) => std::iter::once(&mut if_cmd.then_body)
+                .chain(if_cmd.else_body.as_mut())
+                .collect(),
+            Command::While(while_cmd) => vec![&mut while_cmd.body],
+            Command::For(for_cmd) => vec![&mut for_cmd.body],
+            Command::CStyleFor(for_cmd) => vec![&mut for_cmd.body],
+            Command::Case(case_cmd) => case_cmd
+                .clauses
+                .iter_mut()
+                .map(|clause| &mut clause.body)
+                .collect(),
+            Command::Function(function) => vec![&mut function.body],
+            Command::Group(body) | Command::Subshell(body) => vec![body],
+        }
+    }
+
     /// Words that appear directly in this command (not in sub-commands).
     pub fn own_words(&self) -> Vec<&str> {
         match self {
             Command::Simple(simple) => simple.words.iter().map(String::as_str).collect(),
             Command::Arithmetic(arith) => vec![arith.expression.as_str()],
-            Command::Redirect(_, redirections) => {
-                redirections.iter().map(String::as_str).collect()
-            }
+            Command::Redirect(_, redirections) => redirections.iter().map(String::as_str).collect(),
             Command::For(for_cmd) => for_cmd.items.iter().map(String::as_str).collect(),
             Command::CStyleFor(for_cmd) => vec![
                 for_cmd.init.as_str(),

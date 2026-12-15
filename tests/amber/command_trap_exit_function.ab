@@ -1,0 +1,4 @@
+trust $ cleanup() \{ echo "cleanup with status \$?"; } $
+trust $ trap cleanup EXIT $
+echo("main")
+exit(3)

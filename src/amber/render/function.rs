@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::bash::ast::*;
 
@@ -94,9 +94,7 @@ fn matching_paren(text: &str) -> Option<usize> {
 fn collect_tail_echo_words(commands: &[Command], is_tail: bool, out: &mut Vec<String>) -> bool {
     for (index, command) in commands.iter().enumerate() {
         let is_last = index + 1 == commands.len();
-        let followed_by_return = commands
-            .get(index + 1)
-            .is_some_and(is_plain_return);
+        let followed_by_return = commands.get(index + 1).is_some_and(is_plain_return);
         let in_tail = (is_tail && is_last) || followed_by_return;
 
         match command {
@@ -357,9 +355,24 @@ fn make_shell_function(sig: &mut FunctionSig, body: &[Command], ctx: &RenderCont
             names.push(name);
         }
     }
+    // A `local` that shadows a variable other code uses must shadow the
+    // Amber variable of the same name, so it is declared beforehand too.
+    let shadowed: HashSet<String> = locals
+        .iter()
+        .filter(|name| ctx.type_info().is_dynamically_scoped(name))
+        .cloned()
+        .collect();
+    for name in &shadowed {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
     sig.global_vars = names
         .into_iter()
-        .filter(|name| !locals.contains(name) && ctx.type_info().var(name).is_some())
+        .filter(|name| {
+            (!locals.contains(name) || shadowed.contains(name))
+                && ctx.type_info().var(name).is_some()
+        })
         .filter_map(|name| ctx.inferred_type(&name).map(|ty| (name, ty)))
         .collect();
 }
@@ -398,10 +411,12 @@ fn last_status_known(commands: &[Command]) -> bool {
     match commands.last() {
         None => true,
         Some(Command::Simple(simple)) => simple.words.first().is_some_and(|first| {
-            matches!(first.as_str(), "return" | "echo" | "printf" | ":" | "true" | "exit" | "local")
-                || first
-                    .split_once('=')
-                    .is_some_and(|(name, _)| is_identifier(name))
+            matches!(
+                first.as_str(),
+                "return" | "echo" | "printf" | ":" | "true" | "exit" | "local"
+            ) || first
+                .split_once('=')
+                .is_some_and(|(name, _)| is_identifier(name))
         }),
         Some(Command::If(if_cmd)) => {
             last_status_known(&if_cmd.then_body)
@@ -417,6 +432,76 @@ fn last_status_known(commands: &[Command]) -> bool {
         Some(Command::For(_) | Command::CStyleFor(_) | Command::While(_)) => true,
         _ => false,
     }
+}
+
+/// Bash `local` variables are dynamically scoped: a function called while
+/// `local x` is active sees (and changes) that `x` instead of the global one.
+/// Amber variables are lexically scoped, so a function declaring `local x`
+/// that (transitively) calls a function using a free `x` keeps both as Bash
+/// functions.
+/// Returns the functions and the shadowed variable names.
+pub(super) fn dynamic_scope_functions(program: &Program) -> (HashSet<String>, HashSet<String>) {
+    let mut functions: Vec<FunctionDef> = Vec::new();
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            if let Command::Function(function) = command {
+                functions.push(function.clone());
+            }
+        });
+    }
+    let names: HashSet<&str> = functions.iter().map(|f| f.name.as_str()).collect();
+
+    let mut calls: HashMap<&str, HashSet<String>> = HashMap::new();
+    let mut free: HashMap<&str, HashSet<String>> = HashMap::new();
+    let mut locals: HashMap<&str, HashSet<String>> = HashMap::new();
+    for function in &functions {
+        let mut called = HashSet::new();
+        for command in &function.body {
+            visit_function_scope(command, &mut |inner| {
+                if let Command::Simple(simple) = inner
+                    && let Some(first) = simple.words.first()
+                    && names.contains(first.as_str())
+                {
+                    called.insert(first.clone());
+                }
+            });
+        }
+        let own_locals = local_names(&function.body);
+        let mut used: HashSet<String> = referenced_names(&function.body);
+        used.extend(assigned_names(&function.body));
+        used.retain(|name| !own_locals.contains(name));
+        calls.insert(&function.name, called);
+        free.insert(&function.name, used);
+        locals.insert(&function.name, own_locals);
+    }
+
+    let mut result = HashSet::new();
+    let mut shadowed = HashSet::new();
+    for function in &functions {
+        let own_locals = &locals[function.name.as_str()];
+        if own_locals.is_empty() {
+            continue;
+        }
+        // Functions reachable through calls.
+        let mut stack: Vec<String> = calls[function.name.as_str()].iter().cloned().collect();
+        let mut seen: HashSet<String> = HashSet::new();
+        while let Some(callee) = stack.pop() {
+            if callee == function.name || !seen.insert(callee.clone()) {
+                continue;
+            }
+            let shared: Vec<&String> = free[callee.as_str()]
+                .iter()
+                .filter(|name| own_locals.contains(*name))
+                .collect();
+            if !shared.is_empty() {
+                result.insert(function.name.clone());
+                result.insert(callee.clone());
+                shadowed.extend(shared.into_iter().cloned());
+            }
+            stack.extend(calls[callee.as_str()].iter().cloned());
+        }
+    }
+    (result, shadowed)
 }
 
 fn local_names(commands: &[Command]) -> HashSet<String> {
@@ -519,6 +604,7 @@ pub(super) fn render_function(
     fn_ctx.set_outer_refs(std::rc::Rc::new(HashSet::new()));
     fn_ctx.set_echo_return(sig.echo_return);
     fn_ctx.set_function_failable(Some(sig.failable));
+    fn_ctx.set_current_function(Some(function.name.clone()));
     if let Some(return_var_name) = &return_var_name {
         fn_ctx.push_return_var(return_var_name);
     }
@@ -559,8 +645,12 @@ pub(super) fn render_function(
 fn ends_with_return(statements: &[FragmentKind]) -> bool {
     match statements.last() {
         Some(FragmentKind::Raw(raw)) => raw.value.trim_start().starts_with("return"),
+        Some(FragmentKind::Block(block)) => ends_with_return(&block.statements),
         Some(FragmentKind::If(if_frag)) => {
-            if_frag.else_body.as_ref().is_some_and(|body| ends_with_return(&body.statements))
+            if_frag
+                .else_body
+                .as_ref()
+                .is_some_and(|body| ends_with_return(&body.statements))
                 && ends_with_return(&if_frag.then_body.statements)
         }
         Some(FragmentKind::IfChain(chain)) => {
@@ -702,7 +792,10 @@ fn unique_param_name(mut candidate: String, params: &[String], current_index: us
     candidate
 }
 
-pub(super) fn function_contains_assignment_target(commands: &[Command], variable_name: &str) -> bool {
+pub(super) fn function_contains_assignment_target(
+    commands: &[Command],
+    variable_name: &str,
+) -> bool {
     let mut found = false;
     for command in commands {
         command.walk(&mut |inner| {

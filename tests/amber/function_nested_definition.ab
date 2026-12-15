@@ -1,0 +1,17 @@
+fun greet(arg1: Text) {
+    echo("hi {arg1}")
+}
+if true {
+}
+greet("bob")
+fun helper() {
+    echo("helper")
+}
+fun setup() {
+}
+setup()
+helper()
+fun named() {
+    echo("named")
+}
+named()

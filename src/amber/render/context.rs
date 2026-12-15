@@ -17,6 +17,8 @@ pub(crate) struct SharedState {
     warnings: RefCell<Vec<(String, Option<String>)>>,
     /// Standard library functions used by the output, by module.
     imports: RefCell<BTreeMap<String, BTreeSet<String>>>,
+    /// Helper functions the output needs, by name.
+    helpers: RefCell<BTreeMap<String, String>>,
     errexit: Cell<bool>,
 }
 
@@ -27,6 +29,10 @@ impl SharedState {
 
     pub(crate) fn imports(&self) -> BTreeMap<String, BTreeSet<String>> {
         self.imports.borrow().clone()
+    }
+
+    pub(crate) fn helpers(&self) -> Vec<String> {
+        self.helpers.borrow().values().cloned().collect()
     }
 
     pub(crate) fn show_warnings(&self) {
@@ -166,6 +172,11 @@ pub(crate) struct RenderContext {
     echo_return: Option<VarType>,
     /// Inside a function: whether it is failable.
     function_failable: Option<bool>,
+    /// Name of the Amber function being rendered.
+    current_function: Option<String>,
+    /// True when the previous Bash command certainly succeeded but was
+    /// rendered without updating Amber's `status()`.
+    status_zero: bool,
     /// Variables referenced after the command currently being rendered, in
     /// any enclosing block.
     outer_refs: Rc<HashSet<String>>,
@@ -195,6 +206,8 @@ impl RenderContext {
             type_info,
             echo_return: None,
             function_failable: None,
+            current_function: None,
+            status_zero: false,
             outer_refs: Rc::new(HashSet::new()),
             forced_shell_functions,
             shared,
@@ -251,6 +264,23 @@ impl RenderContext {
     /// `Some(failable)` inside a function body, `None` at the top level.
     pub(super) fn function_failable(&self) -> Option<bool> {
         self.function_failable
+    }
+
+    /// Amber expression for Bash's `$?` before the current command.
+    pub(super) fn status_expr(&self) -> &'static str {
+        if self.status_zero { "0" } else { "status()" }
+    }
+
+    pub(super) fn set_status_zero(&mut self, zero: bool) {
+        self.status_zero = zero;
+    }
+
+    pub(super) fn current_function(&self) -> Option<&str> {
+        self.current_function.as_deref()
+    }
+
+    pub(super) fn set_current_function(&mut self, name: Option<String>) {
+        self.current_function = name;
     }
 
     pub(super) fn set_function_failable(&mut self, failable: Option<bool>) {
@@ -325,7 +355,10 @@ impl RenderContext {
         let mut index = 2usize;
         while self.declared_vars.contains(&candidate)
             || self.var_aliases.values().any(|name| name == &candidate)
-            || self.functions.values().any(|sig| sig.amber_name == candidate)
+            || self
+                .functions
+                .values()
+                .any(|sig| sig.amber_name == candidate)
         {
             candidate = format!("{base}_{index}");
             index += 1;
@@ -364,6 +397,8 @@ impl RenderContext {
             type_info: Rc::clone(&self.type_info),
             echo_return: self.echo_return,
             function_failable: self.function_failable,
+            current_function: self.current_function.clone(),
+            status_zero: false,
             outer_refs: Rc::clone(&self.outer_refs),
             forced_shell_functions: Rc::clone(&self.forced_shell_functions),
             shared: Rc::clone(&self.shared),
@@ -424,6 +459,14 @@ impl RenderContext {
             .entry(module.to_string())
             .or_default()
             .insert(name.to_string());
+    }
+
+    /// Adds a helper function definition to the output.
+    pub(super) fn use_helper(&self, name: &str, source: &str) {
+        self.shared
+            .helpers
+            .borrow_mut()
+            .insert(name.to_string(), source.to_string());
     }
 
     /// True when the function has to be defined as a Bash function.

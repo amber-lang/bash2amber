@@ -239,3 +239,9 @@ jobs, ...) stay Bash functions.
 - A function that returns its output strips trailing newlines from it, exactly
   like `$(...)` does, so calling it as a plain statement prints the trimmed
   value.
+- `trap ... ERR` handlers never run: Amber checks the status of every command
+  itself, so a failing command no longer triggers the trap.
+- `$0` is the name of the compiled script, not of the original one.
+- `echo "$var"` treats the value as an option (`-n`, `-e`) only when the
+  variable is assigned such a literal somewhere in the script; values read at
+  runtime are always printed as text.

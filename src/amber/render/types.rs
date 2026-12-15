@@ -28,9 +28,25 @@ pub(crate) struct TypeInfo {
     split_safe: HashSet<String>,
     params: HashMap<(String, usize), VarType>,
     returns: HashMap<String, VarType>,
+    /// Variables that may hold an `echo` option such as `-n` or `-e`.
+    echo_options: HashSet<String>,
+    /// `local` variables that functions called by the declaring function use.
+    dynamically_scoped: HashSet<String>,
 }
 
 impl TypeInfo {
+    pub(crate) fn set_dynamically_scoped(&mut self, names: HashSet<String>) {
+        self.dynamically_scoped = names;
+    }
+
+    pub(crate) fn is_dynamically_scoped(&self, raw: &str) -> bool {
+        self.dynamically_scoped.contains(raw)
+    }
+
+    pub(crate) fn may_be_echo_option(&self, raw: &str) -> bool {
+        self.echo_options.contains(raw)
+    }
+
     pub(crate) fn var(&self, raw: &str) -> Option<Inferred> {
         self.vars.get(raw).copied()
     }
@@ -68,6 +84,7 @@ struct Facts {
     assignments: Vec<(String, Source)>,
     calls: Vec<(String, Vec<Source>)>,
     returns: Vec<(String, Source)>,
+    echo_options: Vec<String>,
 }
 
 /// Information about function shapes that the inference needs.
@@ -169,7 +186,9 @@ fn uses_dynamic_variable_names(commands: &[Command]) -> bool {
                         && simple
                             .words
                             .iter()
-                            .any(|word| word.starts_with('-') && word.contains('n')))
+                            // `-n` name references; `-i` evaluates assigned
+                            // values as arithmetic that may name variables.
+                            .any(|word| word.starts_with('-') && word.contains(['n', 'i'])))
                 {
                     found = true;
                 }
@@ -330,11 +349,24 @@ impl Collector<'_> {
         };
         // Exported variables are seen by other programs under their Bash name,
         // so they have to stay shell variables.
+        // Read-only variables cannot be redeclared by Amber either.
         let exported = first == "export"
+            || first == "readonly"
             || (is_declaration
                 && simple.words[1..]
                     .iter()
                     .any(|word| word.starts_with('-') && word.contains('x')));
+
+        let flags: String = if is_declaration {
+            simple.words[1..]
+                .iter()
+                .filter_map(|word| word.strip_prefix('-'))
+                .collect()
+        } else {
+            String::new()
+        };
+        // Associative arrays have no Amber equivalent.
+        let associative = flags.contains('A');
 
         let assignment_words = simple.words[start..]
             .iter()
@@ -353,7 +385,7 @@ impl Collector<'_> {
                 && target.ends_with(']')
                 && is_identifier(name)
             {
-                let source = if exported || is_special_shell_variable(name) {
+                let source = if exported || associative || is_special_shell_variable(name) {
                     Source::Conflict
                 } else {
                     Source::Array {
@@ -380,17 +412,24 @@ impl Collector<'_> {
                 break;
             }
 
-            let source = if exported || is_special_shell_variable(name) {
+            let source = if exported || associative || is_special_shell_variable(name) {
                 Source::Conflict
             } else if is_env_prefix {
                 break;
             } else {
                 match value {
+                    // `local -a x` declares an empty array.
+                    None if flags.contains('a') => Source::Array { all_int: true },
                     // `local x` declares an empty text variable.
                     None => Source::Text { split_safe: false },
                     Some(value) if value.trim_start().starts_with('(') => array_source(value),
                     Some(_) if append => Source::Text { split_safe: false },
-                    Some(value) => self.value_source(value),
+                    Some(value) => {
+                        if is_echo_option_literal(value) {
+                            self.facts.echo_options.push(name.to_string());
+                        }
+                        self.value_source(value)
+                    }
                 }
             };
             self.facts.assignments.push((name.to_string(), source));
@@ -476,6 +515,14 @@ impl Collector<'_> {
     }
 }
 
+/// A literal value that `echo` would take as an option (`-n`, `-e`, `-neE`).
+fn is_echo_option_literal(value: &str) -> bool {
+    let unquoted: String = value.chars().filter(|c| !matches!(c, '"' | '\'')).collect();
+    unquoted.strip_prefix('-').is_some_and(|flags| {
+        !flags.is_empty() && flags.chars().all(|c| matches!(c, 'n' | 'e' | 'E'))
+    })
+}
+
 /// A literal word whose value has no whitespace or glob characters.
 fn is_split_safe_literal(word: &str) -> bool {
     // An empty value disappears entirely when unquoted.
@@ -486,7 +533,6 @@ fn is_split_safe_literal(word: &str) -> bool {
             .filter(|c| !matches!(c, '"' | '\''))
             .any(|c| c.is_whitespace() || matches!(c, '*' | '?' | '['))
 }
-
 
 fn array_source(value: &str) -> Source {
     let trimmed = value.trim();
@@ -637,6 +683,8 @@ fn solve(facts: &Facts) -> TypeInfo {
 
         let next = TypeInfo {
             split_safe: HashSet::new(),
+            echo_options: HashSet::new(),
+            dynamically_scoped: HashSet::new(),
             vars,
             params: params
                 .into_iter()
@@ -648,9 +696,8 @@ fn solve(facts: &Facts) -> TypeInfo {
                 .collect(),
         };
 
-        let stable = next.vars == info.vars
-            && next.params == info.params
-            && next.returns == info.returns;
+        let stable =
+            next.vars == info.vars && next.params == info.params && next.returns == info.returns;
         info = next;
         if stable {
             break;
@@ -672,7 +719,10 @@ fn solve(facts: &Facts) -> TypeInfo {
                 Source::Text { split_safe } => *split_safe,
                 Source::Ref(other) => split_safe.contains(other),
                 Source::ElementOf(array) => {
-                    matches!(info.vars.get(array), Some(Inferred::Known(VarType::IntArray)))
+                    matches!(
+                        info.vars.get(array),
+                        Some(Inferred::Known(VarType::IntArray))
+                    )
                 }
                 _ => false,
             };
@@ -685,6 +735,22 @@ fn solve(facts: &Facts) -> TypeInfo {
         }
     }
     info.split_safe = split_safe;
+
+    let mut echo_options: HashSet<String> = facts.echo_options.iter().cloned().collect();
+    loop {
+        let before = echo_options.len();
+        for (name, source) in &facts.assignments {
+            if let Source::Ref(other) = source
+                && echo_options.contains(other)
+            {
+                echo_options.insert(name.clone());
+            }
+        }
+        if echo_options.len() == before {
+            break;
+        }
+    }
+    info.echo_options = echo_options;
 
     // Variables whose sources never resolved (e.g. parameters of functions that
     // are never called) hold text like any other Bash variable.

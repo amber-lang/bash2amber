@@ -149,14 +149,20 @@ fn parse_dollar(
     };
 
     if next == '?' {
-        return Some((Some(WordPart::Expr("status()".to_string())), start + 2));
+        return Some((
+            Some(WordPart::Expr(ctx.status_expr().to_string())),
+            start + 2,
+        ));
     }
 
     if next == '{' {
         let close = chars[start + 2..].iter().position(|c| *c == '}')? + start + 2;
         let name: String = chars[start + 2..close].iter().collect();
         if name == "?" {
-            return Some((Some(WordPart::Expr("status()".to_string())), close + 1));
+            return Some((
+                Some(WordPart::Expr(ctx.status_expr().to_string())),
+                close + 1,
+            ));
         }
         // `${#name}` and `${#name[@]}`: length of a text or an array.
         if let Some(target) = name.strip_prefix('#')

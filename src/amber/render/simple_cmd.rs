@@ -6,13 +6,109 @@ use crate::amber::fragments::{
 };
 
 use super::bash_word::{has_unquoted_redirection, word_literal_value};
-use super::control_flow::render_arithmetic_assignment;
 use super::context::{FunctionRenderMode, RenderContext, TypeCommentReturnContract, VarType};
+use super::control_flow::render_arithmetic_assignment;
 use super::fallback::{command_literal_from_command, statement_from_command};
 use super::substitution::render_echo_payload;
+use super::syntax::is_identifier;
 use super::word::{parse_assignment, render_simple_function_call_expr, word_to_typed};
 
-pub(super) fn render_simple(simple: &SimpleCommand, ctx: &mut RenderContext) -> Option<FragmentKind> {
+/// Renders `parts` natively one after another, or the whole command as shell
+/// code when one of them has no native form.
+fn render_each(
+    simple: &SimpleCommand,
+    parts: &[SimpleCommand],
+    ctx: &mut RenderContext,
+) -> Option<FragmentKind> {
+    let mut trial = ctx.clone();
+    let mut fragments = Vec::new();
+    for part in parts {
+        match render_simple(part, &mut trial) {
+            Some(fragment) if !matches!(&fragment, FragmentKind::Raw(raw) if raw.value.starts_with("trust $")) => {
+                fragments.push(fragment)
+            }
+            _ => {
+                return Some(raw(statement_from_command(
+                    &Command::Simple(simple.clone()),
+                    ctx,
+                )));
+            }
+        }
+    }
+    *ctx = trial;
+    Some(FragmentKind::block(fragments))
+}
+
+/// Splits `local`/`declare` with several names or with the `-a`/`-r` flags
+/// into single `local name[=value]` (or plain assignment) commands.
+fn split_declaration(simple: &SimpleCommand, ctx: &RenderContext) -> Option<Vec<SimpleCommand>> {
+    let first = simple.words.first()?;
+    if !matches!(first.as_str(), "local" | "declare" | "typeset") {
+        return None;
+    }
+    let (flags, names): (Vec<&String>, Vec<&String>) = simple.words[1..]
+        .iter()
+        .partition(|word| word.starts_with('-'));
+    let simple_local = first == "local" && flags.is_empty() && names.len() == 1;
+    if simple_local || names.is_empty() {
+        return None;
+    }
+    if !flags
+        .iter()
+        .all(|flag| flag.len() > 1 && flag[1..].chars().all(|c| matches!(c, 'a' | 'r')))
+    {
+        return None;
+    }
+    // `declare` in a function declares a local variable.
+    let local = first == "local" || ctx.current_function().is_some();
+    names
+        .into_iter()
+        .map(|word| {
+            let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
+            if !is_identifier(name) {
+                return None;
+            }
+            // A global `declare x` without a value keeps the current value.
+            if !local && !word.contains('=') {
+                return None;
+            }
+            Some(SimpleCommand {
+                words: if local {
+                    vec!["local".to_string(), word.clone()]
+                } else {
+                    vec![word.clone()]
+                },
+            })
+        })
+        .collect()
+}
+
+pub(super) fn render_simple(
+    simple: &SimpleCommand,
+    ctx: &mut RenderContext,
+) -> Option<FragmentKind> {
+    // `local -a x y=1` declares each name in turn.
+    if let Some(split) = split_declaration(simple, ctx) {
+        return render_each(simple, &split, ctx);
+    }
+
+    // `a=1 b=2` assigns from left to right.
+    if simple.words.len() > 1
+        && simple.words.iter().all(|word| {
+            word.split_once('=')
+                .is_some_and(|(name, _)| is_identifier(name))
+        })
+    {
+        let split: Vec<SimpleCommand> = simple
+            .words
+            .iter()
+            .map(|word| SimpleCommand {
+                words: vec![word.clone()],
+            })
+            .collect();
+        return render_each(simple, &split, ctx);
+    }
+
     if let Some(assignment) = parse_assignment(simple, ctx) {
         // Skip redundant self-assignments like `let first = first` that arise when
         // a fundoc parameter name matches the positional binding variable.
@@ -34,7 +130,11 @@ pub(super) fn render_simple(simple: &SimpleCommand, ctx: &mut RenderContext) -> 
         );
     }
 
-    if !simple.words.iter().any(|word| has_unquoted_redirection(word)) {
+    if !simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
         if simple.words.first().is_some_and(|word| word == "return")
             && let Some(statement) = render_return(&simple.words[1..], ctx)
         {
@@ -174,7 +274,10 @@ fn raw(value: String) -> FragmentKind {
     RawFragment { value }.to_frag()
 }
 
-fn render_function_call_statement(simple: &SimpleCommand, ctx: &mut RenderContext) -> Option<String> {
+fn render_function_call_statement(
+    simple: &SimpleCommand,
+    ctx: &mut RenderContext,
+) -> Option<String> {
     let function_name = simple.words.first()?;
     let sig = ctx.resolve_function(function_name)?.clone();
     if sig.render_mode == FunctionRenderMode::FullFallback {
