@@ -1,33 +1,21 @@
+use super::{path_arg, split_flags};
 use crate::amber::render::context::RenderContext;
-use crate::amber::render::word::word_to_expr;
-use crate::bash::ast::SimpleCommand;
 
-pub(crate) fn render(simple: &SimpleCommand, ctx: &RenderContext) -> Option<String> {
-    let mut force = false;
-    let mut positional_args: Vec<&String> = Vec::new();
-
-    for arg in simple.words.iter().skip(1) {
-        if arg == "-f" || arg == "--force" {
-            force = true;
-        } else if arg.starts_with('-') {
-            return None;
-        } else {
-            positional_args.push(arg);
-        }
-    }
-
-    if positional_args.len() != 2 {
+pub(crate) fn render(args: &[String], ctx: &RenderContext) -> Option<String> {
+    let (flags, operands) = split_flags(args)?;
+    let [source, destination] = operands.as_slice() else {
         return None;
-    }
-
-    let source = word_to_expr(positional_args[0], ctx)?;
-    let dest = word_to_expr(positional_args[1], ctx)?;
-
-    let result = if force {
-        format!("trust cp({source}, {dest}, true)")
-    } else {
-        format!("trust cp({source}, {dest})")
     };
-
-    Some(result)
+    let force = match flags.as_slice() {
+        [] => false,
+        ['f'] => true,
+        _ => return None,
+    };
+    let source = path_arg(source, ctx)?;
+    let destination = path_arg(destination, ctx)?;
+    if force {
+        Some(format!("trust cp({source}, {destination}, true)"))
+    } else {
+        Some(format!("trust cp({source}, {destination})"))
+    }
 }

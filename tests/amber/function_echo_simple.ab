@@ -1,4 +1,4 @@
-fun greet(arg1) {
+fun greet(arg1: Text) {
     echo("Hello, {arg1}!")
     echo("Welcome to the system.")
 }

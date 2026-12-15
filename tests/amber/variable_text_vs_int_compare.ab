@@ -1,0 +1,9 @@
+let x = "5"
+trust $ [ "\${nameof(x)}" -gt 3 ] $
+if status() == 0 {
+    echo("big")
+}
+let y = 10
+if "{y}" == "10" {
+    echo("ten")
+}

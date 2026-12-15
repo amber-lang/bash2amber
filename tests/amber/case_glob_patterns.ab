@@ -1,0 +1,15 @@
+import { ends_with } from "std/text"
+
+for f in ["report.txt", "image.png", "notes.md"] {
+    if {
+        ends_with(f, ".txt") {
+            echo("text: {f}")
+        }
+        ends_with(f, ".png") or ends_with(f, ".jpg") {
+            echo("image: {f}")
+        }
+        else {
+            echo("other: {f}")
+        }
+    }
+}

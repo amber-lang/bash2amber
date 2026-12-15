@@ -1,6 +1,9 @@
 use std::collections::HashMap;
 
-use super::context::{FunctionHint, FunctionTypeHint, TypeCommentParam, TypeCommentReturnContract, TypeCommentSignature};
+use super::context::{
+    FunctionHint, FunctionTypeHint, TypeCommentParam, TypeCommentReturnContract,
+    TypeCommentSignature,
+};
 use super::syntax::is_identifier;
 
 pub(super) fn collect_function_hints(source: &str) -> HashMap<String, Vec<FunctionHint>> {

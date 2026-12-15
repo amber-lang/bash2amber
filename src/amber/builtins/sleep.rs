@@ -1,17 +1,21 @@
+use super::int_arg;
 use crate::amber::render::context::RenderContext;
-use crate::amber::render::word::word_to_expr;
-use crate::bash::ast::SimpleCommand;
 
-pub(crate) fn render(simple: &SimpleCommand, ctx: &RenderContext) -> Option<String> {
-    if simple.words.len() != 2 {
+pub(crate) fn render(args: &[String], ctx: &RenderContext) -> Option<String> {
+    let [seconds] = args else {
         return None;
-    }
-
-    let seconds_arg = &simple.words[1];
-    if seconds_arg.starts_with('-') {
-        return None;
-    }
-
-    let seconds = word_to_expr(seconds_arg, ctx)?;
-    Some(format!("sleep({seconds})"))
+    };
+    // Fractional seconds (`0.5`) are a `Num` literal in Amber.
+    let is_decimal = seconds.split_once('.').is_some_and(|(whole, fraction)| {
+        !whole.is_empty()
+            && !fraction.is_empty()
+            && whole.chars().all(|c| c.is_ascii_digit())
+            && fraction.chars().all(|c| c.is_ascii_digit())
+    });
+    let value = if is_decimal {
+        seconds.clone()
+    } else {
+        int_arg(seconds, ctx)?
+    };
+    Some(format!("trust sleep({value})"))
 }

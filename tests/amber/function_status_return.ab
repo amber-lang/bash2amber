@@ -1,0 +1,14 @@
+fun check(arg1: Text): Null? {
+    if arg1 == "bad" {
+        trust $ echo "error: bad input" >&2 $
+        fail 1
+    }
+    echo("ok: {arg1}")
+}
+trust check("good")
+trust check("bad")
+if status() != 0 {
+    echo("check failed")
+}
+echo("end")
+exit(3)

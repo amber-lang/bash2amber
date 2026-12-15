@@ -1,0 +1,13 @@
+if true {
+    trust $ greet() \{ echo "hi \$1"; } $
+}
+trust $ greet bob $
+fun setup() {
+    trust $ helper() \{ echo helper; } $
+}
+setup()
+trust $ helper $
+fun named() {
+    echo("named")
+}
+named()

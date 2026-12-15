@@ -1,0 +1,29 @@
+let s = "a"
+let a = 3
+trust $ [[ \${nameof(s)} == b || ( \${nameof(s)} == a ) ]] $
+echo("x={status()}")
+if (a > 2) and ((s == "x") or (a == 3)) {
+    echo("both")
+}
+if (not (s != "")) and (a == 3) {
+    echo("no")
+} else {
+    echo("yes")
+}
+trust $ ! \{ false; } $
+echo("n={status()}")
+trust $ echo x >| clobber.txt $
+trust $ cat clobber.txt $
+trust rm("clobber.txt")
+trust $ let "y = 0" $
+echo("let={status()}")
+fun f() {
+    let v = trust $ false $
+    echo("rc={0}")
+}
+f()
+trust $ printf 'a\\nb\\nc\\n' > words.txt $
+trust $ while read -r w; do if [ "\$w" = b ]; then break; fi; done < words.txt $
+trust rm("words.txt")
+trust $ echo "last=\$w" $
+exit(status())

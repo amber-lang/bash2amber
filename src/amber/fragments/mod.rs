@@ -3,10 +3,7 @@ mod for_loop;
 mod function;
 mod if_chain;
 mod if_stmt;
-mod interpolable;
-mod list;
 mod raw;
-mod var_expr;
 mod var_stmt;
 mod while_loop;
 
@@ -15,10 +12,7 @@ pub use for_loop::ForFragment;
 pub use function::FunctionFragment;
 pub use if_chain::{IfChainBranch, IfChainFragment};
 pub use if_stmt::IfFragment;
-pub use interpolable::InterpolableFragment;
-pub use list::ListFragment;
 pub use raw::RawFragment;
-pub use var_expr::VarExprFragment;
 pub use var_stmt::VarStmtFragment;
 pub use while_loop::WhileFragment;
 
@@ -32,10 +26,6 @@ impl TranslateMetadata {
         Self {
             indent: self.indent + offset,
         }
-    }
-
-    pub(crate) fn is_root(&self) -> bool {
-        self.indent == 0
     }
 
     pub(crate) fn increase_indent(&mut self) {
@@ -85,9 +75,6 @@ pub enum FragmentKind {
     Function(FunctionFragment),
     IfChain(IfChainFragment),
     VarStmt(VarStmtFragment),
-    List(ListFragment),
-    VarExpr(VarExprFragment),
-    Interpolable(InterpolableFragment),
 }
 
 impl Default for FragmentKind {
@@ -117,9 +104,6 @@ impl FragmentRenderable for FragmentKind {
             Self::Function(fragment) => fragment.to_string(meta),
             Self::IfChain(fragment) => fragment.to_string(meta),
             Self::VarStmt(fragment) => fragment.to_string(meta),
-            Self::List(fragment) => fragment.to_string(meta),
-            Self::VarExpr(fragment) => fragment.to_string(meta),
-            Self::Interpolable(fragment) => fragment.to_string(meta),
         }
     }
 

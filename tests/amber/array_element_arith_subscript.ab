@@ -1,0 +1,15 @@
+let m = [1, 2, 3, 4, 5, 6]
+let rows = 2
+let cols = 3
+let t = [Text]
+let r = 0
+while r < rows {
+    let c = 0
+    while c < cols {
+        trust $ {nameof(t)}[{nameof(c)} * {nameof(rows)} + {nameof(r)}]=\$\{{nameof(m)}[{nameof(r)} * {nameof(cols)} + {nameof(c)}]} $
+        c = c + 1
+    }
+    r = r + 1
+}
+trust $ echo "\$\{{nameof(t)}[*]}" $
+exit(status())

@@ -13,9 +13,7 @@ impl FragmentRenderable for IfChainFragment {
         lines.push(format!("{pad}if {{"));
 
         for branch in self.branches {
-            let mut inline_meta = TranslateMetadata::default();
-            let condition = (*branch.condition).to_string(&mut inline_meta);
-            lines.push(format!("{pad}    {condition} {{"));
+            lines.push(format!("{pad}    {} {{", branch.condition));
             let mut branch_meta = meta.with_offset(1);
             let rendered_body = branch.body.to_string(&mut branch_meta);
             if !rendered_body.is_empty() {
@@ -45,6 +43,6 @@ impl FragmentRenderable for IfChainFragment {
 
 #[derive(Debug, Clone)]
 pub struct IfChainBranch {
-    pub condition: Box<FragmentKind>,
+    pub condition: String,
     pub body: BlockFragment,
 }

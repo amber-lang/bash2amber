@@ -1,0 +1,8 @@
+let v = "x"
+echo("\\")
+echo("\\{v}\\")
+echo("hi")
+trust $ echo a\\ b \$'x\\'y' a\\;b $
+trust $ mkdir d && touch d/a d/b $
+trust $ find d -type f -exec echo found \{} \\; | sort $
+trust rm("d", true)

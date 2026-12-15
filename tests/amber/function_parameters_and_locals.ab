@@ -1,0 +1,23 @@
+trust $ f() \{ set -- x y; echo "\$1 \$#"; } $
+trust $ f a $
+fun g(): Int {
+    return trust $ echo \$(( 10#09 + 1 )) $ as Int
+}
+let v = g()
+echo("v={v}")
+let book = "G"
+fun h() {
+    let other = book
+    let book_2 = "L"
+    echo("other={other} book={book_2}")
+}
+h()
+trust $ declare -u up $
+trust $ up=abc $
+trust $ echo "\$up" $
+fun k() {
+    echo("compact")
+}
+k()
+trust $ echo out 2>&1 | cat $
+exit(status())

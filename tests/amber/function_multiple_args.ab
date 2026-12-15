@@ -1,4 +1,4 @@
-fun join3(arg1, arg2, arg3) {
+fun join3(arg1: Text, arg2: Text, arg3: Text) {
     echo("{arg1}-{arg2}-{arg3}")
 }
 join3("A", "B", "C")

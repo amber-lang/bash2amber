@@ -1,0 +1,13 @@
+trust $ readonly OK=0 E_BAD=10 $
+trust $ readonly MAX=3 $
+trust $ f() \{ if [ "\$1" -gt \$MAX ]; then return \$E_BAD; fi; return \$OK; } $
+trust $ f 5 $
+echo("s={status()}")
+trust $ f 1 $
+echo("s={status()}")
+trust $ check() \{ [ "\$1" = ok ]; } $
+trust $ run() \{ check "\$1" || \{ echo "bad: \$1"; return 4; }; echo "good: \$1"; } $
+trust $ run ok $
+echo("s={status()}")
+trust $ run no $
+echo("s={status()}")

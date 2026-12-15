@@ -1,0 +1,14 @@
+trust $ grep -q nothing /dev/null $
+let count = 1
+echo("after assignment: {0}")
+trust $ false $
+echo("after false: {status()}")
+echo("after echo: {0}")
+fun f() {
+    let items = [Text]
+    let a = ""
+    let b = 2
+    items += ["{b}"]
+    echo("{len(items)} {b}")
+}
+f()

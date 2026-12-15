@@ -1,0 +1,29 @@
+let out = ""
+for w in ["a", "b", "c"] {
+    out = out + w
+    echo(out)
+}
+let h = 0
+for k in ["a", "b"] {
+    if {
+        k == "a" {
+            h = 1
+        }
+    }
+    echo("h={h}")
+}
+let j = 0
+for i in [0, 1] {
+    j = 0
+    while j < 3 {
+        trust $ : $
+        j = j + 1
+    }
+}
+echo("j={j}")
+trust $ [ "\$1" = fast ] $
+if status() == 0 {
+    trust $ x=1 $
+}
+trust $ echo "x=\$\{x-unset}" $
+exit(status())

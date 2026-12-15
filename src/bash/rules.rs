@@ -5,6 +5,7 @@ pub fn get_rules() -> Rules {
     let compounds = vec![
         ('&', '&'),
         ('|', '|'),
+        ('|', '&'),
         ('>', '>'),
         ('<', '<'),
         ('<', '='),
@@ -12,6 +13,7 @@ pub fn get_rules() -> Rules {
         ('&', '>'),
         ('>', '&'),
         ('<', '&'),
+        ('>', '|'),
     ];
     let region = reg![
         reg!(single_quote as "single quoted string" => {

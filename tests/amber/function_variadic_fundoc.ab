@@ -1,5 +1,4 @@
-fun process(arg1) {
-    let first = arg1
+fun process(first: Text) {
     trust $ echo "\$@" $
     echo(first)
 }

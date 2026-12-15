@@ -1,0 +1,6 @@
+trust $ while read -r l; do echo "line \$l"; done < <(printf 'a\\nb\\n') $
+trust $ shopt -s extglob $
+trust $ touch a.c b.h c.o $
+trust $ for f in *.@(c|h); do echo \$f; done $
+trust $ rm a.c b.h c.o $
+exit(status())

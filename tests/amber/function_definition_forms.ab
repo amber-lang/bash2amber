@@ -1,0 +1,17 @@
+fun f() {
+    trust $ ( echo "subshell body" ) $
+}
+f()
+fun g(): Null? {
+    fail 254
+}
+trust g()
+echo("rc={status()}")
+fun noisy() {
+    trust $ \{ echo "hidden"; } >/dev/null $
+}
+noisy()
+fun util__hi() {
+    echo("hi")
+}
+util__hi()

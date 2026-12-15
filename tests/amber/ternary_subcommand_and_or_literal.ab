@@ -1,9 +1,9 @@
-fun True() {
-    echo("True")
+fun True(): Text {
+    return "True"
 }
-fun False() {
-    echo("False")
+fun False(): Text {
+    return "False"
 }
 let condition = "true"
-let var = condition == "true" then "True" else "False"
+let var = condition == "true" then True() else False()
 echo(var)

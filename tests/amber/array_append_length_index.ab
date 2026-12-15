@@ -1,0 +1,11 @@
+let fruits = ["apple", "banana", "cherry"]
+fruits += ["date"]
+trust $ echo "\$\{{nameof(fruits)}[@]}" $
+echo(len(fruits))
+trust $ for i in "\$\{!{nameof(fruits)}[@]}"; do echo "\$i: \$\{{nameof(fruits)}[\$i]}"; done $
+let nums = [3, 1, 2]
+let total = 0
+for n in nums {
+    total = total + n
+}
+echo("total={total}")

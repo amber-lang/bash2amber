@@ -1,0 +1,31 @@
+trust $ echo "\$(echo "a;b")" $
+trust $ echo "a=\$(echo xyz | sed "s|x|Q|")" $
+let n = 4
+if {
+    "{n + 1}" == "5" {
+        echo("five")
+    }
+}
+trust $ case \$(echo a b) in "a b") echo spaced ;; esac $
+let second = ""
+trust $ IFS=: read -r first {nameof(second)} <<< "x:y" $
+second = "new {second}"
+echo("[{second}]")
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} <<< "a
+b" $
+lines_var += ["c"]
+trust $ echo "\$\{{nameof(lines_var)}[*]}" $
+let b = [0, 0]
+for x in [1, 2] {
+    trust $ {nameof(b)}[{nameof(x)}-1]+=5 $
+}
+trust $ echo "\$\{{nameof(b)}[*]}" $
+fun escape_html(arg1: Text) {
+    let s = arg1
+    trust $ {nameof(s)}=\$\{{nameof(s)}//&/and} $
+    trust $ {nameof(s)}=\$\{{nameof(s)}//</[} $
+    trust $ {nameof(s)}=\$\{{nameof(s)}// /_} $
+    echo(s)
+}
+escape_html("a & <b> c")

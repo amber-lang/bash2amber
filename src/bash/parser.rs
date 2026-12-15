@@ -8,17 +8,27 @@ pub fn parse(source: &str, path: Option<String>) -> Result<Program, String> {
     if let Some(path) = path.clone() {
         compiler.set_path(path);
     }
-    compiler.load(source);
+    let prepared = rewrite_legacy_arithmetic(&rewrite_heredocs(source));
+    let protected = protect_literal_characters(&prepared);
+    compiler.load(protected.as_str());
 
     let tokens = compiler
         .tokenize()
-        .map_err(|(kind, pos)| lexer_error_to_string(kind, pos, source))?;
+        .map_err(|(kind, pos)| lexer_error_to_string(kind, pos, &prepared))?;
+    let tokens = tokens
+        .into_iter()
+        .map(|mut token| {
+            token.word = restore_literal_characters(&token.word);
+            token
+        })
+        .collect();
+    let tokens = split_subshell_parens(split_compact_function_heads(merge_adjacent_tokens(tokens)));
 
     let mut module = ProgramModule::new();
-    let mut meta = DefaultMetadata::new(tokens, path, Some(source.to_string()));
+    let mut meta = DefaultMetadata::new(tokens, path, Some(prepared.clone()));
 
     if let Err(failure) = module.parse(&mut meta) {
-        return Err(failure_to_string(failure, source));
+        return Err(failure_to_string(failure, &prepared));
     }
 
     consume_separators(&mut meta);
@@ -88,11 +98,7 @@ fn parse_statement(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 fn parse_and_or(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_pipeline(meta)?;
 
-    loop {
-        let Some(word) = current_word(meta) else {
-            break;
-        };
-
+    while let Some(word) = current_word(meta) {
         let connector = match word.as_str() {
             "&&" => Connector::And,
             "||" => Connector::Or,
@@ -116,13 +122,23 @@ fn parse_and_or(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 fn parse_pipeline(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_command_unit(meta)?;
 
-    loop {
-        let Some(word) = current_word(meta) else {
+    while let Some(word) = current_word(meta) {
+        if word != "|" && word != "|&" {
             break;
-        };
-
-        if word != "|" {
-            break;
+        }
+        // `a |& b` is `a 2>&1 | b`.
+        if word == "|&" {
+            node = match node {
+                Command::Simple(mut simple) => {
+                    simple.words.push("2>&1".to_string());
+                    Command::Simple(simple)
+                }
+                Command::Redirect(inner, mut redirections) => {
+                    redirections.push("2>&1".to_string());
+                    Command::Redirect(inner, redirections)
+                }
+                other => Command::Redirect(Box::new(other), vec!["2>&1".to_string()]),
+            };
         }
 
         meta.increment_index();
@@ -144,23 +160,76 @@ fn parse_command_unit(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, "Expected command");
     };
 
-    match word.as_str() {
-        "if" => parse_if(meta),
-        "while" => parse_while(meta),
-        "for" => parse_for(meta),
-        "case" => parse_case(meta),
-        "function" => parse_function_keyword(meta),
-        "{" => parse_group(meta),
+    // `! { cmd; }`, `! (( x ))`, `! [[ ... ]]` negate compound commands.
+    if word == "!"
+        && let Some(next) = peek_word(meta, 1)
+        && (matches!(
+            next.as_str(),
+            "{" | "(" | "[[" | "if" | "while" | "until" | "for" | "case"
+        ) || looks_like_arithmetic_command_start(&next))
+    {
+        meta.increment_index();
+        let inner = parse_command_unit(meta)?;
+        return Ok(Command::Not(Box::new(inner)));
+    }
+
+    let command = match word.as_str() {
+        "if" => parse_if(meta)?,
+        "while" | "until" => parse_while(meta)?,
+        "(" => parse_subshell(meta)?,
+        "for" | "select" => parse_for(meta)?,
+        "case" => parse_case(meta)?,
+        "function" => return parse_function_keyword(meta),
+        "{" => parse_group(meta)?,
         _ => {
             if looks_like_arithmetic_command_start(&word) {
-                parse_arithmetic(meta)
+                parse_arithmetic(meta)?
             } else if looks_like_function(meta) {
-                parse_function_style(meta)
+                return parse_function_style(meta);
             } else {
-                parse_simple(meta)
+                return parse_simple(meta);
             }
         }
+    };
+
+    parse_trailing_redirections(meta, command)
+}
+
+/// Redirections after a compound command (`done < file`, `} > log`).
+fn parse_trailing_redirections(
+    meta: &mut DefaultMetadata,
+    command: Command,
+) -> Result<Command, Failure> {
+    let mut redirections = Vec::new();
+    while let Some(word) = current_word(meta) {
+        if !is_redirection_word(&word) {
+            break;
+        }
+        meta.increment_index();
+        let is_bare_operator = word
+            .trim_start_matches(|c: char| c.is_ascii_digit())
+            .chars()
+            .all(|c| matches!(c, '<' | '>' | '&'));
+        let mut redirection = word;
+        if is_bare_operator && !redirection.ends_with('&') {
+            let Some(target) = consume_grouped_word(meta, false) else {
+                return error!(meta, None, "Expected redirection target");
+            };
+            redirection.push(' ');
+            redirection.push_str(&target);
+        }
+        redirections.push(redirection);
     }
+
+    if redirections.is_empty() {
+        return Ok(command);
+    }
+    Ok(Command::Redirect(Box::new(command), redirections))
+}
+
+fn is_redirection_word(word: &str) -> bool {
+    let rest = word.trim_start_matches(|c: char| c.is_ascii_digit());
+    rest.starts_with('<') || rest.starts_with('>') || rest.starts_with("&>")
 }
 
 fn looks_like_arithmetic_command_start(word: &str) -> bool {
@@ -304,7 +373,11 @@ fn append_arithmetic_segment(expression: &mut String, segment: &str) {
         return;
     }
 
-    if !expression.is_empty() {
+    // The lexer splits `|=` and `&=` into two tokens.
+    let joins_operator = segment.starts_with('=')
+        && ((expression.ends_with('|') && !expression.ends_with("||"))
+            || (expression.ends_with('&') && !expression.ends_with("&&")));
+    if !expression.is_empty() && !joins_operator {
         expression.push(' ');
     }
     expression.push_str(segment);
@@ -314,7 +387,7 @@ fn parse_case(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     expect_word(meta, "case")?;
     consume_separators(meta);
 
-    let Some(word) = consume_word(meta) else {
+    let Some(word) = consume_grouped_word(meta, false) else {
         return error!(meta, None, "Expected case subject word");
     };
 
@@ -451,8 +524,14 @@ fn consume_case_statement_separators(meta: &mut DefaultMetadata) {
         }
 
         if word == ";" {
-            let next = peek_word(meta, 1);
-            if next.as_deref() != Some(";") && next.as_deref() != Some("&") {
+            let index = meta.get_index();
+            let starts_operator = match (meta.get_token_at(index), meta.get_token_at(index + 1)) {
+                (Some(current), Some(next)) => {
+                    matches!(next.word.as_str(), ";" | "&") && next.start == current.start + 1
+                }
+                _ => false,
+            };
+            if !starts_operator {
                 meta.increment_index();
                 continue;
             }
@@ -482,25 +561,36 @@ fn consume_case_clause_terminator(meta: &mut DefaultMetadata) -> Option<CaseClau
         return None;
     }
 
-    match (peek_word(meta, 1), peek_word(meta, 2)) {
-        (Some(next), Some(third)) if next == ";" && third == "&" => {
-            meta.increment_index();
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::TestNext)
+    // The lexer splits `;;&` into `;`, `;` and `&`; only touching tokens
+    // form one operator (`echo a; ;&` is `;` followed by `;&`).
+    let index = meta.get_index();
+    let mut operator = String::new();
+    let mut end = None::<usize>;
+    let mut count = 0usize;
+    while let Some(token) = meta.get_token_at(index + count) {
+        if !matches!(token.word.as_str(), ";" | "&")
+            || end.is_some_and(|end| end != token.start)
+            || count == 3
+        {
+            break;
         }
-        (Some(next), _) if next == ";" => {
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::Break)
-        }
-        (Some(next), _) if next == "&" => {
-            meta.increment_index();
-            meta.increment_index();
-            Some(CaseClauseTerminator::Fallthrough)
-        }
-        _ => None,
+        end = Some(token.start + 1);
+        operator.push_str(&token.word);
+        count += 1;
     }
+    let (terminator, length) = if operator.starts_with(";;&") {
+        (CaseClauseTerminator::TestNext, 3)
+    } else if operator.starts_with(";;") {
+        (CaseClauseTerminator::Break, 2)
+    } else if operator.starts_with(";&") {
+        (CaseClauseTerminator::Fallthrough, 2)
+    } else {
+        return None;
+    };
+    for _ in 0..length {
+        meta.increment_index();
+    }
+    Some(terminator)
 }
 
 fn parse_if(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
@@ -510,9 +600,7 @@ fn parse_if(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 }
 
 fn parse_if_tail(meta: &mut DefaultMetadata) -> Result<IfCommand, Failure> {
-    consume_separators(meta);
-    let condition = parse_statement(meta)?;
-    consume_separators(meta);
+    let condition = parse_condition_list(meta, "then")?;
     expect_word(meta, "then")?;
 
     let then_body = parse_program(meta, &["else", "elif", "fi"])?;
@@ -542,28 +630,46 @@ fn parse_if_tail(meta: &mut DefaultMetadata) -> Result<IfCommand, Failure> {
     })
 }
 
+/// `if a; b; then` / `while a; b; do`: the last command decides.
+fn parse_condition_list(meta: &mut DefaultMetadata, end: &str) -> Result<Command, Failure> {
+    consume_separators(meta);
+    let mut commands = vec![parse_statement(meta)?];
+    consume_separators(meta);
+    while current_word(meta).is_some_and(|word| word != end) {
+        commands.push(parse_statement(meta)?);
+        consume_separators(meta);
+    }
+    Ok(if commands.len() == 1 {
+        commands.remove(0)
+    } else {
+        Command::Group(commands)
+    })
+}
+
 fn parse_while(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    expect_word(meta, "while")?;
+    let until = current_word(meta).as_deref() == Some("until");
+    expect_word(meta, if until { "until" } else { "while" })?;
     consume_separators(meta);
 
-    let condition = parse_statement(meta)?;
-    consume_separators(meta);
+    let condition = parse_condition_list(meta, "do")?;
     expect_word(meta, "do")?;
 
     let body = parse_program(meta, &["done"])?;
     expect_word(meta, "done")?;
 
     Ok(Command::While(WhileCommand {
+        until,
         condition: Box::new(condition),
         body,
     }))
 }
 
 fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    expect_word(meta, "for")?;
+    let select = current_word(meta).as_deref() == Some("select");
+    expect_word(meta, if select { "select" } else { "for" })?;
     consume_separators(meta);
 
-    if is_c_style_for_start(meta) {
+    if !select && is_c_style_for_start(meta) {
         return parse_c_style_for(meta);
     }
 
@@ -575,7 +681,19 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, format!("Invalid loop variable name '{name}'"));
     }
 
-    consume_separators(meta);
+    // `for name; do` loops over the positional parameters.
+    let has_separator = consume_separators(meta) > 0;
+    if current_word(meta).as_deref() == Some("do") && has_separator {
+        meta.increment_index();
+        let body = parse_program(meta, &["done"])?;
+        expect_word(meta, "done")?;
+        return Ok(Command::For(ForCommand {
+            select,
+            variable: name,
+            items: vec!["\"$@\"".to_string()],
+            body,
+        }));
+    }
     expect_word(meta, "in")?;
 
     let mut items = Vec::new();
@@ -588,8 +706,7 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
             break;
         }
 
-        items.push(word);
-        meta.increment_index();
+        items.push(consume_grouped_word(meta, false).unwrap_or(word));
     }
 
     consume_separators(meta);
@@ -599,6 +716,7 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     expect_word(meta, "done")?;
 
     Ok(Command::For(ForCommand {
+        select,
         variable: name,
         items,
         body,
@@ -707,11 +825,12 @@ fn parse_function_keyword(meta: &mut DefaultMetadata) -> Result<Command, Failure
     expect_word(meta, "function")?;
     consume_separators(meta);
 
-    let Some(name) = consume_word(meta) else {
+    let Some(word) = consume_word(meta) else {
         return error!(meta, None, "Expected function name");
     };
+    let name = word.strip_suffix("()").unwrap_or(&word).to_string();
 
-    if !is_identifier(&name) {
+    if !is_function_name(&name) {
         return error!(meta, None, format!("Invalid function name '{name}'"));
     }
 
@@ -720,7 +839,7 @@ fn parse_function_keyword(meta: &mut DefaultMetadata) -> Result<Command, Failure
     }
 
     consume_separators(meta);
-    let body = parse_block_in_braces(meta, "function body")?;
+    let body = parse_function_body(meta)?;
 
     Ok(Command::Function(FunctionDef { name, body }))
 }
@@ -739,14 +858,47 @@ fn parse_function_style(meta: &mut DefaultMetadata) -> Result<Command, Failure> 
         return error!(meta, None, "Expected function declaration");
     };
 
-    if !is_identifier(&name) {
+    if !is_function_name(&name) {
         return error!(meta, None, format!("Invalid function name '{name}'"));
     }
 
     consume_separators(meta);
-    let body = parse_block_in_braces(meta, "function body")?;
+    let body = parse_function_body(meta)?;
 
     Ok(Command::Function(FunctionDef { name, body }))
+}
+
+/// `{ ...; }` or `( ... )`, optionally followed by redirections that apply
+/// whenever the function runs.
+fn parse_function_body(meta: &mut DefaultMetadata) -> Result<Vec<Command>, Failure> {
+    let body = if current_word(meta).as_deref() == Some("(") {
+        vec![parse_subshell(meta)?]
+    } else {
+        parse_block_in_braces(meta, "function body")?
+    };
+    match parse_trailing_redirections(meta, Command::Group(body))? {
+        Command::Group(body) => Ok(body),
+        redirected => Ok(vec![redirected]),
+    }
+}
+
+/// Bash accepts function names such as `util::join` or `my-fn`.
+fn is_function_name(text: &str) -> bool {
+    !text.is_empty()
+        && !text.chars().all(|c| c.is_ascii_digit())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '-' | '.' | '@' | '+'))
+}
+
+fn parse_subshell(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
+    expect_word(meta, "(")?;
+    let body = parse_program(meta, &[")"])?;
+    if current_word(meta).as_deref() != Some(")") {
+        return error!(meta, None, "Unterminated subshell");
+    }
+    meta.increment_index();
+    Ok(Command::Subshell(body))
 }
 
 fn parse_group(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
@@ -768,111 +920,106 @@ fn parse_block_in_braces(
 }
 
 fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    let mut words = Vec::new();
-    let mut command_substitution_depth = 0usize;
+    let mut words: Vec<String> = Vec::new();
+    // Inside `[[ ... ]]`, `&&`, `||` and parentheses are part of the test.
+    let mut in_conditional = false;
 
-    loop {
-        let Some(word) = current_word(meta) else {
-            break;
-        };
-
-        if command_substitution_depth == 0 && (is_simple_stop(&word) || is_comment(&word)) {
+    while let Some(token) = meta.get_current_token() {
+        if in_conditional {
+            in_conditional = token.word != "]]";
+            if token.word == "\n" || token.word == "(" || token.word == ")" {
+                meta.increment_index();
+                if token.word != "\n" {
+                    words.push(token.word);
+                }
+                continue;
+            }
+            // `$((n + 1))` is one word.
+            if let Some(word) = consume_grouped_word(meta, false) {
+                words.push(word);
+            }
+            continue;
+        }
+        if words.is_empty() && token.word == "[[" {
+            in_conditional = true;
+            meta.increment_index();
+            words.push(token.word);
+            continue;
+        }
+        if is_simple_stop(&token.word) || is_comment(&token.word) {
             break;
         }
-
-        command_substitution_depth =
-            update_command_substitution_depth(command_substitution_depth, &word);
+        // `arr[i * 2]=x` is one assignment word although it contains spaces.
+        let assignment_position = words.iter().all(|word| is_assignment_word(word));
+        let Some(word) = consume_grouped_word(meta, assignment_position) else {
+            break;
+        };
         words.push(word);
-        meta.increment_index();
     }
 
     if words.is_empty() {
         return error!(meta, meta.get_current_token(), "Expected command");
     }
 
-    Ok(Command::Simple(SimpleCommand {
-        words: normalize_simple_words(words),
-    }))
+    Ok(Command::Simple(SimpleCommand { words }))
 }
 
-fn update_command_substitution_depth(mut depth: usize, word: &str) -> usize {
-    let chars: Vec<char> = word.chars().collect();
-    let mut i = 0usize;
-    let mut in_single = false;
-    let mut in_double = false;
-    let mut escaped = false;
-
-    while i < chars.len() {
-        let ch = chars[i];
-
-        if escaped {
-            escaped = false;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\\' {
-            escaped = true;
-            i += 1;
-            continue;
-        }
-
-        if ch == '\'' && !in_double {
-            in_single = !in_single;
-            i += 1;
-            continue;
-        }
-
-        if ch == '"' && !in_single {
-            in_double = !in_double;
-            i += 1;
-            continue;
-        }
-
-        if !in_single && !in_double && ch == '$' && i + 1 < chars.len() && chars[i + 1] == '(' {
-            let is_arithmetic = i + 2 < chars.len() && chars[i + 2] == '(';
-            if !is_arithmetic {
-                depth = depth.saturating_add(1);
-                i += 2;
-                continue;
-            }
-        }
-
-        if !in_single && !in_double && ch == ')' && depth > 0 {
-            depth -= 1;
-        }
-
-        i += 1;
-    }
-
-    depth
+fn is_assignment_word(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        let name = name.trim_end_matches('+');
+        let name = name.split_once('[').map(|(name, _)| name).unwrap_or(name);
+        is_identifier(name)
+    })
 }
 
-fn normalize_simple_words(words: Vec<String>) -> Vec<String> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < words.len() {
-        let current = &words[index];
-        if looks_like_assignment_prefix(current) && index + 1 < words.len() {
-            let next = &words[index + 1];
-            if next.starts_with('\"') || next.starts_with('\'') || next.starts_with('`') {
-                result.push(format!("{current}{next}"));
-                index += 2;
-                continue;
-            }
+/// Consumes one word. Words with unbalanced parentheses (`$(cmd arg`,
+/// `$((a + b`, `arr=(a b`, `*.@(c|h)`) continue until the parentheses close;
+/// in assignment position the same holds for an element subscript
+/// (`arr[i * 2]=x`). A grouped word is taken verbatim from the source to keep
+/// its exact spacing.
+fn consume_grouped_word(meta: &mut DefaultMetadata, assignment_position: bool) -> Option<String> {
+    let token = meta.get_current_token()?;
+    meta.increment_index();
+
+    let subscript_open = assignment_position
+        && token
+            .word
+            .split_once('[')
+            .is_some_and(|(name, _)| is_identifier(name));
+    let mut depth = paren_balance(&token.word).max(0);
+    // `${v%% *}` and `arr[i * 2]=x` are single words despite the spaces.
+    let mut open = Brackets::default();
+    open.scan(&token.word, subscript_open);
+    let mut last = token.clone();
+    while depth > 0 || open.is_open() {
+        let Some(next) = meta.get_current_token() else {
+            break;
+        };
+        if depth == 0 && is_simple_stop(&next.word) {
+            break;
         }
-        result.push(current.clone());
-        index += 1;
+        meta.increment_index();
+        depth = (depth + paren_balance(&next.word)).max(0);
+        open.scan(&next.word, subscript_open);
+        last = next;
     }
-    result
+
+    Some(if last.start == token.start {
+        token.word
+    } else {
+        source_slice(meta, token.start, last.start + last.word.chars().count())
+            .unwrap_or(token.word)
+    })
 }
 
-fn looks_like_assignment_prefix(word: &str) -> bool {
-    if !word.ends_with('=') || word == "=" {
-        return false;
-    }
-    let name = &word[..word.len() - 1];
-    is_identifier(name)
+fn source_slice(meta: &DefaultMetadata, start: usize, end: usize) -> Option<String> {
+    let code = meta.code.as_ref()?;
+    Some(
+        code.chars()
+            .skip(start)
+            .take(end.saturating_sub(start))
+            .collect(),
+    )
 }
 
 fn skip_comment(meta: &mut DefaultMetadata) {
@@ -946,10 +1093,10 @@ fn looks_like_function(meta: &DefaultMetadata) -> bool {
     };
 
     if let Some(name) = first.strip_suffix("()") {
-        return is_identifier(name);
+        return is_function_name(name);
     }
 
-    if !is_identifier(&first) {
+    if !is_function_name(&first) {
         return false;
     }
 
@@ -978,7 +1125,779 @@ fn is_comment(word: &str) -> bool {
 }
 
 fn is_simple_stop(word: &str) -> bool {
-    is_separator(word) || matches!(word, "|" | "&&" | "||" | "&")
+    is_separator(word) || matches!(word, "|" | "|&" | "&&" | "||" | "&" | ")")
+}
+
+/// The lexer splits words on quotes and operator symbols, which loses Bash word
+/// boundaries (`"a"b'c'` is a single word, `2>&1` is a single redirection).
+/// Rejoin tokens that touch each other in the source, except for control
+/// operators that always delimit commands. A backslash-newline line
+/// continuation is dropped entirely.
+fn merge_adjacent_tokens(tokens: Vec<Token>) -> Vec<Token> {
+    let mut merged: Vec<Token> = Vec::with_capacity(tokens.len());
+    let mut iter = tokens.into_iter().peekable();
+
+    while let Some(token) = iter.next() {
+        if token.word == "\\"
+            && iter
+                .peek()
+                .is_some_and(|next| next.word == "\n" && next.start == token_end(&token))
+        {
+            iter.next();
+            continue;
+        }
+
+        if let Some(previous) = merged.last_mut()
+            && token_end(previous) == token.start
+            && is_mergeable_token(&previous.word)
+            && is_mergeable_token(&token.word)
+        {
+            previous.word.push_str(&token.word);
+            continue;
+        }
+
+        merged.push(token);
+    }
+
+    merged
+}
+
+/// `f(){` (no space before the brace) is a function head and a `{`.
+fn split_compact_function_heads(tokens: Vec<Token>) -> Vec<Token> {
+    let mut result = Vec::with_capacity(tokens.len());
+    for token in tokens {
+        if let Some(name) = token.word.strip_suffix("(){")
+            && is_function_name(name)
+        {
+            let head_length = name.chars().count() + 2;
+            result.push(Token {
+                word: format!("{name}()"),
+                pos: token.pos,
+                start: token.start,
+            });
+            result.push(Token {
+                word: "{".to_string(),
+                pos: (token.pos.0, token.pos.1 + head_length),
+                start: token.start + head_length,
+            });
+            continue;
+        }
+        result.push(token);
+    }
+    result
+}
+
+fn token_end(token: &Token) -> usize {
+    token.start + token.word.chars().count()
+}
+
+fn is_mergeable_token(word: &str) -> bool {
+    !matches!(word, ";" | "|" | "&" | "&&" | "||" | "\n") && !is_comment(word)
+}
+
+/// Splits the parentheses of subshells (`(cd dir; make)`) into separate
+/// tokens. The lexer does not treat `(` and `)` as operators because they are
+/// part of many words (`$(...)`, `arr=(...)`, `((...))`, `name()`), so they are
+/// only split when they open a command or close an open subshell.
+fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
+    let mut result: Vec<Token> = Vec::with_capacity(tokens.len());
+    let mut subshell_depth = 0usize;
+    let mut case_depth = 0usize;
+    let mut command_start = true;
+    // Parentheses group conditions inside `[[ ... ]]`.
+    let mut in_conditional = false;
+
+    for mut token in tokens {
+        if in_conditional {
+            in_conditional = token.word != "]]";
+            command_start = false;
+            result.push(token);
+            continue;
+        }
+        if command_start && token.word == "[[" {
+            in_conditional = true;
+            command_start = false;
+            result.push(token);
+            continue;
+        }
+        if command_start && token.word.starts_with('(') && !token.word.starts_with("((") {
+            subshell_depth += 1;
+            let rest = token.word[1..].to_string();
+            result.push(Token {
+                word: "(".to_string(),
+                pos: token.pos,
+                start: token.start,
+            });
+            if rest.is_empty() {
+                continue;
+            }
+            token = Token {
+                word: rest,
+                pos: (token.pos.0, token.pos.1 + 1),
+                start: token.start + 1,
+            };
+        }
+
+        match token.word.as_str() {
+            "case" if command_start => case_depth += 1,
+            "esac" => case_depth = case_depth.saturating_sub(1),
+            _ => {}
+        }
+
+        let mut closing = 0usize;
+        if subshell_depth > 0 && case_depth == 0 {
+            let mut balance = paren_balance(&token.word);
+            while balance < 0 && token.word.ends_with(')') && closing < subshell_depth {
+                token.word.pop();
+                balance += 1;
+                closing += 1;
+            }
+        }
+
+        let word = token.word.clone();
+        if !word.is_empty() {
+            result.push(token.clone());
+        }
+        for _ in 0..closing {
+            subshell_depth -= 1;
+            result.push(Token {
+                word: ")".to_string(),
+                pos: token.pos,
+                start: token.start + word.chars().count(),
+            });
+        }
+
+        command_start = closing == 0
+            && (matches!(
+                word.as_str(),
+                ";" | "\n"
+                    | "|"
+                    | "&&"
+                    | "||"
+                    | "&"
+                    | "then"
+                    | "do"
+                    | "else"
+                    | "elif"
+                    | "{"
+                    | "!"
+                    | "if"
+                    | "while"
+                    | "until"
+                    | "time"
+            ) || (closing == 0 && word.is_empty()));
+        if closing > 0 {
+            command_start = false;
+        }
+    }
+
+    result
+}
+
+/// Unclosed `${` expansions and `[` subscripts outside of quotes.
+#[derive(Default)]
+struct Brackets {
+    braces: usize,
+    subscripts: usize,
+}
+
+impl Brackets {
+    fn is_open(&self) -> bool {
+        self.braces > 0 || self.subscripts > 0
+    }
+
+    fn scan(&mut self, word: &str, subscripts: bool) {
+        let chars: Vec<char> = word.chars().collect();
+        let mut in_single = false;
+        let mut in_double = false;
+        let mut i = 0usize;
+        while i < chars.len() {
+            let ch = chars[i];
+            match ch {
+                '\\' if !in_single => i += 1,
+                '\'' if !in_double => in_single = !in_single,
+                '"' if !in_single => in_double = !in_double,
+                '$' if !in_single && chars.get(i + 1) == Some(&'{') => {
+                    self.braces += 1;
+                    i += 1;
+                }
+                '}' if !in_single && self.braces > 0 => self.braces -= 1,
+                '[' if subscripts && !in_single && !in_double => self.subscripts += 1,
+                ']' if subscripts && !in_single && !in_double && self.subscripts > 0 => {
+                    self.subscripts -= 1
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+    }
+}
+
+/// Counts unquoted parentheses: `(` adds one, `)` removes one.
+fn paren_balance(word: &str) -> isize {
+    let mut balance = 0isize;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for ch in word.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if !in_single => escaped = true,
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            '(' if !in_single && !in_double => balance += 1,
+            ')' if !in_single && !in_double => balance -= 1,
+            _ => {}
+        }
+    }
+    balance
+}
+
+/// Rewrites the deprecated `$[expr]` arithmetic expansion to `$((expr))`.
+fn rewrite_legacy_arithmetic(source: &str) -> String {
+    if !source.contains("$[") {
+        return source.to_string();
+    }
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::with_capacity(source.len());
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_single {
+            in_single = ch != '\'';
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        match ch {
+            '\\' => {
+                out.extend(chars.get(i..i + 2).unwrap_or(&chars[i..]));
+                i += 2;
+                continue;
+            }
+            '\'' if !in_double => in_single = true,
+            '"' => in_double = !in_double,
+            '$' if chars.get(i + 1) == Some(&'[') => {
+                let mut depth = 0usize;
+                let mut end = None;
+                for (offset, &inner) in chars[i + 1..].iter().enumerate() {
+                    match inner {
+                        '[' => depth += 1,
+                        ']' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                end = Some(i + 1 + offset);
+                                break;
+                            }
+                        }
+                        '\n' => break,
+                        _ => {}
+                    }
+                }
+                if let Some(end) = end {
+                    out.push_str("$((");
+                    out.extend(&chars[i + 2..end]);
+                    out.push_str("))");
+                    i = end + 1;
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+/// First private-use character used to hide characters from the lexer.
+const PROTECTED_BASE: u32 = 0xE000;
+
+/// The lexer knows nothing about Bash quoting rules: it treats `\` as an
+/// escape inside single quotes, splits escaped operators (`\;`, `\|`,
+/// `\ `) and opens quote regions inside comments. Characters that are
+/// literal in Bash are replaced with private-use placeholders (one character
+/// each, so token positions stay valid) and restored after lexing.
+fn protect_literal_characters(source: &str) -> String {
+    let protect = |ch: char| char::from_u32(PROTECTED_BASE + ch as u32).unwrap_or(ch);
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::with_capacity(source.len());
+    let mut i = 0usize;
+    let mut in_double = false;
+    let mut in_backtick = false;
+    // Depth of `${...}` expansions outside of double quotes: operators in
+    // them (`${s//&/&amp;}`) are literal characters.
+    let mut brace_depth = 0usize;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        if brace_depth > 0 && !in_double {
+            match ch {
+                '}' => brace_depth -= 1,
+                '{' if i > 0 && chars[i - 1] == '$' => brace_depth += 1,
+                '&' | '|' | ';' | '<' | '>' | ' ' | '\t' => {
+                    out.push(protect(ch));
+                    i += 1;
+                    continue;
+                }
+                _ => {}
+            }
+        } else if ch == '{' && i > 0 && chars[i - 1] == '$' && !in_double && !in_backtick {
+            brace_depth = 1;
+        }
+        let at_word_start = i == 0
+            || chars[i - 1].is_whitespace()
+            || matches!(chars[i - 1], ';' | '|' | '&' | '(' | ')');
+        match ch {
+            '\\' => {
+                out.push(ch);
+                if let Some(&next) = chars.get(i + 1) {
+                    let quoted = in_double || in_backtick;
+                    if !quoted
+                        && next != '\n'
+                        && (next.is_whitespace() || matches!(next, ';' | '|' | '&' | '<' | '>'))
+                    {
+                        out.push(protect(next));
+                    } else {
+                        out.push(next);
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            // `"$(cmd "a;b")"`: quotes inside a substitution nest, which the
+            // lexer cannot see; hide them so the outer string stays one region.
+            '$' if in_double && chars.get(i + 1) == Some(&'(') => {
+                out.push_str("$(");
+                i += 2;
+                let mut depth = 1usize;
+                let mut inner_single = false;
+                let mut inner_double = false;
+                while i < chars.len() && depth > 0 {
+                    let inner = chars[i];
+                    match inner {
+                        '\\' if !inner_single => {
+                            out.push(inner);
+                            if let Some(&next) = chars.get(i + 1) {
+                                out.push(if matches!(next, '"' | '\'' | '`') {
+                                    protect(next)
+                                } else {
+                                    next
+                                });
+                            }
+                            i += 2;
+                            continue;
+                        }
+                        '\'' if !inner_double => inner_single = !inner_single,
+                        '"' if !inner_single => inner_double = !inner_double,
+                        '(' if !inner_single && !inner_double => depth += 1,
+                        ')' if !inner_single && !inner_double => depth -= 1,
+                        _ => {}
+                    }
+                    out.push(if matches!(inner, '"' | '\'' | '`') {
+                        protect(inner)
+                    } else {
+                        inner
+                    });
+                    i += 1;
+                }
+                continue;
+            }
+            // An unquoted `$(...)` is one word, however much shell code it
+            // contains (`$(case x in a) echo A;; esac)`).
+            '$' if !in_double
+                && !in_backtick
+                && chars.get(i + 1) == Some(&'(')
+                && chars.get(i + 2) != Some(&'(') =>
+            {
+                if let Some(end) = find_substitution_end(&chars, i + 2) {
+                    out.push_str("$(");
+                    for &inner in &chars[i + 2..end] {
+                        out.push(
+                            if inner.is_whitespace()
+                                || matches!(
+                                    inner,
+                                    ';' | '|'
+                                        | '&'
+                                        | '<'
+                                        | '>'
+                                        | '('
+                                        | ')'
+                                        | '\''
+                                        | '"'
+                                        | '`'
+                                        | '#'
+                                )
+                            {
+                                protect(inner)
+                            } else {
+                                inner
+                            },
+                        );
+                    }
+                    out.push(')');
+                    i = end + 1;
+                    continue;
+                }
+            }
+            '"' if !in_backtick => in_double = !in_double,
+            '`' if !in_double => in_backtick = !in_backtick,
+            '\'' if !in_double && !in_backtick => {
+                let ansi_c = i > 0 && chars[i - 1] == '$';
+                out.push(ch);
+                i += 1;
+                while i < chars.len() {
+                    let inner = chars[i];
+                    if ansi_c && inner == '\\' {
+                        out.push(inner);
+                        if let Some(&next) = chars.get(i + 1) {
+                            out.push(next);
+                        }
+                        i += 2;
+                        continue;
+                    }
+                    if inner == '\'' {
+                        break;
+                    }
+                    out.push(if inner == '\\' { protect(inner) } else { inner });
+                    i += 1;
+                }
+                if i < chars.len() {
+                    out.push('\'');
+                    i += 1;
+                }
+                continue;
+            }
+            '#' if !in_double && !in_backtick && at_word_start => {
+                while i < chars.len() && chars[i] != '\n' {
+                    let inner = chars[i];
+                    out.push(if matches!(inner, '\'' | '"' | '`' | '\\') {
+                        protect(inner)
+                    } else {
+                        inner
+                    });
+                    i += 1;
+                }
+                continue;
+            }
+            _ => {}
+        }
+        out.push(ch);
+        i += 1;
+    }
+
+    out
+}
+
+/// Index of the `)` closing a command substitution whose code starts at
+/// `start`. Parentheses in quotes and the `)` ending `case` patterns do not
+/// count.
+fn find_substitution_end(chars: &[char], start: usize) -> Option<usize> {
+    let is_boundary = |index: usize| {
+        index == 0
+            || chars
+                .get(index)
+                .is_none_or(|c| c.is_whitespace() || matches!(c, ';' | '(' | ')' | '|' | '&'))
+    };
+    let word_at = |index: usize, word: &str| {
+        let length = word.chars().count();
+        chars.len() >= index + length
+            && chars[index..index + length]
+                .iter()
+                .copied()
+                .eq(word.chars())
+            && (index == 0 || is_boundary(index - 1))
+            && is_boundary(index + length)
+    };
+    let mut depth = 1usize;
+    let mut cases: Vec<usize> = Vec::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut i = start;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_single {
+            in_single = ch != '\'';
+            i += 1;
+            continue;
+        }
+        match ch {
+            '\\' => {
+                i += 2;
+                continue;
+            }
+            '\'' if !in_double => in_single = true,
+            '"' => in_double = !in_double,
+            _ if in_double => {}
+            '(' => depth += 1,
+            ')' => {
+                if cases.last() == Some(&depth) {
+                    // The end of a `case` pattern.
+                } else {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(i);
+                    }
+                }
+            }
+            'c' if word_at(i, "case") => cases.push(depth),
+            'e' if word_at(i, "esac") => {
+                cases.pop();
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+fn restore_literal_characters(word: &str) -> String {
+    word.chars()
+        .map(|ch| {
+            let code = ch as u32;
+            if (PROTECTED_BASE..PROTECTED_BASE + 0x80).contains(&code) {
+                char::from_u32(code - PROTECTED_BASE).unwrap_or(ch)
+            } else {
+                ch
+            }
+        })
+        .collect()
+}
+
+struct PendingHeredoc {
+    strip_tabs: bool,
+    quoted: bool,
+    delimiter: String,
+    marker: String,
+}
+
+/// Replaces here-documents with equivalent here-strings so that the body is
+/// never seen by the lexer (heredoc bodies may contain unbalanced quotes).
+/// `cat <<EOF\nhi $x\nEOF` becomes `cat <<<"hi $x"`.
+fn rewrite_heredocs(source: &str) -> String {
+    if !source.contains("<<") {
+        return source.to_string();
+    }
+
+    let lines: Vec<&str> = source.split_inclusive('\n').collect();
+    let mut out = String::with_capacity(source.len());
+    let mut index = 0usize;
+    let mut in_single = false;
+    let mut in_double = false;
+
+    while index < lines.len() {
+        let line = lines[index];
+        index += 1;
+
+        let (rewritten, pending) = scan_heredoc_operators(line, &mut in_single, &mut in_double);
+        if pending.is_empty() {
+            out.push_str(line);
+            continue;
+        }
+
+        let mut rewritten = rewritten;
+        for heredoc in pending {
+            let mut body = String::new();
+            while index < lines.len() {
+                let body_line = lines[index];
+                index += 1;
+                let content = body_line.trim_end_matches('\n');
+                let content = if heredoc.strip_tabs {
+                    content.trim_start_matches('\t')
+                } else {
+                    content
+                };
+                if content == heredoc.delimiter {
+                    break;
+                }
+                body.push_str(content);
+                body.push('\n');
+            }
+            let replacement = heredoc_to_herestring(&body, heredoc.quoted);
+            rewritten = rewritten.replacen(&heredoc.marker, &replacement, 1);
+        }
+        out.push_str(&rewritten);
+    }
+
+    out
+}
+
+fn heredoc_to_herestring(body: &str, quoted: bool) -> String {
+    if body.is_empty() {
+        return "</dev/null".to_string();
+    }
+    let content = body.strip_suffix('\n').unwrap_or(body);
+    if quoted {
+        format!("<<<'{}'", content.replace('\'', "'\\''"))
+    } else {
+        format!("<<<\"{}\"", unquoted_heredoc_to_double_quoted(content))
+    }
+}
+
+/// In an unquoted heredoc a backslash only escapes `$`, `` ` ``, `\` and a
+/// newline; everything else (including `"`) stays literal. Inside double
+/// quotes `\"` is an escape too, so literal quotes and backslashes before
+/// them need extra escaping.
+fn unquoted_heredoc_to_double_quoted(content: &str) -> String {
+    let mut out = String::with_capacity(content.len());
+    let chars: Vec<char> = content.chars().collect();
+    // Inside `$(...)` the text is shell code with its own quoting.
+    let mut substitution_depth = 0usize;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if substitution_depth > 0 {
+            match ch {
+                '(' => substitution_depth += 1,
+                ')' => substitution_depth -= 1,
+                _ => {}
+            }
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        match ch {
+            '$' if chars.get(i + 1) == Some(&'(') => {
+                substitution_depth = 1;
+                out.push_str("$(");
+                i += 2;
+                continue;
+            }
+            '\\' => match chars.get(i + 1) {
+                Some(&next @ ('$' | '`' | '\\' | '\n')) => {
+                    out.push('\\');
+                    out.push(next);
+                    i += 1;
+                }
+                Some('"') => out.push_str("\\\\"),
+                _ => out.push('\\'),
+            },
+            '"' => out.push_str("\\\""),
+            _ => out.push(ch),
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Finds `<<DELIM` / `<<-DELIM` operators on a line and replaces each with a
+/// unique marker. Tracks quoting across lines.
+fn scan_heredoc_operators(
+    line: &str,
+    in_single: &mut bool,
+    in_double: &mut bool,
+) -> (String, Vec<PendingHeredoc>) {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut pending = Vec::new();
+    let mut arith_depth = 0usize;
+    let mut i = 0usize;
+
+    while i < chars.len() {
+        let ch = chars[i];
+        if *in_single {
+            if ch == '\'' {
+                *in_single = false;
+            }
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        if ch == '\\' {
+            out.push(ch);
+            if let Some(&next) = chars.get(i + 1) {
+                out.push(next);
+            }
+            i += 2;
+            continue;
+        }
+        if ch == '"' {
+            *in_double = !*in_double;
+        } else if ch == '\'' && !*in_double {
+            *in_single = true;
+        } else if !*in_double {
+            if ch == '#' && (i == 0 || chars[i - 1].is_whitespace()) {
+                out.extend(&chars[i..]);
+                break;
+            }
+            if ch == '(' && chars.get(i + 1) == Some(&'(') {
+                arith_depth += 1;
+            } else if ch == ')' && chars.get(i + 1) == Some(&')') && arith_depth > 0 {
+                arith_depth -= 1;
+            } else if ch == '<'
+                && arith_depth == 0
+                && chars.get(i + 1) == Some(&'<')
+                && chars.get(i + 2) != Some(&'<')
+                && (i == 0 || chars[i - 1] != '<')
+                && let Some((heredoc, end)) = parse_heredoc_operator(&chars, i + 2, pending.len())
+            {
+                out.push_str(&heredoc.marker);
+                pending.push(heredoc);
+                i = end;
+                continue;
+            }
+        }
+        out.push(ch);
+        i += 1;
+    }
+
+    (out, pending)
+}
+
+fn parse_heredoc_operator(
+    chars: &[char],
+    mut i: usize,
+    count: usize,
+) -> Option<(PendingHeredoc, usize)> {
+    let strip_tabs = chars.get(i) == Some(&'-');
+    if strip_tabs {
+        i += 1;
+    }
+    while matches!(chars.get(i), Some(' ' | '\t')) {
+        i += 1;
+    }
+
+    let mut delimiter = String::new();
+    let mut quoted = false;
+    while let Some(&ch) = chars.get(i) {
+        match ch {
+            '\'' | '"' => {
+                quoted = true;
+                let close = chars[i + 1..].iter().position(|c| *c == ch)? + i + 1;
+                delimiter.extend(&chars[i + 1..close]);
+                i = close + 1;
+            }
+            '\\' => {
+                quoted = true;
+                delimiter.push(*chars.get(i + 1)?);
+                i += 2;
+            }
+            c if c.is_whitespace() || matches!(c, ';' | '|' | '&' | '<' | '>' | '(' | ')') => break,
+            c => {
+                delimiter.push(c);
+                i += 1;
+            }
+        }
+    }
+
+    if delimiter.is_empty() {
+        return None;
+    }
+
+    Some((
+        PendingHeredoc {
+            strip_tabs,
+            quoted,
+            delimiter,
+            marker: format!("\u{1}HEREDOC{count}\u{1}"),
+        },
+        i,
+    ))
 }
 
 fn lexer_error_to_string(kind: LexerErrorType, pos: PositionInfo, source: &str) -> String {
@@ -1077,26 +1996,5 @@ mod tests {
         assert_eq!(pipe_connection.op, Connector::Pipe);
         assert_simple_words(&pipe_connection.left, &["b"]);
         assert_simple_words(&pipe_connection.right, &["c"]);
-    }
-}
-
-#[cfg(test)]
-mod debug_tests {
-    use super::*;
-    use heraclitus_compiler::prelude::*;
-
-    #[test]
-    fn debug_dollar_hash_tokens() {
-        let source = "while [[ $# -gt 0 ]]; do\n  echo hi\ndone\n";
-        let mut compiler = Compiler::new("Bash", rules::get_rules());
-        compiler.set_separator(SeparatorMode::Automatic("\\".to_string()));
-        compiler.load(source);
-        let tokens = compiler.tokenize().expect("tokenize");
-        for (i, tok) in tokens.iter().enumerate() {
-            eprintln!("Token[{i}]: word={:?} pos={:?}", tok.word, tok.pos);
-        }
-        // Also try parsing
-        let result = parse(source, None);
-        eprintln!("Parse result: {:?}", result);
     }
 }

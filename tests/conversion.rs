@@ -8,7 +8,6 @@ use test_generator::test_resources;
 
 static RUN_ID: AtomicU64 = AtomicU64::new(1);
 
-
 #[test_resources("tests/bash/*.sh")]
 fn converts_fixture(resource: &str) {
     let source = fs::read_to_string(resource)
@@ -33,8 +32,15 @@ fn converts_fixture(resource: &str) {
         expected_path.display()
     );
 
-    if should_compare_runtime_output(&source) {
+    if compare_only_mode_enabled() {
+        return;
+    }
+
+    if is_executable_fixture(&source) {
         assert_same_runtime_output(resource, &output);
+    } else {
+        // Fixtures that cannot run (they touch the system) must still compile.
+        build_generated_amber_script(resource, &output);
     }
 }
 
@@ -84,6 +90,13 @@ fn run_bash_script(script_path: &Path) -> RunResult {
 }
 
 fn run_generated_amber_script(resource: &str, amber_source: &str) -> RunResult {
+    let shell_file = build_generated_amber_script(resource, amber_source);
+    let mut run_cmd = Command::new("bash");
+    run_cmd.arg(&shell_file).current_dir(manifest_dir());
+    run_command(run_cmd, &format!("bash {}", shell_file.display()))
+}
+
+fn build_generated_amber_script(resource: &str, amber_source: &str) -> PathBuf {
     let root_dir = manifest_dir();
     let runtime_dir = root_dir.join("target/runtime-compare");
     fs::create_dir_all(&runtime_dir).unwrap_or_else(|err| {
@@ -126,16 +139,14 @@ fn run_generated_amber_script(resource: &str, amber_source: &str) -> RunResult {
     );
     if !build.status.success() {
         panic!(
-            "Failed to build generated Amber fixture '{}'.\\nstdout:\\n{}\\nstderr:\\n{}",
+            "Failed to build generated Amber fixture '{}'.\nstdout:\n{}\nstderr:\n{}",
             amber_file.display(),
             String::from_utf8_lossy(&build.stdout),
             String::from_utf8_lossy(&build.stderr)
         );
     }
 
-    let mut run_cmd = Command::new("bash");
-    run_cmd.arg(&shell_file).current_dir(root_dir);
-    run_command(run_cmd, &format!("bash {}", shell_file.display()))
+    shell_file
 }
 
 fn run_command(command: Command, description: &str) -> RunResult {
@@ -179,11 +190,7 @@ fn normalize_stderr_line(line: &str) -> String {
     line.to_string()
 }
 
-fn should_compare_runtime_output(source: &str) -> bool {
-    if compare_only_mode_enabled() {
-        return false;
-    }
-
+fn is_executable_fixture(source: &str) -> bool {
     !source.lines().any(|line| line.trim() == "### No execute")
 }
 
@@ -192,5 +199,8 @@ fn compare_only_mode_enabled() -> bool {
         return false;
     };
 
-    matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes")
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes"
+    )
 }

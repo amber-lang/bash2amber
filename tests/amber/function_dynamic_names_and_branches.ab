@@ -1,0 +1,25 @@
+let t = ""
+trust $ greet_en() \{ echo "hello"; } $
+trust $ greet_fr() \{ echo "bonjour"; } $
+for lang in ["en", "fr"] {
+    trust $ "greet_\${nameof(lang)}" $
+}
+trust $ run() \{ for {nameof(t)} in "\$@"; do \${nameof(t)}; done; } $
+trust $ run greet_en $
+if "1" == "1" {
+    trust $ helper() \{ echo "fast"; } $
+} else {
+    trust $ helper() \{ echo "slow"; } $
+}
+trust $ helper $
+fun split_on(arg1: Text, arg2: Text) {
+    trust $ local IFS="\$1" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+split_on(":", "a:b:c")
+trust $ gen() \{ echo one; echo two; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+echo("got {len(got)}")

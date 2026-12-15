@@ -1,0 +1,14 @@
+let url = "https://a/b"
+let rest = ""
+trust $ {nameof(rest)}=\$\{{nameof(url)}#*://} $
+trust $ [[ \${nameof(rest)} == *b* ]] $
+if status() == 0 {
+    trust $ {nameof(rest)}=\$\{{nameof(rest)}%%b*} $
+}
+echo("rest={rest}")
+let widths = [Int]
+widths[0] = 5
+fun show(arg1: Text) {
+    trust $ echo "\$\{{nameof(widths)}[0]} \$1" $
+}
+show("x")

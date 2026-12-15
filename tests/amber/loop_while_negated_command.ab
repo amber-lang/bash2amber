@@ -1,0 +1,11 @@
+let n = 0
+while true {
+    trust $ [ -f done.flag ] $
+    if status() == 0 { break }
+    n = n + 1
+    if n >= 3 {
+        trust touch("done.flag")
+    }
+}
+trust rm("done.flag", false, true)
+echo(n)

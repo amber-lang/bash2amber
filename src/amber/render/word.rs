@@ -1,15 +1,58 @@
 use crate::bash::ast::*;
 
-use super::arithmetic::parse_arithmetic_expansion;
-use super::context::{FunctionRenderMode, RenderContext};
+use super::arithmetic::{parse_arithmetic_expansion, render_arithmetic_condition_expr};
+use super::bash_word::{
+    WordPart, has_unquoted_redirection, has_unquoted_text_expansion, parse_word_parts,
+    parts_to_text_content,
+};
+use super::context::{FunctionRenderMode, RenderContext, VarType};
 use super::substitution::{
     parse_and_or_command_substitution_expression,
     parse_function_call_command_substitution_expression,
     parse_generic_command_substitution_expression, parse_if_command_substitution_expression,
 };
-use super::syntax::{
-    is_double_quoted, is_identifier, is_number, is_single_quoted, strip_outer_double_quotes,
-};
+use super::syntax::{is_identifier, is_int_literal};
+
+/// An Amber expression together with its type.
+#[derive(Debug, Clone)]
+pub(super) struct TypedExpr {
+    pub(super) code: String,
+    pub(super) ty: VarType,
+    /// True when Bash would apply word splitting / globbing to the value
+    /// (an unquoted expansion of a text variable).
+    pub(super) split_sensitive: bool,
+}
+
+impl TypedExpr {
+    pub(super) fn new(code: impl Into<String>, ty: VarType) -> Self {
+        Self {
+            code: code.into(),
+            ty,
+            split_sensitive: false,
+        }
+    }
+
+    /// Converts the expression to the requested type when that is lossless.
+    pub(super) fn coerce(&self, target: VarType) -> Option<String> {
+        if self.ty == target {
+            return Some(self.code.clone());
+        }
+        match (self.ty, target) {
+            (VarType::Int, VarType::Text) => {
+                if is_int_literal(&self.code) {
+                    Some(format!("\"{}\"", self.code))
+                } else {
+                    Some(format!("\"{{{}}}\"", self.code))
+                }
+            }
+            (VarType::Text, VarType::Int) => {
+                let inner = self.code.strip_prefix('"')?.strip_suffix('"')?;
+                is_int_literal(inner).then(|| inner.to_string())
+            }
+            _ => None,
+        }
+    }
+}
 
 pub(super) struct AssignmentRender {
     pub(super) raw_name: String,
@@ -23,8 +66,16 @@ pub(super) fn parse_assignment(
     ctx: &mut RenderContext,
 ) -> Option<AssignmentRender> {
     let first_word = simple.words.first()?;
+    if simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
+        return None;
+    }
+
     let (is_local, assignment_index) = if first_word == "local" {
-        if simple.words.len() < 2 {
+        if simple.words.len() != 2 {
             return None;
         }
         (true, 1usize)
@@ -33,287 +84,500 @@ pub(super) fn parse_assignment(
     };
 
     let assignment_word = simple.words.get(assignment_index)?;
-    let (raw_name, first_value) = assignment_word.split_once('=')?;
 
+    // `local name` declares an empty variable.
+    if is_local && is_identifier(assignment_word) {
+        let ty = ctx.inferred_type(assignment_word)?;
+        let name = ctx.declare_local_var(assignment_word);
+        return Some(AssignmentRender {
+            raw_name: assignment_word.clone(),
+            name,
+            value: ty.default_value().to_string(),
+            is_reassignment: false,
+        });
+    }
+
+    let (raw_name, first_value) = assignment_word.split_once('=')?;
+    if !is_local
+        && simple.words.len() == 1
+        && let Some(assignment) = parse_element_assignment(raw_name, first_value, ctx)
+    {
+        return Some(assignment);
+    }
+    if let Some(raw_name) = raw_name.strip_suffix('+') {
+        if is_local || simple.words.len() != 1 {
+            return None;
+        }
+        return parse_append_assignment(raw_name, first_value, ctx);
+    }
     if !is_identifier(raw_name) {
         return None;
     }
 
-    let is_reassignment = !is_local && ctx.resolve_var(raw_name).is_some();
-    let declare = |ctx: &mut RenderContext, raw_name: &str| -> String {
-        if is_local {
-            ctx.declare_local_var(raw_name)
-        } else {
-            ctx.declare_var(raw_name)
-        }
+    let existing_type = if is_local {
+        None
+    } else {
+        ctx.var_type(raw_name)
+    };
+    let is_reassignment = existing_type.is_some();
+    let target_type = match existing_type {
+        Some(ty) => ty,
+        None => ctx.inferred_type(raw_name)?,
     };
 
-    if simple.words.len() > assignment_index + 1 {
-        if !first_value.trim_start().starts_with('(') {
-            let mut full_value = first_value.to_string();
-            for word in simple.words.iter().skip(assignment_index + 1) {
-                full_value.push(' ');
-                full_value.push_str(word);
-            }
-            let value = parse_arithmetic_expansion(&full_value, ctx)
-                .or_else(|| parse_if_command_substitution_expression(&full_value, ctx))
-                .or_else(|| parse_and_or_command_substitution_expression(&full_value, ctx))
-                .or_else(|| parse_function_call_command_substitution_expression(&full_value, ctx))
-                .or_else(|| parse_generic_command_substitution_expression(&full_value, ctx))?;
-            return Some(AssignmentRender {
-                raw_name: raw_name.to_string(),
-                name: declare(ctx, raw_name),
-                value,
-                is_reassignment,
-            });
-        }
-        let mut full_value = first_value.to_string();
-        for word in simple.words.iter().skip(assignment_index + 1) {
-            full_value.push(' ');
-            full_value.push_str(word);
-        }
-        let items = parse_bash_array_items(&full_value, ctx)?;
-        return Some(AssignmentRender {
-            raw_name: raw_name.to_string(),
-            name: declare(ctx, raw_name),
-            value: format!("[{}]", items.join(", ")),
-            is_reassignment,
-        });
+    let mut full_value = first_value.to_string();
+    for word in simple.words.iter().skip(assignment_index + 1) {
+        full_value.push(' ');
+        full_value.push_str(word);
     }
+    let has_extra_words = simple.words.len() > assignment_index + 1;
 
-    let value = first_value;
-
-    let rendered = if let Some(expression) = parse_arithmetic_expansion(value, ctx) {
-        expression
-    } else if let Some(expression) = parse_if_command_substitution_expression(value, ctx) {
-        expression
-    } else if let Some(expression) = parse_and_or_command_substitution_expression(value, ctx) {
-        expression
-    } else if let Some(expression) = parse_function_call_command_substitution_expression(value, ctx)
-    {
-        expression
-    } else if let Some(expression) = parse_generic_command_substitution_expression(value, ctx) {
-        expression
-    } else if has_unresolved_shell_var(value, ctx) {
-        return None;
-    } else if value.is_empty() {
-        "\"\"".to_string()
-    } else if let Some(var) = parse_variable_reference(value, ctx) {
-        var
-    } else if is_number(value) {
-        value.to_string()
-    } else if is_double_quoted(value) {
-        render_double_quoted(value, ctx)
-    } else if is_single_quoted(value) {
-        render_single_quoted(value)
+    let value = if full_value.trim_start().starts_with('(') {
+        if !target_type.is_array() {
+            return None;
+        }
+        render_bash_array(&full_value, target_type.element(), ctx)?
     } else {
-        format!("\"{}\"", render_interpolated_text(value, ctx))
+        if target_type.is_array() {
+            return None;
+        }
+        let typed = if has_extra_words {
+            // `x=$(cmd arg)` is split into several words by the parser, while
+            // `x=1 cmd` runs a command with a temporary environment.
+            if !full_value.starts_with("$(") {
+                return None;
+            }
+            render_substitution_value(&full_value, ctx)?
+        } else {
+            render_assignment_value(first_value, ctx)?
+        };
+        typed.coerce(target_type)?
+    };
+
+    let name = if is_local {
+        ctx.declare_local_var(raw_name)
+    } else if is_reassignment {
+        ctx.resolve_var(raw_name)?
+    } else {
+        ctx.declare_var_typed(raw_name, target_type)
     };
 
     Some(AssignmentRender {
         raw_name: raw_name.to_string(),
-        name: declare(ctx, raw_name),
-        value: rendered,
+        name,
+        value,
         is_reassignment,
     })
 }
 
-pub(super) fn render_condition_expr(command: &Command, ctx: &RenderContext) -> Option<String> {
-    match command {
-        Command::Connection(connection) => match connection.op {
-            Connector::And => Some(format!(
-                "({}) and ({})",
-                render_condition_expr(&connection.left, ctx)?,
-                render_condition_expr(&connection.right, ctx)?
-            )),
-            Connector::Or => Some(format!(
-                "({}) or ({})",
-                render_condition_expr(&connection.left, ctx)?,
-                render_condition_expr(&connection.right, ctx)?
-            )),
-            Connector::Pipe => None,
-        },
-        Command::Arithmetic(arith) => {
-            super::arithmetic::render_arithmetic_condition_expr(&arith.expression, ctx)
-        }
-        Command::Simple(simple) => parse_test_expression(&simple.words, ctx),
-        _ => None,
+/// `arr[index]=value` on an array known to Amber.
+fn parse_element_assignment(
+    target: &str,
+    value: &str,
+    ctx: &RenderContext,
+) -> Option<AssignmentRender> {
+    let (raw_name, index) = target.strip_suffix(']')?.split_once('[')?;
+    if !is_identifier(raw_name) || index.trim_start().starts_with('-') {
+        return None;
     }
+    let alias = ctx.resolve_var(raw_name)?;
+    let ty = ctx.alias_type(&alias);
+    if !ty.is_array() {
+        return None;
+    }
+    let index = super::arithmetic::render_arithmetic_int(index, ctx)?;
+    let value = render_assignment_value(value, ctx)?.coerce(ty.element())?;
+    Some(AssignmentRender {
+        raw_name: raw_name.to_string(),
+        name: format!("{alias}[{index}]"),
+        value,
+        is_reassignment: true,
+    })
 }
 
-pub(super) fn render_for_items(items: &[String], ctx: &RenderContext) -> Option<String> {
-    if items.is_empty() {
-        return Some("[]".to_string());
+/// `name+=value` on a variable already known to Amber.
+fn parse_append_assignment(
+    raw_name: &str,
+    value: &str,
+    ctx: &mut RenderContext,
+) -> Option<AssignmentRender> {
+    if !is_identifier(raw_name) {
+        return None;
     }
-
-    if items.len() == 1 {
-        if let Some(var) = parse_array_iteration(items[0].as_str(), ctx) {
-            return Some(var);
-        }
-
-        if let Some(var) = parse_variable_reference(items[0].as_str(), ctx) {
-            return Some(var);
-        }
-
-        if has_unresolved_shell_var(items[0].as_str(), ctx) {
-            return None;
-        }
-    }
-
-    let entries = items
-        .iter()
-        .map(|item| word_to_expr(item, ctx))
-        .collect::<Option<Vec<String>>>()?
-        .join(", ");
-    Some(format!("[{entries}]"))
+    let alias = ctx.resolve_var(raw_name)?;
+    let ty = ctx.alias_type(&alias);
+    let rendered = if ty.is_array() {
+        let items = render_bash_array(value, ty.element(), ctx)?;
+        format!("{alias} + {items}")
+    } else if ty == VarType::Text {
+        let addition = render_assignment_value(value, ctx)?.coerce(VarType::Text)?;
+        format!("{alias} + {addition}")
+    } else {
+        // `+=` concatenates text even for numeric variables.
+        return None;
+    };
+    Some(AssignmentRender {
+        raw_name: raw_name.to_string(),
+        name: alias,
+        value: rendered,
+        is_reassignment: true,
+    })
 }
 
-pub(crate) fn word_to_expr(word: &str, ctx: &RenderContext) -> Option<String> {
-    if let Some(var) = parse_variable_reference(word, ctx) {
-        return Some(var);
+fn render_substitution_value(value: &str, ctx: &RenderContext) -> Option<TypedExpr> {
+    if let Some(expr) = parse_arithmetic_expansion(value, ctx) {
+        return Some(TypedExpr::new(expr, VarType::Int));
     }
-
-    if let Some(expr) = parse_arithmetic_expansion(word, ctx) {
+    if let Some(expr) = parse_if_command_substitution_expression(value, ctx) {
         return Some(expr);
     }
-
-    if has_unresolved_shell_var(word, ctx) {
-        return None;
+    if let Some(expr) = parse_and_or_command_substitution_expression(value, ctx) {
+        return Some(expr);
     }
-
-    if is_double_quoted(word) {
-        return Some(render_double_quoted(word, ctx));
+    if let Some(expr) = parse_function_call_command_substitution_expression(value, ctx) {
+        return Some(expr);
     }
-
-    if is_single_quoted(word) {
-        return Some(render_single_quoted(word));
+    if is_whole_command_substitution(value) {
+        return parse_generic_command_substitution_expression(value, ctx)
+            .map(|code| TypedExpr::new(code, VarType::Text));
     }
-
-    if is_number(word) {
-        return Some(word.to_string());
-    }
-
-    Some(format!("\"{}\"", render_interpolated_text(word, ctx)))
-}
-
-pub(super) fn parse_variable_reference(word: &str, ctx: &RenderContext) -> Option<String> {
-    let raw = strip_outer_double_quotes(word);
-
-    if let Some(inner) = raw.strip_prefix("${").and_then(|s| s.strip_suffix('}')) {
-        if let Ok(index) = inner.parse::<usize>() {
-            if index > 0 {
-                return ctx.resolve_positional(index);
-            }
-            return None;
-        }
-        if is_identifier(inner) {
-            return ctx.resolve_var(inner);
-        }
-        return None;
-    }
-
-    if let Some(inner) = raw.strip_prefix('$') {
-        if is_identifier(inner) {
-            return ctx.resolve_var(inner);
-        }
-        if let Ok(index) = inner.parse::<usize>() {
-            if index > 0 {
-                return ctx.resolve_positional(index);
-            }
-            return None;
-        }
-    }
-
     None
 }
 
-pub(super) fn has_unresolved_shell_var(word: &str, ctx: &RenderContext) -> bool {
-    let raw = strip_outer_double_quotes(word);
-    contains_unresolved_shell_expansion(raw, ctx)
+/// Renders the right-hand side of a scalar assignment. Assignments are not
+/// subject to word splitting, so unquoted variables are fine here.
+fn render_assignment_value(value: &str, ctx: &RenderContext) -> Option<TypedExpr> {
+    if value.is_empty() {
+        return Some(TypedExpr::new("\"\"", VarType::Text));
+    }
+    if value.starts_with("$(") {
+        return render_substitution_value(value, ctx);
+    }
+    let mut typed = word_to_typed(value, ctx)?;
+    typed.split_sensitive = false;
+    Some(typed)
 }
 
-fn parse_test_expression(words: &[String], ctx: &RenderContext) -> Option<String> {
-    if words.len() < 3 {
-        return None;
+/// True when the value is exactly one `$(...)` command substitution.
+fn is_whole_command_substitution(value: &str) -> bool {
+    let trimmed = value.trim();
+    let Some(inner) = trimmed.strip_prefix("$(") else {
+        return false;
+    };
+    if inner.starts_with('(') {
+        return false;
     }
-
-    let is_bracket = words.first()? == "[" && words.last()? == "]";
-    let is_double_bracket = words.first()? == "[[" && words.last()? == "]]";
-    if !(is_bracket || is_double_bracket) {
-        return None;
-    }
-
-    let inner = &words[1..words.len() - 1];
-    if inner.len() == 3 {
-        if has_unresolved_shell_var(&inner[0], ctx) || has_unresolved_shell_var(&inner[2], ctx) {
-            return None;
+    let mut depth = 1usize;
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for (index, ch) in inner.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
         }
-
-        let lhs = word_to_expr(&inner[0], ctx)?;
-        let rhs = word_to_expr(&inner[2], ctx)?;
-        let op = match inner[1].as_str() {
-            "=" | "==" => "==",
-            "!=" => "!=",
-            "-eq" => "==",
-            "-ne" => "!=",
-            "-gt" => ">",
-            "-lt" => "<",
-            "-ge" => ">=",
-            "-le" => "<=",
-            _ => return None,
-        };
-        return Some(format!("{lhs} {op} {rhs}"));
-    }
-
-    if inner.len() == 2 {
-        match inner[0].as_str() {
-            "-z" => {
-                let expr = word_to_expr(&inner[1], ctx)?;
-                return Some(format!("len({expr}) == 0"));
-            }
-            "-n" => {
-                let expr = word_to_expr(&inner[1], ctx)?;
-                return Some(format!("len({expr}) > 0"));
+        match ch {
+            '\\' if !in_single => escaped = true,
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            '(' if !in_single && !in_double => depth += 1,
+            ')' if !in_single && !in_double => {
+                depth -= 1;
+                if depth == 0 {
+                    return index == inner.len() - 1;
+                }
             }
             _ => {}
         }
     }
-
-    None
+    false
 }
 
-fn parse_array_iteration(word: &str, ctx: &RenderContext) -> Option<String> {
-    let raw = strip_outer_double_quotes(word);
-    let inside = raw.strip_prefix("${")?.strip_suffix('}')?;
-
-    if let Some(name) = inside.strip_suffix("[@]") {
-        return ctx.resolve_var(name);
+/// Renders a Bash word as a typed Amber expression.
+pub(super) fn word_to_typed(word: &str, ctx: &RenderContext) -> Option<TypedExpr> {
+    if is_int_literal(word) {
+        return Some(TypedExpr::new(word, VarType::Int));
     }
 
-    if let Some(name) = inside.strip_suffix("[*]") {
-        return ctx.resolve_var(name);
+    if let Some(expr) = parse_arithmetic_expansion(word, ctx) {
+        return Some(TypedExpr::new(expr, VarType::Int));
     }
 
-    None
+    let parts = parse_word_parts(word, ctx)?;
+    if let [WordPart::Var { alias, ty, quoted }] = parts.as_slice() {
+        return Some(TypedExpr {
+            code: alias.clone(),
+            ty: *ty,
+            split_sensitive: !quoted && *ty == VarType::Text,
+        });
+    }
+    if let [WordPart::Expr(code)] = parts.as_slice() {
+        return Some(TypedExpr::new(code.clone(), VarType::Int));
+    }
+
+    Some(TypedExpr {
+        code: format!("\"{}\"", parts_to_text_content(&parts)),
+        ty: VarType::Text,
+        split_sensitive: has_unquoted_text_expansion(&parts),
+    })
 }
 
-fn parse_bash_array_items(value: &str, ctx: &RenderContext) -> Option<Vec<String>> {
-    let trimmed = value.trim();
-    if !(trimmed.starts_with('(') && trimmed.ends_with(')')) {
+/// Renders a Bash word as an Amber `Text` expression.
+pub(crate) fn word_to_text(word: &str, ctx: &RenderContext) -> Option<String> {
+    word_to_typed(word, ctx)?.coerce(VarType::Text)
+}
+
+/// Renders a Bash word used as a command argument. Unquoted text variables
+/// would be split by Bash, so they are not supported.
+pub(crate) fn arg_to_text(word: &str, ctx: &RenderContext) -> Option<String> {
+    let typed = word_to_typed(word, ctx)?;
+    if typed.split_sensitive {
+        return None;
+    }
+    typed.coerce(VarType::Text)
+}
+
+/// Renders a Bash word as an Amber `Int` expression.
+pub(crate) fn word_to_int(word: &str, ctx: &RenderContext) -> Option<String> {
+    word_to_typed(word, ctx)?.coerce(VarType::Int)
+}
+
+/// Joins command arguments into a single text literal (`echo a "$b"` →
+/// `"a {b}"`).
+pub(super) fn args_to_text_literal(words: &[String], ctx: &RenderContext) -> Option<String> {
+    let mut content = String::new();
+    for (index, word) in words.iter().enumerate() {
+        if index > 0 {
+            content.push(' ');
+        }
+        let parts = parse_word_parts(word, ctx)?;
+        if has_unquoted_text_expansion(&parts) {
+            return None;
+        }
+        content.push_str(&parts_to_text_content(&parts));
+    }
+    Some(format!("\"{content}\""))
+}
+
+/// Renders a command used as a condition as an Amber `Bool` expression.
+/// Returns `None` when the condition has to be evaluated by the shell.
+pub(super) fn render_condition_expr(command: &Command, ctx: &RenderContext) -> Option<String> {
+    match command {
+        Command::Connection(connection) => {
+            let op = match connection.op {
+                Connector::And => "and",
+                Connector::Or => "or",
+                Connector::Pipe => return None,
+            };
+            let left = render_condition_expr(&connection.left, ctx)?;
+            let right = render_condition_expr(&connection.right, ctx)?;
+            Some(format!("({left}) {op} ({right})"))
+        }
+        Command::Arithmetic(arith) => render_arithmetic_condition_expr(&arith.expression, ctx),
+        Command::Not(inner) => Some(format!("not ({})", render_condition_expr(inner, ctx)?)),
+        Command::Simple(simple) => {
+            if simple
+                .words
+                .iter()
+                .any(|word| has_unquoted_redirection(word))
+            {
+                return None;
+            }
+            match simple.words.as_slice() {
+                [word] if word == "true" || word == ":" => Some("true".to_string()),
+                [word] if word == "false" => Some("false".to_string()),
+                [bang, rest @ ..] if bang == "!" && !rest.is_empty() => {
+                    let inner = Command::Simple(SimpleCommand {
+                        words: rest.to_vec(),
+                    });
+                    let rendered = render_condition_expr(&inner, ctx)?;
+                    Some(format!("not ({rendered})"))
+                }
+                _ => parse_test_expression(&simple.words, ctx),
+            }
+        }
+        _ => None,
+    }
+}
+
+fn parse_test_expression(words: &[String], ctx: &RenderContext) -> Option<String> {
+    let (inner, is_double_bracket) = match words {
+        [open, inner @ .., close] if open == "[" && close == "]" => (inner, false),
+        [open, inner @ .., close] if open == "[[" && close == "]]" => (inner, true),
+        [test, inner @ ..] if test == "test" => (inner, false),
+        _ => return None,
+    };
+    render_test_operands(inner, is_double_bracket, ctx)
+}
+
+/// Last position of `op` outside of parentheses (operators are
+/// left-associative, so the last one splits the expression).
+fn top_level_position(words: &[String], op: &str) -> Option<usize> {
+    let mut depth = 0isize;
+    let mut found = None;
+    for (index, word) in words.iter().enumerate() {
+        match word.as_str() {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            word if word == op && depth == 0 => found = Some(index),
+            _ => {}
+        }
+        if depth < 0 {
+            return Some(index);
+        }
+    }
+    found
+}
+
+fn render_test_operands(
+    inner: &[String],
+    is_double_bracket: bool,
+    ctx: &RenderContext,
+) -> Option<String> {
+    // `[[ a || b && (c) ]]`: `||` binds weakest, then `&&`, then `!`.
+    if is_double_bracket {
+        for (op, amber_op) in [("||", "or"), ("&&", "and")] {
+            if let Some(index) = top_level_position(inner, op) {
+                let left = render_test_operands(&inner[..index], true, ctx)?;
+                let right = render_test_operands(&inner[index + 1..], true, ctx)?;
+                return Some(format!("({left}) {amber_op} ({right})"));
+            }
+        }
+        if let [open, rest @ .., close] = inner
+            && open == "("
+            && close == ")"
+            && top_level_position(rest, ")").is_none()
+        {
+            return render_test_operands(rest, true, ctx);
+        }
+    }
+    match inner {
+        [bang, rest @ ..] if bang == "!" && !rest.is_empty() => {
+            let rendered = render_test_operands(rest, is_double_bracket, ctx)?;
+            Some(format!("not ({rendered})"))
+        }
+        [lhs, op, rhs] => {
+            match op.as_str() {
+                "=" | "==" | "!=" => {
+                    // In `[[ ]]` an unquoted right-hand side is a glob pattern.
+                    if is_double_bracket && !is_pattern_free(rhs) {
+                        return None;
+                    }
+                    let lhs = word_to_text(lhs, ctx)?;
+                    let rhs = word_to_text(rhs, ctx)?;
+                    let op = if op == "!=" { "!=" } else { "==" };
+                    Some(format!("{lhs} {op} {rhs}"))
+                }
+                "-eq" | "-ne" | "-gt" | "-lt" | "-ge" | "-le" => {
+                    let lhs = word_to_int(lhs, ctx)?;
+                    let rhs = word_to_int(rhs, ctx)?;
+                    let op = match op.as_str() {
+                        "-eq" => "==",
+                        "-ne" => "!=",
+                        "-gt" => ">",
+                        "-lt" => "<",
+                        "-ge" => ">=",
+                        _ => "<=",
+                    };
+                    Some(format!("{lhs} {op} {rhs}"))
+                }
+                _ => None,
+            }
+        }
+        [op, operand] if op == "-z" || op == "-n" => {
+            let expr = word_to_text(operand, ctx)?;
+            let op = if op == "-z" { "==" } else { "!=" };
+            Some(format!("{expr} {op} \"\""))
+        }
+        [operand] if !operand.starts_with('-') || operand.len() == 1 => {
+            let expr = word_to_text(operand, ctx)?;
+            Some(format!("{expr} != \"\""))
+        }
+        _ => None,
+    }
+}
+
+/// True when a `[[ ]]` comparison operand contains no unquoted glob characters.
+fn is_pattern_free(word: &str) -> bool {
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut escaped = false;
+    for ch in word.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if !in_single => escaped = true,
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            // An unquoted expansion is matched as a pattern too.
+            '*' | '?' | '[' | '(' | '$' | '`' if !in_single && !in_double => return false,
+            _ => {}
+        }
+    }
+    true
+}
+
+/// Renders the item list of `for x in ...` as an Amber array expression and
+/// the element type.
+pub(super) fn render_for_items(items: &[String], ctx: &RenderContext) -> Option<(String, VarType)> {
+    if items.is_empty() {
         return None;
     }
 
-    let inner = &trimmed[1..trimmed.len() - 1];
-    let tokens = tokenize_bash_array_items(inner);
-    let mut rendered = Vec::new();
-    for token in tokens {
-        let token = token.trim();
-        if token.is_empty() {
-            continue;
-        }
-        rendered.push(word_to_expr(token, ctx)?);
+    if let [item] = items
+        && let Some(var) = parse_array_iteration(item, ctx)
+    {
+        let ty = ctx.alias_type(&var);
+        return Some((var, ty.element()));
     }
-    Some(rendered)
+
+    let typed = items
+        .iter()
+        .map(|item| {
+            let typed = word_to_typed(item, ctx)?;
+            (!typed.split_sensitive).then_some(typed)
+        })
+        .collect::<Option<Vec<TypedExpr>>>()?;
+
+    let element = if typed.iter().all(|item| item.ty == VarType::Int) {
+        VarType::Int
+    } else {
+        VarType::Text
+    };
+    let entries = typed
+        .iter()
+        .map(|item| item.coerce(element))
+        .collect::<Option<Vec<String>>>()?
+        .join(", ");
+    Some((format!("[{entries}]"), element))
+}
+
+fn parse_array_iteration(word: &str, ctx: &RenderContext) -> Option<String> {
+    // Only the quoted form iterates over elements without word splitting.
+    let raw = word.strip_prefix('"')?.strip_suffix('"')?;
+    let inside = raw.strip_prefix("${")?.strip_suffix('}')?;
+    let name = inside.strip_suffix("[@]")?;
+    let alias = ctx.resolve_var(name)?;
+    ctx.alias_type(&alias).is_array().then_some(alias)
+}
+
+fn render_bash_array(value: &str, element: VarType, ctx: &RenderContext) -> Option<String> {
+    let trimmed = value.trim();
+    let inner = trimmed.strip_prefix('(')?.strip_suffix(')')?;
+    let mut rendered = Vec::new();
+    for token in tokenize_bash_array_items(inner) {
+        let typed = word_to_typed(&token, ctx)?;
+        if typed.split_sensitive {
+            return None;
+        }
+        rendered.push(typed.coerce(element)?);
+    }
+    if rendered.is_empty() {
+        return Some(format!("[{}]", element.amber_name()));
+    }
+    Some(format!("[{}]", rendered.join(", ")))
 }
 
 fn tokenize_bash_array_items(inner: &str) -> Vec<String> {
@@ -330,7 +594,7 @@ fn tokenize_bash_array_items(inner: &str) -> Vec<String> {
             continue;
         }
 
-        if ch == '\\' {
+        if ch == '\\' && !in_single {
             current.push(ch);
             escaped = true;
             continue;
@@ -348,231 +612,21 @@ fn tokenize_bash_array_items(inner: &str) -> Vec<String> {
             continue;
         }
 
-        if !in_single && !in_double && (ch == ',' || ch.is_whitespace()) {
-            if !current.trim().is_empty() {
-                result.push(current.trim().to_string());
+        if !in_single && !in_double && ch.is_whitespace() {
+            if !current.is_empty() {
+                result.push(std::mem::take(&mut current));
             }
-            current.clear();
             continue;
         }
 
         current.push(ch);
     }
 
-    if !current.trim().is_empty() {
-        result.push(current.trim().to_string());
+    if !current.is_empty() {
+        result.push(current);
     }
 
     result
-}
-
-pub(super) fn contains_unresolved_shell_expansion(text: &str, ctx: &RenderContext) -> bool {
-    let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] != '$' {
-            i += 1;
-            continue;
-        }
-
-        if i + 1 >= chars.len() {
-            return true;
-        }
-
-        // Handle arithmetic expansion $((…))
-        if i + 2 < chars.len() && chars[i + 1] == '(' && chars[i + 2] == '(' {
-            // Find matching ))
-            let start = i + 3;
-            let mut depth = 1;
-            let mut j = start;
-            while j + 1 < chars.len() && depth > 0 {
-                if chars[j] == '(' && chars[j + 1] == '(' {
-                    depth += 1;
-                    j += 2;
-                } else if chars[j] == ')' && chars[j + 1] == ')' {
-                    depth -= 1;
-                    if depth == 0 {
-                        break;
-                    }
-                    j += 2;
-                } else {
-                    j += 1;
-                }
-            }
-            if depth != 0 {
-                return true;
-            }
-            // Recursively check the contents of the arithmetic expansion
-            let inner: String = chars[start..j].iter().collect();
-            if contains_unresolved_shell_expansion(&inner, ctx) {
-                return true;
-            }
-            i = j + 2;
-            continue;
-        }
-
-        if chars[i + 1] == '{' {
-            let mut j = i + 2;
-            while j < chars.len() && chars[j] != '}' {
-                j += 1;
-            }
-            if j >= chars.len() {
-                return true;
-            }
-            let name: String = chars[i + 2..j].iter().collect();
-            let resolved = if let Ok(index) = name.parse::<usize>() {
-                index > 0 && ctx.resolve_positional(index).is_some()
-            } else if is_identifier(&name) {
-                ctx.resolve_var(&name).is_some()
-            } else {
-                false
-            };
-            if !resolved {
-                return true;
-            }
-            i = j + 1;
-            continue;
-        }
-
-        let next = chars[i + 1];
-        if next.is_ascii_alphabetic() || next == '_' {
-            let mut j = i + 2;
-            while j < chars.len() && (chars[j].is_ascii_alphanumeric() || chars[j] == '_') {
-                j += 1;
-            }
-            let name: String = chars[i + 1..j].iter().collect();
-            if ctx.resolve_var(&name).is_none() {
-                return true;
-            }
-            i = j;
-            continue;
-        }
-
-        if next.is_ascii_digit() {
-            let mut j = i + 2;
-            while j < chars.len() && chars[j].is_ascii_digit() {
-                j += 1;
-            }
-            let index_str: String = chars[i + 1..j].iter().collect();
-            let Ok(index) = index_str.parse::<usize>() else {
-                return true;
-            };
-            if index == 0 || ctx.resolve_positional(index).is_none() {
-                return true;
-            }
-            i = j;
-            continue;
-        }
-
-        return true;
-    }
-    false
-}
-
-pub(super) fn render_double_quoted(word: &str, ctx: &RenderContext) -> String {
-    let inner = &word[1..word.len() - 1];
-    format!("\"{}\"", render_interpolated_text(inner, ctx))
-}
-
-pub(super) fn render_single_quoted(word: &str) -> String {
-    let inner = &word[1..word.len() - 1];
-    format!("\"{}\"", escape_plain_text(inner))
-}
-
-pub(super) fn render_interpolated_text(text: &str, ctx: &RenderContext) -> String {
-    let mut out = String::new();
-    let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-
-    while i < chars.len() {
-        let ch = chars[i];
-
-        if ch == '$' {
-            if i + 1 < chars.len() && chars[i + 1] == '{' {
-                let mut j = i + 2;
-                while j < chars.len() && chars[j] != '}' {
-                    j += 1;
-                }
-                if j < chars.len() {
-                    let name: String = chars[i + 2..j].iter().collect();
-                    let resolved = if let Ok(index) = name.parse::<usize>() {
-                        ctx.resolve_positional(index)
-                    } else {
-                        ctx.resolve_var(&name)
-                    };
-                    if let Some(alias) = resolved {
-                        out.push('{');
-                        out.push_str(&alias);
-                        out.push('}');
-                        i = j + 1;
-                        continue;
-                    }
-                }
-            } else {
-                let mut j = i + 1;
-                if j < chars.len() && (chars[j].is_ascii_alphabetic() || chars[j] == '_') {
-                    j += 1;
-                    while j < chars.len() && (chars[j].is_ascii_alphanumeric() || chars[j] == '_') {
-                        j += 1;
-                    }
-                    let name: String = chars[i + 1..j].iter().collect();
-                    if let Some(alias) = ctx.resolve_var(&name) {
-                        out.push('{');
-                        out.push_str(&alias);
-                        out.push('}');
-                        i = j;
-                        continue;
-                    }
-                }
-                if j < chars.len() && chars[j].is_ascii_digit() {
-                    j += 1;
-                    while j < chars.len() && chars[j].is_ascii_digit() {
-                        j += 1;
-                    }
-                    let index_str: String = chars[i + 1..j].iter().collect();
-                    if let Ok(index) = index_str.parse::<usize>() {
-                        if let Some(alias) = ctx.resolve_positional(index) {
-                            out.push('{');
-                            out.push_str(&alias);
-                            out.push('}');
-                            i = j;
-                            continue;
-                        }
-                    }
-                }
-            }
-        }
-
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '{' | '}' => {
-                out.push('\\');
-                out.push(ch);
-            }
-            _ => out.push(ch),
-        }
-
-        i += 1;
-    }
-
-    out
-}
-
-pub(super) fn escape_plain_text(text: &str) -> String {
-    let mut out = String::new();
-    for ch in text.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '{' | '}' => {
-                out.push('\\');
-                out.push(ch);
-            }
-            _ => out.push(ch),
-        }
-    }
-    out
 }
 
 pub(super) fn render_simple_function_call_expr(
@@ -581,79 +635,28 @@ pub(super) fn render_simple_function_call_expr(
 ) -> Option<String> {
     let function_name = simple.words.first()?;
     let sig = ctx.resolve_function(function_name)?;
-    // Only FullFallback prevents native call site rendering
     if sig.render_mode == FunctionRenderMode::FullFallback {
+        return None;
+    }
+    if simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
         return None;
     }
     let raw_args = &simple.words[1..];
 
-    // Group words that form single expressions (e.g., "$((", "$1", "-", "1", "))" → "$((  $1 - 1 ))")
-    let grouped_args = group_function_call_args(raw_args);
-
-    // Always require exact arity match - Amber validates function call arguments
-    if grouped_args.len() != sig.arity {
+    // Amber validates the number of arguments.
+    if raw_args.len() != sig.arity {
         return None;
     }
 
-    let args = grouped_args
+    let args = raw_args
         .iter()
-        .map(|arg| word_to_expr(arg, ctx))
+        .zip(&sig.param_types)
+        .map(|(arg, ty)| word_to_typed(arg, ctx)?.coerce(*ty))
         .collect::<Option<Vec<String>>>()?;
 
     Some(format!("{}({})", sig.amber_name, args.join(", ")))
-}
-
-/// Groups words that form arithmetic expansions $((…)) into single arguments.
-fn group_function_call_args(words: &[String]) -> Vec<String> {
-    let mut result = Vec::new();
-    let mut i = 0;
-
-    while i < words.len() {
-        let word = &words[i];
-
-        if word.starts_with("$((") {
-            if word.ends_with("))") && count_arith_depth(word) == 0 {
-                result.push(word.clone());
-                i += 1;
-                continue;
-            }
-
-            let mut combined = word.clone();
-            let mut depth = count_arith_depth(&combined);
-            i += 1;
-
-            while i < words.len() && depth > 0 {
-                combined.push(' ');
-                combined.push_str(&words[i]);
-                depth = count_arith_depth(&combined);
-                i += 1;
-            }
-
-            result.push(combined);
-            continue;
-        }
-
-        result.push(word.clone());
-        i += 1;
-    }
-
-    result
-}
-
-fn count_arith_depth(text: &str) -> i32 {
-    let mut depth = 0i32;
-    let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if i + 2 < chars.len() && chars[i] == '$' && chars[i + 1] == '(' && chars[i + 2] == '(' {
-            depth += 1;
-            i += 3;
-        } else if i + 1 < chars.len() && chars[i] == ')' && chars[i + 1] == ')' {
-            depth -= 1;
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    depth
 }

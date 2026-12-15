@@ -1,4 +1,4 @@
-fun countdown(arg1) {
+fun countdown(arg1: Int) {
     echo(arg1)
     if arg1 > 0 {
         let next = arg1 - 1

@@ -1,0 +1,23 @@
+trust $ set -- -e x $
+trust $ echo "\$#: \$1 \$2" $
+trust $ for v in "\$@"; do echo "arg \$v"; done $
+let n = 0
+while true {
+    trust $ \{ {nameof(n)}=\$(({nameof(n)} + 1)); [ \${nameof(n)} -lt 3 ]; } $
+    if status() != 0 { break }
+    echo("n={n}")
+}
+trust $ \{ true; [ \${nameof(n)} -eq 3 ]; } $
+if status() == 0 {
+    echo("three")
+}
+if "{n + 1}" == "4" {
+    echo("four")
+}
+trust $ [[ {nameof(n)} -eq 3 ]] $
+if status() == 0 {
+    echo("bare")
+}
+trust $ echo \$(false; echo \$?) $
+trust $ cat <<<"\$(echo "quoted \${nameof(n)}")" $
+exit(status())

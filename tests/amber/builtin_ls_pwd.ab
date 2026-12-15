@@ -1,4 +1,4 @@
-trust ls()
-trust ls("/home")
-trust ls("/home", true)
+trust $ ls $
+trust $ ls /home $
+trust $ ls -a /home $
 let x = pwd()

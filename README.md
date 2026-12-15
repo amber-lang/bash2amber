@@ -135,7 +135,7 @@ wrap() {
   output="[${msg}]"
 }
 wrap "hello"
-echo $output
+echo "$output"
 ```
 
 ```amber
@@ -166,10 +166,79 @@ let status_var = mode == "prod" then "live" else "test"
 echo(status_var)
 ```
 
+### Functions returning output
+
+A function whose output is captured with `$(...)` returns the value instead,
+as long as it only prints with `echo` in tail position.
+
+```bash
+max() {
+  if [ "$1" -gt "$2" ]; then
+    echo "$1"
+  else
+    echo "$2"
+  fi
+}
+m=$(max 3 9)
+echo "max is $m"
+```
+
+```amber
+fun max(arg1: Int, arg2: Int): Int {
+    if arg1 > arg2 {
+        return arg1
+    } else {
+        return arg2
+    }
+}
+let m = max(3, 9)
+echo("max is {m}")
+```
+
+## Types
+
+Bash variables only hold text, Amber variables are typed. Every variable gets
+a single type for the whole script: `Int` when all of its assignments are
+integers (literals or arithmetic), `[Int]` / `[Text]` for arrays and `Text`
+otherwise. Values are converted where needed (`"{count}"`, `x as Int`).
+
 ## Unsupported constructs
 
-When bash2amber encounters a construct it can't convert, it wraps the original shell code in a `trust` block so the output still compiles:
+When bash2amber encounters a construct it can't convert, it keeps the original
+shell code in a command literal, so the output still compiles and behaves the
+same:
 
 ```amber
 trust $ original-command $
 ```
+
+Amber variables are referenced from such shell code through `nameof`, which
+keeps every Bash expansion intact:
+
+```amber
+let file = "archive.tar.gz"
+trust $ echo "\$\{{nameof(file)}%%.*}" $
+```
+
+Conditions that Amber can't express run as a command and test its exit status:
+
+```amber
+trust $ grep -q needle haystack.txt $
+if status() == 0 {
+    echo("found")
+}
+```
+
+Functions that are called from shell code (pipelines, conditions, background
+jobs, ...) stay Bash functions.
+
+## Known differences
+
+| Construct | Bash | Converted Amber |
+| --- | --- | --- |
+| `while read -r line; do ...; done < file` | Skips a last line that has no trailing newline | Becomes `for line in lines(file)`, which also processes that line |
+| Function whose output is used as a value, called as a plain statement | Prints its output unchanged | Prints the output with trailing newlines stripped, as `$(...)` would |
+| `trap '...' ERR` | Handler runs when a command fails | Handler never runs (Amber checks every command status itself) |
+| `$0` | Name of the original script | Name of the compiled script |
+| `echo "$var"` where `$var` is `-n` or `-e` at runtime | Value is taken as an `echo` option | Value is printed as text, unless the script assigns that literal to the variable |
+| Exit status of a function (or of a script ending with an `if` or a loop) | Status of the last command it ran | The last command's status is not propagated; returns 0 |

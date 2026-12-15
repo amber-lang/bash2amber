@@ -1,0 +1,19 @@
+let x = 5
+if x > 3 {
+    echo("gt3")
+}
+if not (x < 3) {
+    echo("not lt3")
+}
+if ("{x}" != "") and (x == 5) {
+    echo("five")
+}
+trust $ [ -d /tmp ] && [ \${nameof(x)} -eq 5 ] $
+if status() == 0 {
+    echo("both")
+}
+let v = ""
+if v == "" {
+    v = "filled"
+}
+echo(v)

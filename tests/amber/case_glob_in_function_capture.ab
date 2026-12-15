@@ -1,0 +1,36 @@
+import { ends_with, starts_with, text_contains } from "std/text"
+
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun classify(arg1: Text): Text {
+    if {
+        bash_glob_match(arg1, "[0-9]*") {
+            return "number"
+        }
+        ends_with(arg1, ".txt") {
+            return "text"
+        }
+        starts_with(arg1, "pre") {
+            return "prefixed"
+        }
+        text_contains(arg1, "mid") {
+            return "middle"
+        }
+        else {
+            return "other"
+        }
+    }
+}
+fun only(arg1: Text): Text {
+    return "any {arg1}"
+}
+let r = ""
+for x in ["42", "notes.txt", "prefix", "amidst", "foo"] {
+    r = classify(x)
+    echo("{x} -> {r}")
+}
+r = only("a")
+echo("[{r}]")

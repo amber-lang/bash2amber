@@ -1,5 +1,5 @@
-fun foobar() {
-    echo(7)
+fun foobar(): Int {
+    return 7
 }
 fun foo() {
     let x = foobar()

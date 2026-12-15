@@ -1,0 +1,8 @@
+trust $ a=4 $
+trust $ b=\$(( a * 3 + 2 )) $
+trust $ echo "\$b \$((b / 2))" $
+trust $ declare -i n $
+trust $ val="3+4" $
+trust $ n=val $
+trust $ echo "n=\$n" $
+exit(status())

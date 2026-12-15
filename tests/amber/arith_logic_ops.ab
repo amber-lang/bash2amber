@@ -19,7 +19,7 @@ if a <= b {
 } else {
     echo("le_false")
 }
-if not 1 {
+if not (1 != 0) {
     echo("not_true")
 } else {
     echo("not_false")
