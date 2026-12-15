@@ -234,17 +234,13 @@ jobs, ...) stay Bash functions.
 
 ## Known differences
 
-- `while read -r line; do ...; done < file` becomes `for line in lines(file)`,
-  which also processes a last line that has no trailing newline (Bash skips it).
-- A function that returns its output strips trailing newlines from it, exactly
-  like `$(...)` does, so calling it as a plain statement prints the trimmed
-  value.
-- `trap ... ERR` handlers never run: Amber checks the status of every command
-  itself, so a failing command no longer triggers the trap.
-- `$0` is the name of the compiled script, not of the original one.
-- `echo "$var"` treats the value as an option (`-n`, `-e`) only when the
-  variable is assigned such a literal somewhere in the script; values read at
-  runtime are always printed as text.
-- A script or function that ends with an `if` or a loop returns status 0 even
-  when the last command run inside it failed. The same holds for a function
-  ending with `a && b`; at the end of a script such a list keeps its status.
+| Construct | Bash | Converted Amber |
+| --- | --- | --- |
+| `while read -r line; do ...; done < file` | Skips a last line that has no trailing newline | Becomes `for line in lines(file)`, which also processes that line |
+| `while read -r line; ...; done < missing.txt` | Error: `missing.txt: No such file or directory` | Error comes from `cat`: `cat: missing.txt: No such file or directory` |
+| Function whose output is used as a value, called as a plain statement | Prints its output unchanged | Prints the output with trailing newlines stripped, as `$(...)` would |
+| `trap '...' ERR` | Handler runs when a command fails | Handler never runs (Amber checks every command status itself) |
+| `$0` | Name of the original script | Name of the compiled script |
+| `echo "$var"` where `$var` is `-n` or `-e` at runtime | Value is taken as an `echo` option | Value is printed as text, unless the script assigns that literal to the variable |
+| Script or function ending with an `if` or a loop whose last command fails | Returns that command's status | Returns 0 |
+| Function ending with `a && b` where `a` fails | Returns `a`'s status | Returns 0 (at the end of a script the status is kept) |
