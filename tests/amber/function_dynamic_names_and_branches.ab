@@ -20,6 +20,6 @@ fun split_on(arg1: Text, arg2: Text) {
 }
 split_on(":", "a:b:c")
 trust $ gen() \{ echo one; echo two; } $
-trust $ mapfile -t got < <(gen) $
-trust $ echo "got \$\{#got[@]}" $
-exit(status())
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+echo("got {len(got)}")

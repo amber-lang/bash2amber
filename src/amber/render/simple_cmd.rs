@@ -196,6 +196,7 @@ pub(super) fn render_simple(
         }
 
         if simple.words.first().is_some_and(|word| word == "let")
+            && !ctx.errexit()
             && let Some(fragment) = render_let(&simple.words[1..], ctx)
         {
             return Some(fragment);

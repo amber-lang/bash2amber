@@ -381,7 +381,7 @@ fn parse_case(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     expect_word(meta, "case")?;
     consume_separators(meta);
 
-    let Some(word) = consume_word(meta) else {
+    let Some(word) = consume_grouped_word(meta, false) else {
         return error!(meta, None, "Expected case subject word");
     };
 
@@ -1373,9 +1373,26 @@ fn protect_literal_characters(source: &str) -> String {
     let mut i = 0usize;
     let mut in_double = false;
     let mut in_backtick = false;
+    // Depth of `${...}` expansions outside of double quotes: operators in
+    // them (`${s//&/&amp;}`) are literal characters.
+    let mut brace_depth = 0usize;
 
     while i < chars.len() {
         let ch = chars[i];
+        if brace_depth > 0 && !in_double {
+            match ch {
+                '}' => brace_depth -= 1,
+                '{' if i > 0 && chars[i - 1] == '$' => brace_depth += 1,
+                '&' | '|' | ';' | '<' | '>' | ' ' | '\t' => {
+                    out.push(protect(ch));
+                    i += 1;
+                    continue;
+                }
+                _ => {}
+            }
+        } else if ch == '{' && i > 0 && chars[i - 1] == '$' && !in_double && !in_backtick {
+            brace_depth = 1;
+        }
         let at_word_start = i == 0
             || chars[i - 1].is_whitespace()
             || matches!(chars[i - 1], ';' | '|' | '&' | '(' | ')');
@@ -1394,6 +1411,44 @@ fn protect_literal_characters(source: &str) -> String {
                     }
                 }
                 i += 2;
+                continue;
+            }
+            // `"$(cmd "a;b")"`: quotes inside a substitution nest, which the
+            // lexer cannot see; hide them so the outer string stays one region.
+            '$' if in_double && chars.get(i + 1) == Some(&'(') => {
+                out.push_str("$(");
+                i += 2;
+                let mut depth = 1usize;
+                let mut inner_single = false;
+                let mut inner_double = false;
+                while i < chars.len() && depth > 0 {
+                    let inner = chars[i];
+                    match inner {
+                        '\\' if !inner_single => {
+                            out.push(inner);
+                            if let Some(&next) = chars.get(i + 1) {
+                                out.push(if matches!(next, '"' | '\'' | '`') {
+                                    protect(next)
+                                } else {
+                                    next
+                                });
+                            }
+                            i += 2;
+                            continue;
+                        }
+                        '\'' if !inner_double => inner_single = !inner_single,
+                        '"' if !inner_single => inner_double = !inner_double,
+                        '(' if !inner_single && !inner_double => depth += 1,
+                        ')' if !inner_single && !inner_double => depth -= 1,
+                        _ => {}
+                    }
+                    out.push(if matches!(inner, '"' | '\'' | '`') {
+                        protect(inner)
+                    } else {
+                        inner
+                    });
+                    i += 1;
+                }
                 continue;
             }
             '"' if !in_backtick => in_double = !in_double,

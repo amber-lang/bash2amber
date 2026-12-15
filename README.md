@@ -245,9 +245,6 @@ jobs, ...) stay Bash functions.
 - `echo "$var"` treats the value as an option (`-n`, `-e`) only when the
   variable is assigned such a literal somewhere in the script; values read at
   runtime are always printed as text.
-- With `set -e`, a function that has to stay a Bash function (for example
-  because it is called in a condition or a pipeline) does not stop at a
-  failing command inside its body.
 - A script or function that ends with an `if` or a loop returns status 0 even
   when the last command run inside it failed. The same holds for a function
   ending with `a && b`; at the end of a script such a list keeps its status.

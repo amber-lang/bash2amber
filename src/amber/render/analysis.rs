@@ -202,10 +202,24 @@ fn collect_shell_assigned(command: &Command, in_list: bool, out: &mut Vec<String
     };
     match command {
         Command::Simple(simple) => {
-            let Some(first) = simple.words.first() else {
+            // Skip environment prefixes (`IFS=: read ...`).
+            let start = simple
+                .words
+                .iter()
+                .position(|word| {
+                    word.split_once('=')
+                        .is_none_or(|(name, _)| !is_identifier(name.trim_end_matches('+')))
+                })
+                .unwrap_or(0);
+            let words = if in_list {
+                &simple.words[..]
+            } else {
+                &simple.words[start..]
+            };
+            let Some(first) = words.first() else {
                 return;
             };
-            let args = &simple.words[1..];
+            let args = &words[1..];
             match first.as_str() {
                 "read" => {
                     let mut skip_next = false;
@@ -226,8 +240,26 @@ fn collect_shell_assigned(command: &Command, in_list: bool, out: &mut Vec<String
                     }
                 }
                 "mapfile" | "readarray" => {
-                    if let Some(last) = args.last() {
-                        push(last);
+                    // The array is the first argument that is not an option
+                    // (or an option value) or a redirection.
+                    let mut skip_next = false;
+                    for word in args {
+                        if skip_next {
+                            skip_next = false;
+                            continue;
+                        }
+                        if word.starts_with('-') {
+                            skip_next = matches!(
+                                word.as_str(),
+                                "-d" | "-n" | "-O" | "-s" | "-u" | "-C" | "-c"
+                            );
+                            continue;
+                        }
+                        if word.starts_with(['<', '>']) {
+                            break;
+                        }
+                        push(word);
+                        break;
                     }
                 }
                 "printf" => {

@@ -1,0 +1,6 @@
+let count = 1
+$ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
+echo("count={count}")
+count = 0
+$ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
+echo("not reached")

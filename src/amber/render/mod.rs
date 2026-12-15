@@ -632,6 +632,11 @@ fn render_command(
             vec![raw(statement_from_command(command, ctx))]
         }
         Command::Arithmetic(arith) => {
+            // `((x++))` fails when the value is zero, which stops a script
+            // running with `set -e`.
+            if ctx.errexit() {
+                return vec![raw(statement_from_command(command, ctx))];
+            }
             if let Some(fragment) = render_arithmetic_assignment(&arith.expression, ctx) {
                 return vec![fragment];
             }

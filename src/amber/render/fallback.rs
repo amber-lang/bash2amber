@@ -23,7 +23,27 @@ pub(super) fn command_literal_from_command(command: &Command, ctx: &RenderContex
 pub(super) fn statement_from_command(command: &Command, ctx: &RenderContext) -> String {
     record_shell_calls(command, ctx);
     let body = ShellWriter::new(ctx).render_shell_command(command);
-    ctx.handle_failure(&format!("$ {} $", body.trim()))
+    let body = body.trim();
+    // Amber stops the script when the statement fails, but a failing command
+    // inside a loop, a group or a Bash function stops it too: enable `set -e`
+    // for the duration of such shell code.
+    let runs_several_commands = match command {
+        Command::Simple(simple) => simple
+            .words
+            .first()
+            .is_some_and(|name| ctx.is_forced_shell_function(name)),
+        Command::Arithmetic(_) => false,
+        _ => true,
+    };
+    if ctx.errexit() && runs_several_commands {
+        let body = if body.starts_with('(') {
+            format!("\\{{ {body}; }}")
+        } else {
+            body.to_string()
+        };
+        return ctx.handle_failure(&format!("$ set -e; {body}; set +e $"));
+    }
+    ctx.handle_failure(&format!("$ {body} $"))
 }
 
 /// Renders raw shell text (that could not be parsed) as a command literal.
@@ -358,13 +378,16 @@ impl<'a> ShellWriter<'a> {
 
     fn rewrite_assignment_word(&self, word: &str) -> Option<String> {
         if let Some((target, value)) = word.split_once('=')
-            && !target.ends_with('+')
+            && let (target, op) = match target.strip_suffix('+') {
+                Some(target) => (target, "+="),
+                None => (target, "="),
+            }
             && target.ends_with(']')
             && let Some((name, index)) = target[..target.len() - 1].split_once('[')
             && is_identifier(name)
         {
             return Some(format!(
-                "{}[{}]={}",
+                "{}[{}]{op}{}",
                 self.rewrite_name(name),
                 self.rewrite_subscript(name, index),
                 self.rewrite_shell_text(value)
