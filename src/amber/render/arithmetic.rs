@@ -418,7 +418,12 @@ fn parse_expression(text: &str, ctx: &RenderContext) -> Option<Expr> {
 
 /// Renders an arithmetic expression as an Amber `Int` expression.
 pub(super) fn render_arithmetic_int(text: &str, ctx: &RenderContext) -> Option<String> {
-    Some(parse_expression(text, ctx)?.into_int().code)
+    let rendered = parse_expression(text, ctx)?.into_int().code;
+    // `$((x))` of an empty text variable is 0, while the cast keeps it empty.
+    if rendered.starts_with('(') && rendered.ends_with(" as Int)") && !rendered[1..].contains('(') {
+        return Some(format!("{rendered} + 0"));
+    }
+    Some(rendered)
 }
 
 /// Renders an arithmetic expression as an Amber `Bool` expression (the

@@ -299,10 +299,14 @@ impl<'a> ShellWriter<'a> {
             if name == "printf" {
                 if printf_expects_name {
                     printf_expects_name = false;
-                    rendered.push(
+                    let unquoted = word.trim_matches('"');
+                    let name = if unquoted.len() + 2 == word.len() && is_identifier(unquoted) {
+                        format!("\"{}\"", self.rewrite_name(unquoted))
+                    } else {
                         self.rewrite_element_reference(word)
-                            .unwrap_or_else(|| self.rewrite_name(word)),
-                    );
+                            .unwrap_or_else(|| self.rewrite_name(word))
+                    };
+                    rendered.push(name);
                 } else {
                     printf_expects_name = word == "-v";
                     rendered.push(self.rewrite_shell_text(word));

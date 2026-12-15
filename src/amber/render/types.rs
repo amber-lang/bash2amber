@@ -248,7 +248,12 @@ fn uses_dynamic_variable_names(commands: &[Command]) -> bool {
         command.walk(&mut |inner| {
             if let Command::Simple(simple) = inner {
                 let first = simple.words.first().map(String::as_str);
-                if matches!(first, Some("eval"))
+                // `printf -v "$1"` assigns a variable named at run time.
+                let printf_to_dynamic = first == Some("printf")
+                    && matches!(simple.words.get(1).map(String::as_str), Some("-v"))
+                    && simple.words.get(2).is_some_and(|name| name.contains('$'));
+                if printf_to_dynamic
+                    || matches!(first, Some("eval"))
                     || (matches!(first, Some("declare" | "local" | "typeset"))
                         && simple
                             .words
@@ -406,10 +411,22 @@ impl Collector<'_> {
 
         // Commands that store arbitrary text into variables named by arguments.
         if matches!(first.as_str(), "read" | "mapfile" | "readarray" | "printf") {
-            for word in &simple.words[1..] {
+            // `read -a`, `mapfile` and `readarray` fill arrays.
+            let fills_array = first != "printf"
+                && (first != "read"
+                    || simple.words[1..]
+                        .iter()
+                        .any(|word| word.starts_with('-') && word.contains('a')));
+            for (index, word) in simple.words.iter().enumerate().skip(1) {
+                // `printf -v name format args`: only `name` is assigned.
+                if first == "printf" && simple.words[index - 1] != "-v" {
+                    continue;
+                }
                 if is_identifier(word) {
                     let source = if is_special_shell_variable(word) {
                         Source::Conflict
+                    } else if fills_array {
+                        Source::Array { all_int: false }
                     } else {
                         Source::Text { split_safe: false }
                     };
@@ -655,9 +672,11 @@ pub(crate) fn arithmetic_assignment_target(expression: &str) -> Option<String> {
         return None;
     }
     let rest = &compact[end..];
-    let is_assignment = ["=", "+=", "-=", "*=", "/=", "%="]
-        .iter()
-        .any(|op| rest.starts_with(op))
+    let is_assignment = [
+        "=", "+=", "-=", "*=", "/=", "%=", "|=", "&=", "^=", "<<=", ">>=",
+    ]
+    .iter()
+    .any(|op| rest.starts_with(op))
         && !rest.starts_with("==");
     is_assignment.then(|| name.to_string())
 }

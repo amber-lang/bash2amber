@@ -183,3 +183,84 @@ pub(super) fn loop_carried_names(command: &Command) -> HashSet<String> {
         .filter(|name| referenced.contains(name) && !definite.contains(name))
         .collect()
 }
+
+/// Variables that shell code may assign without an assignment word:
+/// targets of `read`, `mapfile`/`readarray` and `printf -v`, and (inside
+/// `&&`/`||` lists, which often run as shell code) declarations and
+/// assignments.
+pub(super) fn shell_assigned_names(command: &Command) -> Vec<String> {
+    let mut names = Vec::new();
+    collect_shell_assigned(command, false, &mut names);
+    names
+}
+
+fn collect_shell_assigned(command: &Command, in_list: bool, out: &mut Vec<String>) {
+    let mut push = |name: &str| {
+        if is_identifier(name) && !out.iter().any(|existing| existing == name) {
+            out.push(name.to_string());
+        }
+    };
+    match command {
+        Command::Simple(simple) => {
+            let Some(first) = simple.words.first() else {
+                return;
+            };
+            let args = &simple.words[1..];
+            match first.as_str() {
+                "read" => {
+                    let mut skip_next = false;
+                    for word in args {
+                        if skip_next {
+                            skip_next = false;
+                            continue;
+                        }
+                        if word.starts_with('-') {
+                            // Options taking a value; `-a name` names the target.
+                            skip_next = matches!(
+                                word.as_str(),
+                                "-p" | "-d" | "-n" | "-N" | "-t" | "-u" | "-i"
+                            );
+                            continue;
+                        }
+                        push(word);
+                    }
+                }
+                "mapfile" | "readarray" => {
+                    if let Some(last) = args.last() {
+                        push(last);
+                    }
+                }
+                "printf" => {
+                    if let [flag, name, ..] = args
+                        && flag == "-v"
+                    {
+                        push(name.trim_matches(|c| c == '"' || c == '\''));
+                    }
+                }
+                "local" | "declare" | "typeset" if in_list => {
+                    for word in args.iter().filter(|word| !word.starts_with('-')) {
+                        push(word.split_once('=').map(|(name, _)| name).unwrap_or(word));
+                    }
+                }
+                _ if in_list => {
+                    for word in &simple.words {
+                        let Some((name, _)) = word.split_once('=') else {
+                            break;
+                        };
+                        push(name.trim_end_matches('+'));
+                    }
+                }
+                _ => {}
+            }
+        }
+        Command::Connection(connection) => {
+            let in_list = connection.op != Connector::Pipe;
+            collect_shell_assigned(&connection.left, in_list, out);
+            if connection.op != Connector::Pipe {
+                collect_shell_assigned(&connection.right, in_list, out);
+            }
+        }
+        Command::Redirect(inner, _) => collect_shell_assigned(inner, in_list, out),
+        _ => {}
+    }
+}

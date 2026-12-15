@@ -21,7 +21,7 @@ use crate::amber::fragments::{
 };
 use crate::bash::ast::*;
 
-use analysis::{assigned_names, loop_carried_names, referenced_names};
+use analysis::{assigned_names, loop_carried_names, referenced_names, shell_assigned_names};
 use bash_word::has_unquoted_redirection;
 use context::{RenderContext, SharedState, VarType};
 use control_flow::{
@@ -189,6 +189,18 @@ fn render_commands(
             }
         }
 
+        // Shell code assigning variables that Amber declares later must
+        // assign the Amber variables: declare them first.
+        for name in shell_assigned_names(command) {
+            if ctx.resolve_var(&name).is_none()
+                && (later.contains(&name) || ctx.current_function().is_some())
+                && let Some(ty) = ctx.inferred_type(&name)
+            {
+                let alias = ctx.declare_var_typed(&name, ty);
+                fragments.push(declare(alias, ty));
+            }
+        }
+
         // In a function that returns its output, `echo x; return` is a single
         // `return x`.
         if skip_next_return {
@@ -236,8 +248,16 @@ fn render_commands(
             skip_merged = true;
             continue;
         }
-        // Amber does not track the status of native compound commands.
-        if commands.get(index + 1).is_some_and(reads_exit_status)
+        // Amber does not track the status of native compound commands. The
+        // status of a final `a && b` list is the exit status of the script.
+        let is_script_end = ctx.current_function().is_none()
+            && outer_refs.is_empty()
+            && index + 1 == commands.len()
+            && ctx.echo_return().is_none()
+            && matches!(command, Command::Connection(connection)
+                if connection.op == Connector::And
+                    || (connection.op == Connector::Or && !always_succeeds(&connection.right)));
+        if (is_script_end || commands.get(index + 1).is_some_and(reads_exit_status))
             && sets_status_natively(command)
             && !status_is_zero(command)
         {
@@ -334,6 +354,13 @@ fn sets_status_natively(command: &Command) -> bool {
 }
 
 fn reads_exit_status(command: &Command) -> bool {
+    // A bare `exit` or `return` uses the status of the previous command.
+    if let Command::Simple(simple) = command
+        && let [word] = simple.words.as_slice()
+        && (word == "exit" || word == "return")
+    {
+        return true;
+    }
     let mut found = false;
     command.walk(&mut |inner| {
         if inner

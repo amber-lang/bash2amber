@@ -1,0 +1,21 @@
+let csv = ""
+trust $ printf -v {nameof(csv)} "%s" x $
+csv = "{csv}y"
+echo(csv)
+let line = ""
+trust $ read -r {nameof(line)} <<< "x," $
+trust $ {nameof(line)}=\$\{{nameof(line)}%,} $
+echo(line)
+fun f() {
+    let items = [Text]
+    trust $ local -a {nameof(items)}=(one two) && echo "\$\{#{nameof(items)}[@]}" $
+    items += ["three"]
+    echo(len(items))
+}
+f()
+let x = 3
+trust $ (( {nameof(x)} |= 4 )) $
+let e = ""
+echo("x={x} e={(e as Int) + 0}")
+trust $ [[ \${nameof(x)} == 0 ]] && echo never $
+exit(status())

@@ -368,7 +368,10 @@ fn append_arithmetic_segment(expression: &mut String, segment: &str) {
         return;
     }
 
-    if !expression.is_empty() {
+    // The lexer splits `|=` into `|` and `=`.
+    let joins_operator =
+        expression.ends_with('|') && !expression.ends_with("||") && segment.starts_with('=');
+    if !expression.is_empty() && !joins_operator {
         expression.push(' ');
     }
     expression.push_str(segment);

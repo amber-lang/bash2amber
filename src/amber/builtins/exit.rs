@@ -3,9 +3,8 @@ use crate::amber::render::context::RenderContext;
 
 pub(crate) fn render(args: &[String], ctx: &RenderContext) -> Option<String> {
     match args {
-        // A bare `exit` uses the status of the last command, which Amber
-        // builtins do not track.
-        [] => None,
+        // A bare `exit` uses the status of the last command.
+        [] => Some(format!("exit({})", ctx.status_expr())),
         [code] => Some(format!("exit({})", int_arg(code, ctx)?)),
         _ => None,
     }

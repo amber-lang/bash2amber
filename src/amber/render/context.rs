@@ -267,7 +267,7 @@ impl RenderContext {
     }
 
     /// Amber expression for Bash's `$?` before the current command.
-    pub(super) fn status_expr(&self) -> &'static str {
+    pub(crate) fn status_expr(&self) -> &'static str {
         if self.status_zero { "0" } else { "status()" }
     }
 

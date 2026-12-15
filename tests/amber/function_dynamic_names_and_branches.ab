@@ -14,8 +14,9 @@ if "1" == "1" {
 trust $ helper $
 fun split_on(arg1: Text, arg2: Text) {
     trust $ local IFS="\$1" $
-    trust $ read -ra parts <<< "\$2" $
-    trust $ echo "\$\{#parts[@]}" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
 }
 split_on(":", "a:b:c")
 trust $ gen() \{ echo one; echo two; } $
