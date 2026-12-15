@@ -591,6 +591,7 @@ pub(super) fn functions_named_in_words(program: &Program) -> HashSet<String> {
                 || matches!(
                     command_name.as_str(),
                     "type"
+                        | "export"
                         | "command"
                         | "declare"
                         | "typeset"

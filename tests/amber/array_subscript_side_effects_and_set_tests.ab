@@ -1,0 +1,10 @@
+let arr = ["a", "b", "c", "d", "e"]
+trust $ {nameof(arr)}[\$((j=2))]=Z $
+trust $ echo "\$\{{nameof(arr)}[*]} \$j" $
+let a = ["x", "y"]
+trust $ [[ -v {nameof(a)}[1] ]] && echo set1 $
+trust $ [[ -v {nameof(a)}[5] ]] || echo unset5 $
+trust $ greet() \{ echo "hi \$1"; } $
+trust $ export -f greet $
+trust $ bash -c 'greet child' $
+exit(status())

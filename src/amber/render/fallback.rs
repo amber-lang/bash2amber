@@ -284,6 +284,15 @@ impl<'a> ShellWriter<'a> {
                     let next_to_op = (index > 0 && is_arith_op(&words[index - 1]))
                         || words.get(index + 1).is_some_and(is_arith_op);
                     let bare = !word.contains(['"', '\'', '$', '`', '\\']);
+                    // `[[ -v name ]]` and `[[ -v arr[i] ]]` name a variable.
+                    if index > 0 && words[index - 1] == "-v" {
+                        if is_identifier(word) {
+                            return self.rewrite_name(word);
+                        }
+                        if let Some(element) = self.rewrite_element_reference(word) {
+                            return element;
+                        }
+                    }
                     if next_to_op && bare {
                         self.rewrite_arithmetic_expression(word)
                     } else {
@@ -379,6 +388,23 @@ impl<'a> ShellWriter<'a> {
     }
 
     fn rewrite_assignment_word(&self, word: &str) -> Option<String> {
+        // `arr[$((i+=1))]=x`: the assignment `=` follows the closing `]`.
+        if let Some((name, rest)) = word.split_once('[')
+            && is_identifier(name)
+            && let Some(close) = matching_bracket(rest)
+            && let after = &rest[close + 1..]
+            && let Some((op, value)) = after
+                .strip_prefix("+=")
+                .map(|value| ("+=", value))
+                .or_else(|| after.strip_prefix('=').map(|value| ("=", value)))
+        {
+            return Some(format!(
+                "{}[{}]{op}{}",
+                self.rewrite_name(name),
+                self.rewrite_subscript(name, &rest[..close]),
+                self.rewrite_shell_text(value)
+            ));
+        }
         if let Some((target, value)) = word.split_once('=')
             && let (target, op) = match target.strip_suffix('+') {
                 Some(target) => (target, "+="),
