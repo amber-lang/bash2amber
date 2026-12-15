@@ -1,0 +1,10 @@
+let greeting = ""
+if true {
+    greeting = "hello"
+}
+echo("{greeting} world")
+let last = ""
+for i in [1, 2, 3] {
+    last = "item{i}"
+}
+echo(last)

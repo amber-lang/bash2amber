@@ -1,0 +1,7 @@
+let x = 1
+x = (x + 2) * 3
+trust $ (( ({nameof(x)}) > 5 )) $
+echo("{x} {status()}")
+let y = trust $ \{ (echo hi) ; echo lo; } $
+let z = 2
+echo("{y} {z}")

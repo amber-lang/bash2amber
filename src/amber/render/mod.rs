@@ -5,6 +5,7 @@ pub(crate) mod context;
 mod control_flow;
 mod fallback;
 mod function;
+mod locals;
 mod simple_cmd;
 mod substitution;
 mod syntax;
@@ -40,6 +41,7 @@ pub fn render_program(
     source: Option<&str>,
     source_path: Option<&str>,
 ) -> String {
+    let program = &locals::normalize_function_locals(program);
     let hints = source.map(collect_function_hints).unwrap_or_default();
     let shapes = EchoReturnShapes::new(program);
     let (dynamic_scope_functions, dynamically_scoped) = function::dynamic_scope_functions(program);

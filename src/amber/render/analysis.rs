@@ -82,6 +82,34 @@ pub(super) fn referenced_names(commands: &[Command]) -> HashSet<String> {
     names
 }
 
+/// Variables read or assigned by the words of this command itself (not by
+/// its sub-commands).
+pub(super) fn own_names(command: &Command) -> HashSet<String> {
+    let mut names = HashSet::new();
+    let arithmetic = matches!(command, Command::Arithmetic(_) | Command::CStyleFor(_));
+    for word in command.own_words() {
+        collect_referenced_names(word, arithmetic, &mut names);
+    }
+    match command {
+        Command::Simple(_) | Command::Arithmetic(_) => {
+            names.extend(assigned_names(std::slice::from_ref(command)));
+            names.extend(shell_assigned_names(command));
+        }
+        Command::For(for_cmd) => {
+            names.insert(for_cmd.variable.clone());
+        }
+        _ => {}
+    }
+    names
+}
+
+/// Variables referenced in a single word (`$name`, `${name}`, `$((name))`).
+pub(super) fn word_referenced_names(word: &str) -> HashSet<String> {
+    let mut names = HashSet::new();
+    collect_referenced_names(word, false, &mut names);
+    names
+}
+
 fn collect_referenced_names(text: &str, arithmetic: bool, out: &mut HashSet<String>) {
     let chars: Vec<char> = text.chars().collect();
     let mut i = 0usize;
