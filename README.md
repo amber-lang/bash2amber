@@ -1,6 +1,6 @@
 # bash2amber
 
-A transpiler that converts Bash scripts into [Amber](https://amber-lang.com) — a modern, type-safe language that compiles back to shell.
+A transpiler that converts Bash scripts into [Amber](https://amber-lang.com), the programming language that compiles to shell.
 
 ## Installation
 
