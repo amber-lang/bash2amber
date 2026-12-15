@@ -1,0 +1,111 @@
+// Installs the latest bash2amber release on macOS and Linux.
+//
+//   curl -fsSL https://github.com/amber-lang/bash2amber/releases/latest/download/install.sh | bash
+//
+// Environment variables:
+//   BASH2AMBER_VERSION      Release tag to install, e.g. v3 (default: latest)
+//   BASH2AMBER_INSTALL_DIR  Directory for the binary (default: ~/.local/bin)
+//
+// Compiled to install.sh by the release workflow:
+//   amber build --target bash-3.2 setup/install.ab install.sh
+
+import { env_var_get, is_command } from "std/env"
+import { text_contains } from "std/text"
+
+const repo = "amber-lang/bash2amber"
+
+fun abort(message: Text): Null {
+    trust $ echo "error: {message}" >&2 $
+    exit(1)
+}
+
+fun get_arch(): Text {
+    const machine = trust $ uname -m $
+    if {
+        machine == "x86_64" or machine == "amd64": return "x86_64"
+        machine == "arm64" or machine == "aarch64": return "aarch64"
+    }
+    abort("unsupported architecture: {machine}")
+    return ""
+}
+
+fun get_target(): Text {
+    const os = trust $ uname -s $
+    let arch = get_arch()
+    if os == "Darwin" {
+        // A shell running under Rosetta reports x86_64 on Apple Silicon
+        const native_arm = trust $ sysctl -n hw.optional.arm64 2>/dev/null $
+        if arch == "x86_64" and native_arm == "1": arch = "aarch64"
+        return "{arch}-apple-darwin"
+    }
+    if os == "Linux" {
+        // Static musl build, which runs on any distribution
+        return "{arch}-unknown-linux-musl"
+    }
+    abort("unsupported operating system: {os}")
+    return ""
+}
+
+fun download(url: Text, path: Text): Null {
+    if {
+        is_command("curl") {
+            $ curl -fsSL "{url}" -o "{path}" $ failed {
+                abort("download failed: {url}")
+            }
+        }
+        is_command("wget") {
+            $ wget -qO "{path}" "{url}" $ failed {
+                abort("download failed: {url}")
+            }
+        }
+        else {
+            abort("curl or wget is required")
+        }
+    }
+}
+
+main {
+    let version = trust env_var_get("BASH2AMBER_VERSION")
+    if version == "": version = "latest"
+
+    let install_dir = trust env_var_get("BASH2AMBER_INSTALL_DIR")
+    if install_dir == "" {
+        const home = trust env_var_get("HOME")
+        if home == "": abort("HOME is not set; set BASH2AMBER_INSTALL_DIR instead")
+        install_dir = "{home}/.local/bin"
+    }
+
+    const target = get_target()
+    const asset = "bash2amber-{target}.tar.gz"
+    const url = version == "latest"
+        then "https://github.com/{repo}/releases/latest/download/{asset}"
+        else "https://github.com/{repo}/releases/download/{version}/{asset}"
+
+    const tmp = $ mktemp -d $ failed {
+        abort("failed to create a temporary directory")
+    }
+    trust $ trap 'rm -rf "{tmp}"' EXIT $
+
+    echo("Downloading bash2amber ({version}, {target})...")
+    download(url, "{tmp}/{asset}")
+
+    $ tar -xzf "{tmp}/{asset}" -C "{tmp}" $ failed {
+        abort("failed to extract {asset}")
+    }
+    $ mkdir -p "{install_dir}" $ failed {
+        abort("failed to create {install_dir}")
+    }
+    $ mv "{tmp}/bash2amber" "{install_dir}/bash2amber" $ failed {
+        abort("failed to move bash2amber to {install_dir}")
+    }
+    trust $ chmod +x "{install_dir}/bash2amber" $
+
+    echo("Installed bash2amber to {install_dir}/bash2amber")
+
+    const path = trust env_var_get("PATH")
+    if not text_contains(":{path}:", ":{install_dir}:") {
+        echo("")
+        echo("{install_dir} is not on your PATH. Add it with:")
+        echo("  export PATH=\"{install_dir}:$PATH\"")
+    }
+}

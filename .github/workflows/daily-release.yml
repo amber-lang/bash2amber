@@ -71,15 +71,13 @@ jobs:
       - name: Cache Rust build artifacts
         uses: swatinem/rust-cache@v2
 
-      - name: Install Amber CLI
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bc
-          mkdir -p "$HOME/.local/bin"
-          curl -sfL https://github.com/amber-lang/amber/releases/latest/download/amber-linux-gnu-x86_64.tar.xz \
-            | tar -xJ -C "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/amber" --version
+      - name: Install bc
+        run: sudo apt-get update && sudo apt-get install -y bc
+
+      - name: Setup Amber
+        uses: lens0021/setup-amber@v2
+        with:
+          amber-version: 0.6.0-alpha
 
       - name: Run tests
         env:
@@ -138,7 +136,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          name="bash2amber-${{ needs.check.outputs.tag }}-${{ matrix.target }}"
+          name="bash2amber-${{ matrix.target }}"
           mkdir -p dist
           cp "target/${{ matrix.target }}/release/bash2amber" dist/bash2amber
           tar -C dist -czf "$name.tar.gz" bash2amber
@@ -148,7 +146,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $name = "bash2amber-${{ needs.check.outputs.tag }}-${{ matrix.target }}"
+          $name = "bash2amber-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/bash2amber.exe" dist/bash2amber.exe
           Compress-Archive -Path dist/bash2amber.exe -DestinationPath "$name.zip"
@@ -169,11 +167,25 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          path: src
+
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
+
+      - name: Setup Amber
+        uses: lens0021/setup-amber@v2
+        with:
+          amber-version: 0.6.0-alpha
+
+      - name: Compile install script
+        run: amber build --target bash-3.2 src/setup/install.ab dist/install.sh
 
       - name: Generate checksums
         working-directory: dist
