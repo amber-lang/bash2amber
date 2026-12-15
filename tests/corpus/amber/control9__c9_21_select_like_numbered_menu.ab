@@ -1,0 +1,22 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let opts = ["red", "green", "blue"]
+let i = 1
+for o in opts {
+    trust $ printf '%d) %s\\n' "\${nameof(i)}" "\${nameof(o)}" $
+    i = i + 1
+}
+let choice = 2
+let picked = ""
+if {
+    bash_glob_match("{choice}", "[1-3]") {
+        trust $ {nameof(picked)}=\$\{{nameof(opts)}[{nameof(choice)}-1]} $
+    }
+    else {
+        picked = "none"
+    }
+}
+echo("picked={picked}")

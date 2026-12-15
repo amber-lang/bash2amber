@@ -1,0 +1,6 @@
+let item = ""
+trust $ find_first() \{ local target=\$1; shift; for {nameof(item)} in "\$@"; do if [[ \${nameof(item)} == "\$target"* ]]; then echo "\${nameof(item)}"; return 0; fi; done; return 1; } $
+trust $ find_first ban apple banana cherry $
+echo("rc={status()}")
+trust $ find_first zz apple banana $
+echo("rc={status()}")

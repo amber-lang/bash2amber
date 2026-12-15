@@ -1,0 +1,5 @@
+let a = ["p", "q", "r"]
+trust $ unset '{nameof(a)}[1]' $
+a[5] = "t"
+trust $ echo "\$\{!{nameof(a)}[*]}" $
+exit(status())

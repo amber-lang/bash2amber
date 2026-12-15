@@ -1,0 +1,4 @@
+fun util__join(arg1: Text) {
+    echo(arg1)
+}
+util__join("-")

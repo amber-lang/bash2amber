@@ -1,0 +1,6 @@
+trust $ declare -A env $
+trust $ env[path with spaces]="/usr/bin:/bin" $
+trust $ env['key*']='star \$x' $
+trust $ for k in "\$\{!env[@]}"; do printf '%s => %s\\n' "\$k" "\$\{env[\$k]}" | sort; done | sort $
+trust $ echo "\$\{env[key*]}" $
+exit(status())

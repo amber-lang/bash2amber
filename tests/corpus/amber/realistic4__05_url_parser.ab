@@ -1,0 +1,50 @@
+fun parse_url(url: Text) {
+    let scheme = ""
+    let userinfo = ""
+    let hostport = ""
+    let host = ""
+    let port = ""
+    let path = ""
+    let query = ""
+    let fragment = ""
+    trust $ {nameof(scheme)}=\$\{{nameof(url)}%%://*} $
+    let rest = ""
+    trust $ local {nameof(rest)}=\$\{{nameof(url)}#*://} $
+    fragment = ""
+    trust $ [[ \${nameof(rest)} == *'#'* ]] $
+    if status() == 0 {
+        trust $ {nameof(fragment)}=\$\{{nameof(rest)}#*#} $
+        trust $ {nameof(rest)}=\$\{{nameof(rest)}%%#*} $
+    }
+    query = ""
+    trust $ [[ \${nameof(rest)} == *\\?* ]] $
+    if status() == 0 {
+        trust $ {nameof(query)}=\$\{{nameof(rest)}#*\\?} $
+        trust $ {nameof(rest)}=\$\{{nameof(rest)}%%\\?*} $
+    }
+    trust $ {nameof(hostport)}=\$\{{nameof(rest)}%%/*} $
+    trust $ {nameof(path)}=/\$\{{nameof(rest)}#*/} $
+    trust $ [[ \${nameof(rest)} == */* ]] || {nameof(path)}=/ $
+    userinfo = ""
+    trust $ [[ \${nameof(hostport)} == *@* ]] $
+    if status() == 0 {
+        trust $ {nameof(userinfo)}=\$\{{nameof(hostport)}%@*} $
+        trust $ {nameof(hostport)}=\$\{{nameof(hostport)}##*@} $
+    }
+    trust $ {nameof(host)}=\$\{{nameof(hostport)}%%:*} $
+    port = ""
+    trust $ [[ \${nameof(hostport)} == *:* ]] $
+    if status() == 0 {
+        trust $ {nameof(port)}=\$\{{nameof(hostport)}##*:} $
+    }
+    trust $ printf 'scheme=%s\\nuser=%s\\nhost=%s\\nport=%s\\npath=%s\\n' "\${nameof(scheme)}" "\$\{{nameof(userinfo)}:-<none>}" "\${nameof(host)}" "\$\{{nameof(port)}:-default}" "\${nameof(path)}" $
+    if query != "" {
+        trust $ local IFS='&' $
+        let pair = ""
+        trust $ for {nameof(pair)} in \${nameof(query)}; do printf '  param %s -> %s\\n' "\$\{{nameof(pair)}%%=*}" "\$\{{nameof(pair)}#*=}"; done $
+    }
+    trust $ echo "  fragment=\$\{{nameof(fragment)}:-<none>}" $
+}
+parse_url("https://alice:secret@example.com:8443/api/v1/items?page=2&sort=name#top")
+parse_url("http://localhost/index.html")
+parse_url("ftp://files.example.org:21")

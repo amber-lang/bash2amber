@@ -1,0 +1,5 @@
+let w = ""
+trust $ build_row() \{ local out=""; for {nameof(w)} in "\$@"; do out+="[\${nameof(w)}]"; done; echo "\$out"; } $
+let r = trust $ build_row alpha beta gamma $
+echo("row={r}")
+echo("len={len(r)}")

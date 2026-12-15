@@ -1,0 +1,10 @@
+let parts = [Text]
+let last = ""
+for word in ["one", "two", "three"] {
+    parts = [Text]
+    trust $ for (( k = 0; k < \$\{#{nameof(word)}}; k++ )); do {nameof(parts)}+=("\$\{{nameof(word)}:k:1}"); done $
+    last = word
+}
+echo("last word: {last}")
+trust $ echo "last parts: \$\{{nameof(parts)}[*]} (\$\{#{nameof(parts)}[@]})" $
+exit(status())

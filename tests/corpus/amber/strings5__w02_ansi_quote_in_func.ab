@@ -1,0 +1,4 @@
+trust $ show() \{ printf '[%s]\\n' "\$1"; } $
+trust $ show \$'it\\'s' $
+trust $ show \$'a\\x41\\101\\e[0m' | od -c | head -1 $
+exit(status())

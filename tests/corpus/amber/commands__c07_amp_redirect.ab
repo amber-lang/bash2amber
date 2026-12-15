@@ -1,0 +1,4 @@
+trust $ ls /nope_zzz &>/dev/null $
+echo("rc={status()}")
+trust $ echo visible &> /dev/null $
+echo("after")

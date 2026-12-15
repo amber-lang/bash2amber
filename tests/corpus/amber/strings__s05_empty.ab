@@ -1,0 +1,10 @@
+let e = ""
+echo("[{e}]")
+echo("[{e}]")
+echo("[ ]")
+let n = trust $ echo "" $
+echo("len={len(n)}")
+trust $ set -- "" x "" $
+trust $ echo "\$#" $
+trust $ echo "[\$1][\$2][\$3]" $
+exit(status())

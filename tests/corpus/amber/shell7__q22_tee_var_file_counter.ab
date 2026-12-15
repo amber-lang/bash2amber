@@ -1,0 +1,13 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let logf = "run.log"
+let written = 0
+for w in ["alpha", "beta", "gamma"] {
+    trust $ echo "\${nameof(w)}" | tee -a "\${nameof(logf)}" > /dev/null $
+    written = written + 1
+}
+trust $ echo "written=\${nameof(written)} lines=\$(wc -l < "\${nameof(logf)}" | tr -d ' ')" $
+trust $ cat "\${nameof(logf)}" | while IFS= read -r l; do printf '%s;' "\$\{l^^}"; done $
+echo("")
+trust cd("/")
+trust rm(d, true, true)

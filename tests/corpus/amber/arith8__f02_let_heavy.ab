@@ -1,0 +1,11 @@
+let i = 0
+let sum = 0
+for w in [4, 7, 9] {
+    sum = sum + w
+    i = i + 1
+}
+let prod = sum * i
+echo("{i} {sum} {prod}")
+sum = sum - 2
+sum = sum * 2
+echo(sum)

@@ -1,0 +1,4 @@
+let n = 4
+trust $ seq 1 \$(( {nameof(n)} * 2 )) | head -n \$(( {nameof(n)} - 1 )) $
+trust $ for i in \$(seq 0 \$(({nameof(n)} - 2))); do echo -n "\$i,"; done $
+echo("")

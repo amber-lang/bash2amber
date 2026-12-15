@@ -1,0 +1,8 @@
+let step = 0
+trust $ run() \{ {nameof(step)}=\$(({nameof(step)} + 1)); case \$1 in init) [ -d /nonexistent_dir_x ] && echo found || echo "no dir" ;; build) true ;; test) false ;; esac; } $
+for st in ["init", "build", "test"] {
+    trust $ run \${nameof(st)} && echo "ok \${nameof(st)}" || echo "fail \${nameof(st)}" $
+}
+echo("steps={step}")
+trust $ run build $
+exit(status())

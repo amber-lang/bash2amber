@@ -1,0 +1,6 @@
+let s = ""
+trust $ {nameof(s)}=\$'\\x41\\x42\\103\\t|\\e[0m|' $
+trust $ printf '%s\\n' "\${nameof(s)}" | od -An -c | tr -s ' ' $
+trust $ echo \$'bell\\a' | wc -c $
+trust $ printf '%s\\n' \$'it\\'s' "a\\\\b" $
+exit(status())

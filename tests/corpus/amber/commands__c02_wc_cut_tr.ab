@@ -1,0 +1,5 @@
+let line = "alpha:beta:gamma:delta"
+trust $ echo "\${nameof(line)}" | cut -d: -f2 | tr a-z A-Z $
+trust $ echo "\${nameof(line)}" | tr ':' '\\n' | wc -l | tr -d ' ' $
+trust $ echo "\${nameof(line)}" | cut -d: -f1,3 $
+exit(status())

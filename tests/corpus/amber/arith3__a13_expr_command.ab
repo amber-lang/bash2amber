@@ -1,0 +1,9 @@
+let x = 7
+trust $ expr "\${nameof(x)}" + 3 $
+trust $ expr \${nameof(x)} \\* 2 + 1 $
+let s = trust $ expr length "hello world" $
+echo("len={s}")
+trust $ expr substr hello 2 3 $
+trust $ expr 10 - 4 - 3 $
+trust $ expr "\${nameof(x)}" = 7 $
+exit(status())

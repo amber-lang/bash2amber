@@ -1,0 +1,5 @@
+trust $ get_port() \{ grep -E '^port=' <<< "\$1" | cut -d= -f2; } $
+let p = trust $ get_port "\$(printf 'host=x\\nport=8080\\n')" $
+echo("port={p}")
+trust $ get_port "nothing" || echo "fallback" $
+exit(status())

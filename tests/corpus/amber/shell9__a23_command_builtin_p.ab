@@ -1,0 +1,6 @@
+trust $ command -p printf 'pfx %s\\n' ok $
+trust $ builtin echo "builtin-echo" $
+trust $ command echo "command-echo" | tr a-z A-Z $
+trust $ echo_fn() \{ echo "fn:\$*"; } $
+trust $ command echo_fn 2>/dev/null || echo "no-fn-via-command" $
+exit(status())

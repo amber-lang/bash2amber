@@ -1,0 +1,7 @@
+trust $ inner_val() \{ echo "inner:\$*"; } $
+trust $ wrap() \{ inner_val "\$@" | tr ':' '='; } $
+let res = trust $ wrap x "y z" $
+echo("res={res}")
+trust $ outer() \{ local v; v=\$(wrap "\$@"); echo "outer got [\$v]"; } $
+trust $ outer 1 2 $
+exit(status())

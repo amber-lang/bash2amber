@@ -1,0 +1,6 @@
+let FOUND = [Text]
+trust $ scan() \{ {nameof(FOUND)}=(); local f; for f in "\$@"; do case \$f in *.txt) {nameof(FOUND)}+=("\$f") ;; esac; done; return \$\{#{nameof(FOUND)}[@]}; } $
+trust $ scan a.txt b.md c.txt d $
+trust $ echo "rc={status()} found=\$\{{nameof(FOUND)}[*]}" $
+trust $ scan $
+echo("rc={status()} found={len(FOUND)}")

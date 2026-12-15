@@ -1,0 +1,6 @@
+let a = "x\"y"
+let b = "'z"
+let c = "{a}{b}\"\\"
+echo("{c} {len(c)}")
+trust $ printf '%s\\n' "\${nameof(c)}" | od -c | head -1 $
+exit(status())

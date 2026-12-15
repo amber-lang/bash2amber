@@ -1,0 +1,7 @@
+let rec = "id=7;name=Ann Lee;tags=x,y"
+let name = trust $ echo "\${nameof(rec)}" | cut -d';' -f2 | cut -d= -f2 $
+echo("name=[{name}]")
+let tags = trust $ printf '%s' "\${nameof(rec)}" | tr ';' '\\n' | grep '^tags=' | cut -d= -f2 | tr ',' ' ' $
+echo("tags=[{tags}]")
+trust $ echo "\${nameof(rec)}" | awk -F';' '\{ split(\$2, kv, "="); print kv[1] ":" kv[2] }' $
+exit(status())

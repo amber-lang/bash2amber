@@ -1,0 +1,9 @@
+trust $ ! \{ true; } $
+echo("n1={status()}")
+trust $ ! \{ false; } $
+echo("n2={status()}")
+trust $ \{ false; true; } || echo "grp-or" $
+trust $ ! ( exit 3 ) $
+echo("n3={status()}")
+trust $ \{ ! false; } $
+echo("n4={status()}")

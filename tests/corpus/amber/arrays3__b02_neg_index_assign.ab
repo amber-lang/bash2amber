@@ -1,0 +1,5 @@
+let v = ["a", "b", "c", "d"]
+trust $ echo "last \$\{{nameof(v)}[-1]} second \$\{{nameof(v)}[-2]}" $
+trust $ {nameof(v)}[-1]=Z $
+trust $ echo "\$\{{nameof(v)}[*]}" $
+exit(status())

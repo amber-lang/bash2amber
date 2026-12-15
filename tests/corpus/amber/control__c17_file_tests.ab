@@ -1,0 +1,11 @@
+let t = trust $ mktemp -d $
+let f = "{t}/file.txt"
+let d = "{t}/sub"
+trust $ echo data > "\${nameof(f)}" $
+trust $ mkdir "\${nameof(d)}" $
+trust $ [ -f "\${nameof(f)}" ] && echo "regular" $
+trust $ [ -d "\${nameof(d)}" ] && echo "dir" $
+trust $ [ -e "\${nameof(t)}/none" ] || echo "no such" $
+trust $ [[ -e \${nameof(f)} && -s \${nameof(f)} ]] && echo "exists and nonempty" $
+trust $ [ -d "\${nameof(f)}" ] || echo "file is not dir" $
+trust rm(t, true, true)

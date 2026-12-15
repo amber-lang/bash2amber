@@ -1,0 +1,9 @@
+trust $ upper() \{ local s=\$1; echo "\$\{s^^}"; } $
+trust $ lower() \{ local s=\$1; echo "\$\{s,,}"; } $
+fun greet(arg1: Text, arg2: Text): Text {
+    return trust $ echo "Hello, \$(upper "\$1") and \$(lower "\$2")!" $
+}
+echo(greet("Bob", "ALICE"))
+let r = greet("x", "Y")
+trust $ echo "\${nameof(r)}" | tr 'a-z' 'A-Z' $
+exit(status())

@@ -1,0 +1,4 @@
+let n = 4
+if n + 2 == 6 {
+    echo("six")
+}

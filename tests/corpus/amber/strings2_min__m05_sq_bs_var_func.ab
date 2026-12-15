@@ -1,0 +1,4 @@
+fun wrap(v: Text) {
+    trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+}
+wrap("a b")

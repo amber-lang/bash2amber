@@ -1,0 +1,3 @@
+let arr = ["a b", "x"]
+trust $ echo "\$\{{nameof(arr)}[@]@Q}" $
+exit(status())

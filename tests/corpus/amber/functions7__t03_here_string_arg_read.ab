@@ -1,0 +1,9 @@
+fun split_pair(arg1: Text) {
+    let first = ""
+    let second = ""
+    trust $ read -r {nameof(first)} {nameof(second)} <<< "\$1" $
+    echo("first={first} second={second}")
+}
+split_pair("key   value with spaces")
+split_pair("single")
+split_pair("  lead trail  ")

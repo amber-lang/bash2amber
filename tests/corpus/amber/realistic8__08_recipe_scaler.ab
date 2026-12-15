@@ -1,0 +1,25 @@
+trust $ scale_qty() \{ local qty=\$1 factor=\$2; awk -v q="\$qty" -v f="\$factor" 'BEGIN \{ printf "%.2f", q * f }' | sed -E 's/\\.?0+\$//'; } $
+let recipe = ["flour|2.5|cup", "sugar|0.75|cup", "eggs|3|each", "milk|1.25|cup", "salt|0.5|tsp"]
+let servings_base = 4
+let servings_new = ""
+trust $ {nameof(servings_new)}=\$\{1:-6} $
+let factor = trust $ awk -v a="\${nameof(servings_new)}" -v b="\${nameof(servings_base)}" 'BEGIN \{ print a / b }' $
+echo("Scaling from {servings_base} to {servings_new} servings (x{factor})")
+echo("----------------------------------")
+let total_items = 0
+for row in recipe {
+    let name = ""
+    let qty = ""
+    let unit = ""
+    trust $ IFS='|' read -r {nameof(name)} {nameof(qty)} {nameof(unit)} <<< "\${nameof(row)}" $
+    let scaled = trust $ scale_qty "\${nameof(qty)}" "\${nameof(factor)}" $
+    trust $ printf '%-8s %6s %-5s\\n' "\${nameof(name)}" "\${nameof(scaled)}" "\${nameof(unit)}" $
+    total_items = total_items + 1
+}
+echo("----------------------------------")
+echo("ingredients: {total_items}")
+trust $ [ "\${nameof(servings_new)}" -gt 12 ] $
+if status() == 0 {
+    echo("warning: large batch, check pan size")
+    exit(2)
+}

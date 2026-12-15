@@ -1,0 +1,7 @@
+trust $ v="" $
+trust $ echo "[\$\{v:+set}] [\$\{v+set}] [\$\{v:-none}]" $
+let w = "x"
+trust $ echo "[\$\{{nameof(w)}:+yes}]" $
+trust $ echo "\$\{v:?must be set}" 2>/dev/null $
+echo("rc={status()}")
+echo("after")

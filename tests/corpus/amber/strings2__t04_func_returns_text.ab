@@ -1,0 +1,7 @@
+trust $ greet() \{ local who="\$1"; echo "Hello, \$who!"; } $
+let msg = trust $ greet "World" $
+echo("[{msg}]")
+let upper = trust $ echo "\${nameof(msg)}" | tr a-z A-Z $
+echo(upper)
+let nested = trust $ greet "\$(greet inner)" $
+echo(nested)

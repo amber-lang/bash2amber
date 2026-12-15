@@ -1,0 +1,15 @@
+let pass = [Text]
+let fail_var = [Text]
+fun check(arg1: Int, arg2: Text) {
+    if arg1 >= 50 {
+        pass += [arg2]
+    } else {
+        fail_var += [arg2]
+    }
+}
+check(70, "alpha")
+check(20, "beta")
+check(50, "gamma")
+trust $ echo "pass: \$\{{nameof(pass)}[*]}" $
+trust $ echo "fail: \$\{{nameof(fail_var)}[*]}" $
+echo("counts: {len(pass)} {len(fail_var)}")

@@ -1,0 +1,14 @@
+fun slugify(arg1: Text) {
+    let s = arg1
+    trust $ {nameof(s)}="\$\{{nameof(s)},,}" $
+    trust $ {nameof(s)}="\$\{{nameof(s)}// /-}" $
+    trust $ {nameof(s)}="\$\{{nameof(s)}//[^a-z0-9-]/}" $
+    while true {
+        trust $ [[ "\${nameof(s)}" == *--* ]] $
+        if status() != 0 { break }
+        trust $ {nameof(s)}="\$\{{nameof(s)}//--/-}" $
+    }
+    echo(s)
+}
+slugify("Hello World  From Bash!")
+slugify("  Multiple   Spaces--and_Symbols?? ")

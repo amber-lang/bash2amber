@@ -1,0 +1,9 @@
+trust $ declare -A hits $
+let ip = ""
+for ip_item in ["10.0.0.1", "10.0.0.2", "10.0.0.1", "10.0.0.1"] {
+    ip = ip_item
+    trust $ hits[\${nameof(ip)}]=\$(( \$\{hits[\${nameof(ip)}]:-0} + 1 )) $
+}
+for ip_2 in ["10.0.0.1", "10.0.0.2", "10.0.0.9"] {
+    trust $ echo "\${nameof(ip_2)} \$\{hits[\${nameof(ip_2)}]:-none}" $
+}

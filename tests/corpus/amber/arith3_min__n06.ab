@@ -1,0 +1,4 @@
+trust $ declare -i acc=0 $
+trust $ for w in 3 5 7; do (( acc += w )); done $
+trust $ echo "acc=\$acc" $
+exit(status())

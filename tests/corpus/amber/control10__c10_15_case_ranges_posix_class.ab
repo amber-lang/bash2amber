@@ -1,0 +1,21 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+for c in ["7", "x", "_", "A", "42"] {
+    if {
+        bash_glob_match(c, "[[:digit:]]") {
+            echo("{c} digit")
+        }
+        bash_glob_match(c, "[[:upper:]]") {
+            echo("{c} upper")
+        }
+        bash_glob_match(c, "[0-9][0-9]") {
+            echo("{c} two-digit")
+        }
+        bash_glob_match(c, "[[:alpha:]]") or c == "_" {
+            echo("{c} alpha-or-underscore")
+        }
+    }
+}

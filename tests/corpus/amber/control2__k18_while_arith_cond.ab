@@ -1,0 +1,10 @@
+let i = 10
+while i > 0 {
+    i = i - 3
+    if i < 4 and i != 0 {
+        echo("small i={i}")
+    } else {
+        echo("i={i}")
+    }
+}
+echo("exit loop at {i}")

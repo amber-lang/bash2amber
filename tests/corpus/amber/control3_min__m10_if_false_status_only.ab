@@ -1,0 +1,4 @@
+if false {
+    echo("h")
+}
+echo("s={0}")

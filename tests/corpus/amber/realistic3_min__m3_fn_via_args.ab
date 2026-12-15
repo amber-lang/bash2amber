@@ -1,0 +1,4 @@
+trust $ f() \{ echo hi; } $
+trust $ g() \{ "\$@"; } $
+trust $ g f $
+exit(status())

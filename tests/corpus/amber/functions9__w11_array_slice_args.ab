@@ -1,0 +1,5 @@
+trust $ sum() \{ local t=0 n; for n in "\$@"; do (( t += n )); done; echo "\$t"; } $
+let arr = [1, 2, 3, 4, 5]
+trust $ sum "\$\{{nameof(arr)}[@]:1:3}" $
+trust $ sum "\$\{{nameof(arr)}[@]: -2}" $
+exit(status())

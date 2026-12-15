@@ -1,0 +1,6 @@
+let i = 5
+trust $ echo "\$(({nameof(i)}++)) \$(({nameof(i)}++)) \${nameof(i)}" $
+trust $ echo "\$((++{nameof(i)})) \$((--{nameof(i)})) \${nameof(i)}" $
+let x = 0
+trust $ {nameof(x)}=\$(({nameof(i)} += 10)) $
+echo("x={x} i={i}")

@@ -1,0 +1,11 @@
+trust $ check() \{ grep -q "\$2" <<< "\$1"; } $
+fun wrapper(arg1: Text, arg2: Text): Null? {
+    trust $ check "\$1" "\$2" $
+    let rc = status()
+    echo("checked rc={rc}")
+    fail rc
+}
+trust wrapper("hello world", "world")
+echo("a={status()}")
+trust wrapper("hello world", "xyz")
+echo("b={status()}")

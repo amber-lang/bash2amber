@@ -1,0 +1,7 @@
+trust $ label() \{ case \$1 in 1) echo "one" ;; 2) echo "two words" ;; *) echo "" ;; esac; } $
+trust $ echo "A:\$\{x:-\$(label 1)}" $
+trust $ echo "B:\$\{x:-\$(label 3)}:" $
+trust $ echo "C:\$(label 2 | tr ' ' _)" $
+trust $ echo "D:\$\{#\$(label 2)}" 2>/dev/null $
+trust $ echo "E:\$(label 2)\$(label 1)" $
+exit(status())

@@ -1,0 +1,13 @@
+let state = "start"
+while not (state == "done") {
+    if {
+        state == "start" {
+            state = "middle"
+        }
+        state == "middle" {
+            state = "done"
+        }
+    }
+    echo("state={state}")
+}
+echo("final={state}")

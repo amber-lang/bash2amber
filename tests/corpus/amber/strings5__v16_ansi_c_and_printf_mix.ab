@@ -1,0 +1,6 @@
+let s = ""
+trust $ {nameof(s)}=\$'bell\\there\\x21 \\101\\\\' $
+trust $ printf '%s|\\n' "\${nameof(s)}" $
+trust $ printf '%q\\n' "\${nameof(s)}" $
+trust $ printf '%s\\n' \$'a\\\\nb' $
+exit(status())

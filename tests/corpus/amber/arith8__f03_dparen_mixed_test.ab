@@ -1,0 +1,14 @@
+let n = 10
+let k = 0
+while k < n {
+    if (k > 3) and (k < 9) {
+        echo("mid {k}")
+    } else {
+        if k >= 9 {
+            echo("late {k}")
+        } else {
+            echo("early {k}")
+        }
+    }
+    k = k + 3
+}

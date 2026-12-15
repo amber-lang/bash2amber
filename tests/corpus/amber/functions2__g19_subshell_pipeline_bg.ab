@@ -1,0 +1,6 @@
+trust $ gen() \{ echo "\$1-1"; echo "\$1-2"; } $
+trust $ ( gen sub ) $
+trust $ gen pipe | tr a-z A-Z | sort -r $
+trust $ gen bg & $
+trust $ wait $
+echo("done")

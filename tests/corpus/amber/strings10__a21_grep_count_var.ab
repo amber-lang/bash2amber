@@ -1,0 +1,12 @@
+let log = "ERROR disk
+INFO ok
+ERROR net
+WARN slow"
+let n = trust $ grep -c '^ERROR' <<< "\${nameof(log)}" $
+echo("errors={n}")
+trust $ grep -q WARN <<< "\${nameof(log)}" $
+if status() == 0 {
+    echo("has warn")
+}
+trust $ grep -v INFO <<< "\${nameof(log)}" | while read -r l; do echo "kept: \$l"; done $
+exit(status())

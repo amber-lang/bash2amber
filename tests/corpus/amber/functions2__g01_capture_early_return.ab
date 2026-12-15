@@ -1,0 +1,5 @@
+trust $ pick() \{ if [ "\$1" = "a" ]; then echo "alpha"; return 0; fi; echo "other"; return 1; } $
+let x = trust $ pick a $
+echo("x={x}")
+let y = trust $ pick b $
+echo("y={y} status={status()}")

@@ -44,6 +44,48 @@ fn converts_fixture(resource: &str) {
     }
 }
 
+/// Differential-testing corpus: scripts whose converted Amber was verified to
+/// behave exactly like Bash (output, errors and exit code) inside a throwaway
+/// container. Some of them touch the filesystem, so they are never executed
+/// here: the test only compares the converter output with the stored Amber.
+/// Run with `BLESS=1` to rewrite the stored Amber after an intended change.
+#[test_resources("tests/corpus/bash/*.sh")]
+fn converts_corpus_script(resource: &str) {
+    let source = fs::read_to_string(resource)
+        .unwrap_or_else(|err| panic!("Failed to read '{resource}': {err}"));
+
+    let output = convert_bash_to_amber(&source, Some(resource.to_string()))
+        .unwrap_or_else(|err| panic!("Failed to convert '{resource}': {err}"));
+
+    let stem = Path::new(resource)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .expect("Invalid corpus filename");
+    let expected_path = Path::new("tests/corpus/amber").join(format!("{stem}.ab"));
+
+    if env_flag_enabled("BLESS") {
+        fs::write(&expected_path, &output)
+            .unwrap_or_else(|err| panic!("Failed to write '{}': {err}", expected_path.display()));
+        return;
+    }
+
+    let expected = fs::read_to_string(&expected_path).unwrap_or_else(|err| {
+        panic!(
+            "Failed to read expected output '{}': {err}",
+            expected_path.display()
+        )
+    });
+
+    assert_eq!(
+        expected,
+        output,
+        "Converted output mismatch for '{}'. Expected file: '{}'. \
+         If the change is intended, re-verify the script's behavior and run with BLESS=1.",
+        resource,
+        expected_path.display()
+    );
+}
+
 fn expected_path_for(resource: &str) -> PathBuf {
     let input = Path::new(resource);
     let stem = input
@@ -195,7 +237,11 @@ fn is_executable_fixture(source: &str) -> bool {
 }
 
 fn compare_only_mode_enabled() -> bool {
-    let Ok(value) = std::env::var("TEST_COMPARE_ONLY") else {
+    env_flag_enabled("TEST_COMPARE_ONLY")
+}
+
+fn env_flag_enabled(name: &str) -> bool {
+    let Ok(value) = std::env::var(name) else {
         return false;
     };
 

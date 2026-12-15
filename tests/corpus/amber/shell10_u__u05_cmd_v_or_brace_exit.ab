@@ -1,0 +1,7 @@
+trust $ command -v definitely_not_a_cmd_zz >/dev/null || \{ echo "missing tool"; } $
+trust $ command -v sh >/dev/null && echo "have sh" $
+trust $ need() \{ command -v "\$1" >/dev/null 2>&1 || \{ echo "need \$1" >&2; return 1; }; } $
+trust $ need zz_nope $
+echo("rc={status()}")
+trust $ need printf $
+echo("rc={status()}")

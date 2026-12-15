@@ -1,0 +1,39 @@
+let name_month = ["x", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+let name_day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+trust $ describe_field() \{ local value=\$1 label=\$2 min=\$3 max=\$4; case \$value in '*') echo "every \$label" ;; */*) local step=\$\{value#*/}; echo "every \$step \$\{label}s" ;; *-*) local lo=\$\{value%-*} hi=\$\{value#*-}; echo "\$label \$lo through \$hi" ;; *,*) echo "\$label in \{\$\{value//,/, }}" ;; *) if (( value < min || value > max )); then echo "INVALID \$label: \$value"; return 1; fi; echo "\$label \$value" ;; esac; } $
+fun explain(expr: Text): Null? {
+    let f = [Text]
+    trust $ read -r -a {nameof(f)} <<< "\${nameof(expr)}" $
+    if len(f) != 5 {
+        echo("error: expected 5 fields, got {len(f)}")
+        fail 1
+    }
+    let minute = ""
+    trust $ local {nameof(minute)}=\$\{{nameof(f)}[0]} $
+    let hour = ""
+    trust $ local {nameof(hour)}=\$\{{nameof(f)}[1]} $
+    let dom = ""
+    trust $ local {nameof(dom)}=\$\{{nameof(f)}[2]} $
+    let month = ""
+    trust $ local {nameof(month)}=\$\{{nameof(f)}[3]} $
+    let dow = ""
+    trust $ local {nameof(dow)}=\$\{{nameof(f)}[4]} $
+    let out = ""
+    trust $ local {nameof(out)}="at minute \$(describe_field "\${nameof(minute)}" minute 0 59)" $
+    trust $ {nameof(out)}+=", hour: \$(describe_field "\${nameof(hour)}" hour 0 23)" $
+    if month != "*" {
+        trust $ {nameof(out)}+=", months: \$\{{nameof(name_month)}[\$\{{nameof(month)}%%-*}]:-\${nameof(month)}}" $
+    }
+    trust $ [[ \${nameof(dow)} == [0-6] ]] $
+    if status() == 0 {
+        trust $ {nameof(out)}+=" on \$\{{nameof(name_day)}[\${nameof(dow)}]}" $
+    }
+    echo(out)
+}
+for e in ["30 9 * * 1", "*/15 * * * *", "0 0-5 1,15 * *", "0 12 * 3 *", "5 * * * 6", "70 1 * * *", "1 2 3"] {
+    trust $ printf '%-18s => ' "\${nameof(e)}" $
+    trust explain(e)
+    if status() != 0 {
+        echo("  (rejected)")
+    }
+}

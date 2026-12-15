@@ -1,0 +1,6 @@
+trust $ list_users() \{ printf '%s\\n' carol alice bob; } $
+let users = [Text]
+trust $ mapfile -t {nameof(users)} < <(list_users | sort) $
+trust $ echo "\$\{{nameof(users)}[*]}" $
+trust $ echo "first=\$\{{nameof(users)}[0]} count=\$\{#{nameof(users)}[@]}" $
+exit(status())

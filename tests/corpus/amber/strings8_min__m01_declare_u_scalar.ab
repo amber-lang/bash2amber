@@ -1,0 +1,3 @@
+trust $ declare -u w=abc $
+trust $ echo "\$w" $
+exit(status())

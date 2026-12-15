@@ -1,0 +1,10 @@
+let v = "a b"
+trust $ set -- \${nameof(v)} $
+trust $ echo "\$#" $
+let w = "\"quoted\""
+echo(w)
+echo(w)
+let q = "it's"
+echo(q)
+trust $ printf '%s\\n' \$\{{nameof(q)}/\\'/} $
+exit(status())

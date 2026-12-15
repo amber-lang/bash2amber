@@ -1,0 +1,17 @@
+fun kind(arg1: Text): Null? {
+    if {
+        arg1 == "-h" or arg1 == "--help" {
+            return null
+        }
+        arg1 == "-v" or arg1 == "--verbose" or arg1 == "--debug" {
+            fail 3
+        }
+        else {
+            fail 1
+        }
+    }
+}
+for a in ["-h", "--debug", "foo"] {
+    trust kind(a)
+    echo("{a} -> {status()}")
+}

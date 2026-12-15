@@ -1,0 +1,15 @@
+let arr = [4, 9, 13, 20, 25]
+let i = 0
+let found = 0
+let n = 20
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(arr)}[@]} && {nameof(found)} == 0 )); } $
+    if status() != 0 { break }
+    trust $ \{ (( {nameof(arr)}[{nameof(i)}] == {nameof(n)} )); } $
+    if status() == 0 {
+        found = 1
+        echo("found at {i}")
+    }
+    i = i + 1
+}
+echo("found={found} i={i}")

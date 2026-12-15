@@ -1,0 +1,6 @@
+let msg = "hello   big world"
+trust $ echo \${nameof(msg)} $
+echo(msg)
+trust $ printf '%s\\n' \${nameof(msg)} $
+trust $ printf '%s\\n' "\${nameof(msg)}" | wc -w $
+exit(status())

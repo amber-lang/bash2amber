@@ -1,0 +1,4 @@
+trust $ echo "piped data" | cat /dev/stdin $
+trust $ echo "to stderr" > /dev/stderr $
+trust $ echo "to fd" >&2 $
+exit(status())

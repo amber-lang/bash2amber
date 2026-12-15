@@ -1,0 +1,6 @@
+trust $ classify() \{ case \$\{1:-} in "") echo "empty" ;; *[!0-9]*) echo "text:\$1" ;; *) echo "num:\$1" ;; esac; } $
+trust $ classify "" $
+trust $ classify 42 $
+trust $ classify "4x" $
+trust $ classify $
+exit(status())

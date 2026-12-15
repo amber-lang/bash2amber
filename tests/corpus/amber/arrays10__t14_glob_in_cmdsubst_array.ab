@@ -1,0 +1,12 @@
+trust $ cd "\$(mktemp -d)" || exit 1 $
+trust $ touch a.txt b.txt c.log $
+let files = [Text]
+trust $ {nameof(files)}=( \$(echo *.txt) ) $
+trust $ echo "\$\{#{nameof(files)}[@]}: \$\{{nameof(files)}[*]}" $
+let logs = [Text]
+trust $ {nameof(logs)}=( *.log ) $
+trust $ echo "\$\{{nameof(logs)}[0]}" $
+let none = [Text]
+trust $ {nameof(none)}=( *.zip ) $
+trust $ echo "\$\{#{nameof(none)}[@]} \$\{{nameof(none)}[0]}" $
+exit(status())

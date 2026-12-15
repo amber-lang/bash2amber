@@ -1,0 +1,10 @@
+let x = trust $ echo hi; exit 2 $
+echo("a={status()} [{x}]")
+let y = ""
+trust $ {nameof(y)}=`ls /nonexistent_qq 2>/dev/null` $
+echo("b={status()} [{y}]")
+let z = trust $ true $
+let w = trust $ false $
+echo("c={status()} [{z}][{w}]")
+let q = trust $ exit 3 $
+echo("d={0}")

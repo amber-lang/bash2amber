@@ -1,0 +1,8 @@
+let url = "https://a/b"
+let rest = ""
+trust $ {nameof(rest)}=\$\{{nameof(url)}#*://} $
+trust $ [[ \${nameof(rest)} == *b* ]] $
+if status() == 0 {
+    trust $ {nameof(rest)}=\$\{{nameof(rest)}%%b*} $
+}
+echo("rest={rest}")

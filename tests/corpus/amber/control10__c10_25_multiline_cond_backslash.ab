@@ -1,0 +1,10 @@
+let a = "x"
+let b = ""
+if ((a != "") and (b == "")) or (false) {
+    echo("cond ok")
+}
+let n = 0
+while (n < 2) and (a == "x") {
+    n = n + 1
+    echo("n={n}")
+}

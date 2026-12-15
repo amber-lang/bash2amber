@@ -1,0 +1,7 @@
+trust $ unset x $
+trust $ echo "\$\{x:-a}b}" $
+trust $ echo "\$\{x:-\{}}" $
+trust $ y="" $
+trust $ echo "\$\{y:-'quoted default'}" $
+trust $ echo "\$\{x:+alt}|\$\{y-none}|" $
+exit(status())

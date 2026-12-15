@@ -1,0 +1,25 @@
+let tmp = trust $ mktemp -d $
+trust cd(tmp)
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > words.txt $
+trust $ grep -q beta words.txt 2>/dev/null $
+if status() == 0 {
+    echo("found beta")
+}
+trust $ grep -q delta words.txt 2>/dev/null $
+if status() == 0 {
+    echo("found delta")
+} else {
+    echo("no delta")
+}
+trust $ grep -q alpha missing.txt 2>/dev/null $
+if status() == 0 {
+    echo("impossible")
+} else {
+    echo("missing file handled")
+}
+trust $ grep -c gamma words.txt >/dev/null $
+if status() != 0 {
+    echo("bad")
+} else {
+    echo("count ok")
+}

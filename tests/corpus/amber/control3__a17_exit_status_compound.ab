@@ -1,0 +1,23 @@
+trust $ \{ true; false; } $
+echo("grp={status()}")
+trust $ ( true; false ) $
+echo("sub={status()}")
+trust $ \{ false; } $
+if status() == 0 {
+    echo("y")
+} else {
+    echo("ifgrp={status()}")
+}
+while false {
+    trust $ : $
+}
+echo("while={0}")
+trust $ for i in ; do :; done $
+echo("for-empty={0}")
+if {
+    "x" == "y" {
+    }
+}
+echo("case-nomatch={0}")
+trust $ [[ -n "" ]] $
+echo("dbl={status()}")

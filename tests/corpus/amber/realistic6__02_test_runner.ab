@@ -1,0 +1,34 @@
+let PASS = 0
+let FAIL = 0
+let SKIP = 0
+trust $ assert_eq() \{ if [ "\$1" == "\$2" ]; then return 0; fi; echo "    expected [\$2] got [\$1]" >&2; return 1; } $
+trust $ assert_contains() \{ case "\$1" in *"\$2"*) return 0 ;; esac; echo "    '\$1' does not contain '\$2'" >&2; return 1; } $
+trust $ test_upper() \{ assert_eq "\$(echo abc | tr a-z A-Z)" "ABC"; } $
+trust $ test_len() \{ local s="hello world"; assert_eq "\$\{#s}" 11; } $
+trust $ test_split() \{ local IFS=,; local -a parts=( a,b,c ); assert_eq "\$\{#parts[@]}" 3; } $
+trust $ test_contains() \{ assert_contains "foobar" "oba"; } $
+trust $ test_broken() \{ assert_eq "x" "y"; } $
+trust $ test_skipped() \{ {nameof(SKIP)}=\$(({nameof(SKIP)} + 1)); return 2; } $
+trust $ test_math() \{ assert_eq \$(( (7 * 6) % 5 )) 2; } $
+fun run_test(name: Text) {
+    trust $ echo -n "RUN  \${nameof(name)} ... " $
+    trust $ \${nameof(name)} $
+    if {
+        "{status()}" == "0" {
+            echo("pass")
+            PASS = PASS + 1
+        }
+        "{status()}" == "2" {
+            echo("skip")
+        }
+        else {
+            echo("FAIL")
+            FAIL = FAIL + 1
+        }
+    }
+}
+for t in ["test_upper", "test_len", "test_split", "test_contains", "test_broken", "test_skipped", "test_math"] {
+    run_test(t)
+}
+trust $ printf 'passed=%d failed=%d skipped=%d\\n' "\${nameof(PASS)}" "\${nameof(FAIL)}" "\${nameof(SKIP)}" $
+exit(FAIL)

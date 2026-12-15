@@ -1,0 +1,6 @@
+trust $ pick() \{ local x; for x in red green blue; do [[ \$x == "\$1" ]] && \{ echo "idx-\$x"; return 0; }; done; echo "none"; return 1; } $
+for c in ["green", "pink"] {
+    let r = trust $ pick "\${nameof(c)}" $
+    let rc = status()
+    echo("c={c} r={r} rc={rc}")
+}

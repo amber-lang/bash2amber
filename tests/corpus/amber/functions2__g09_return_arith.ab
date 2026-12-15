@@ -1,0 +1,9 @@
+fun code(x: Int): Null? {
+    fail x * 2 + 1
+}
+trust code(0)
+echo("c0={status()}")
+trust code(3)
+echo("c3={status()}")
+trust code(10)
+echo("c10={status()}")

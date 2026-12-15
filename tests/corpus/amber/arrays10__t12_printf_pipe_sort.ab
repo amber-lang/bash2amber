@@ -1,0 +1,6 @@
+let fruits = ["pear", "apple", "fig", "banana"]
+trust $ printf '%s\\n' "\$\{{nameof(fruits)}[@]}" | sort | while read -r f; do echo "fruit=\$f"; done $
+let sorted = [Text]
+trust $ {nameof(sorted)}=(\$(printf '%s\\n' "\$\{{nameof(fruits)}[@]}" | sort)) $
+trust $ echo "first=\$\{{nameof(sorted)}[0]} last=\$\{{nameof(sorted)}[-1]}" $
+exit(status())

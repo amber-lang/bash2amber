@@ -1,0 +1,11 @@
+let q = ["a", "b", "c"]
+while len(q) > 0 {
+    let item = ""
+    trust $ {nameof(item)}=\$\{{nameof(q)}[0]} $
+    trust $ {nameof(q)}=("\$\{{nameof(q)}[@]:1}") $
+    echo("item={item} left={len(q)}")
+    if item == "b" {
+        q += ["d"]
+    }
+}
+echo("final={len(q)}")

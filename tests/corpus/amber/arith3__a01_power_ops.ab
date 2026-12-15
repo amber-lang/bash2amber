@@ -1,0 +1,8 @@
+trust $ echo \$(( 2 ** 10 )) $
+trust $ echo \$(( 3 ** 0 )) $
+let b = 2
+let e = 5
+trust $ echo \$(( {nameof(b)} ** {nameof(e)} + 1 )) $
+trust $ echo \$(( (-2) ** 3 )) $
+trust $ echo \$(( 2 ** 3 ** 2 )) $
+exit(status())

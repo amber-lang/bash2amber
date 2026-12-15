@@ -1,0 +1,18 @@
+fun find_pair(arg1: Int) {
+    let i = ""
+    let j = ""
+    for i_2 in [1, 2, 3, 4] {
+        for j_2 in [1, 2, 3, 4] {
+            if i_2 * j_2 == arg1 {
+                echo("found {i_2} x {j_2}")
+                trust $ break 2 $
+            }
+            if j_2 > i_2 {
+                trust $ continue 2 $
+            }
+        }
+    }
+    echo("end")
+}
+find_pair(6)
+find_pair(12)

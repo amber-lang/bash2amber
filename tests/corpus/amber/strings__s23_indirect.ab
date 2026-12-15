@@ -1,0 +1,4 @@
+trust $ target=hello $
+trust $ ref=target $
+trust $ echo "\$\{!ref}" $
+exit(status())

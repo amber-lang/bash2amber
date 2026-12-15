@@ -1,0 +1,7 @@
+trust $ grade() \{ local n=\$1; if (( n >= 90 )); then echo A; else if (( n >= 80 )); then echo B; else if (( n >= 70 )); then return 3; else echo F; return 9; fi; fi; fi; } $
+for s in [95, 85, 75, 10] {
+    let g = trust $ grade \${nameof(s)} $
+    echo("score {s} grade=[{g}] rc={status()}")
+}
+trust $ grade 75 $
+echo("rc75={status()}")

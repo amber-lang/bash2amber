@@ -1,0 +1,7 @@
+let arr = [Text]
+arr += ["a", "b"]
+arr += ["c d"]
+trust $ {nameof(arr)}[1]+=X $
+echo(len(arr))
+trust $ printf '[%s]\\n' "\$\{{nameof(arr)}[@]}" $
+exit(status())

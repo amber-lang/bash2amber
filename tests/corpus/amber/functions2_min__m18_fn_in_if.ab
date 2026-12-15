@@ -1,0 +1,5 @@
+if true {
+    trust $ f() \{ echo x; } $
+}
+trust $ f $
+exit(status())

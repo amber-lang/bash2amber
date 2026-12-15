@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ printf 'x\\n\\n\\n' > "\${nameof(d)}/f" $
+let v = trust $ cat "\${nameof(d)}/f" $
+echo("[{v}]")
+let w = trust $ cat "\${nameof(d)}/f"; echo . $
+echo("[{w}]")
+echo(len(v))
+trust rm(d, true, true)

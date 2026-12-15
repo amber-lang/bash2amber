@@ -1,0 +1,7 @@
+let count = 0
+trust $ until [ "\${nameof(count)}" -ge 100 ]; do read -r cmd || break; {nameof(count)}=\$(({nameof(count)}+1)); case "\$cmd" in skip) continue ;; quit) echo "quit at \${nameof(count)}"; break ;; esac; echo "cmd \${nameof(count)}: \$cmd"; done <<<'go
+skip
+go
+quit
+never' $
+echo("count={count}")

@@ -1,0 +1,9 @@
+let v = "5"
+echo((v as Int) + 1)
+v = "abc"
+echo("v={v}")
+trust $ {nameof(v)}=\$(( \$\{#{nameof(v)}} * 2 )) $
+echo("v={v}")
+v = v + "7"
+echo("v={v}")
+echo((v as Int) + 1)

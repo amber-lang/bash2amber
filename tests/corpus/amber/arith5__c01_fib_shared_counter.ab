@@ -1,0 +1,6 @@
+let calls = 0
+trust $ fib() \{ {nameof(calls)}=\$(({nameof(calls)} + 1)); local n=\$1; if (( n < 2 )); then echo "\$n"; return; fi; local a b; a=\$(fib \$((n - 1))); b=\$(fib \$((n - 2))); echo \$((a + b)); } $
+for i in [0, 1, 5, 8] {
+    trust $ echo "fib(\${nameof(i)})=\$(fib \${nameof(i)})" $
+}
+echo("calls={calls}")

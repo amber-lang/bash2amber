@@ -1,0 +1,6 @@
+let name = ""
+trust $ read -r -p "Enter name: " {nameof(name)} < /dev/null $
+trust $ echo "name=[\$\{{nameof(name)}:-none}]" $
+let other = ""
+trust $ read -r -p "Other: " {nameof(other)} <<< "given" $
+echo("other={other}")

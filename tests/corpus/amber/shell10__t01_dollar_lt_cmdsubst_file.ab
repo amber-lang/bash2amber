@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ printf 'hello\\nworld\\n' > "\${nameof(d)}/g.txt" $
+let content = trust $ < "\${nameof(d)}/g.txt" $
+echo("[{content}]")
+trust $ echo "\$\{{nameof(content)}//\$'\\n'/,}" $
+exit(status())

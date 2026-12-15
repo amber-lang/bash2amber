@@ -1,0 +1,6 @@
+let arr = ["zero", "one", "two"]
+let i = 0
+trust $ echo "\$\{{nameof(arr)}[({nameof(i)}>0)?1:0]} \$\{{nameof(arr)}[({nameof(i)}==0)?2:1]}" $
+i = 3
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}>2 ? 0 : 1]}" $
+exit(status())

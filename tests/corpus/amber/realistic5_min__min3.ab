@@ -1,0 +1,3 @@
+trust $ set -- -in x $
+trust $ echo "\$#: \$1 \$2" $
+exit(status())

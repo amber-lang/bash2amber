@@ -1,0 +1,6 @@
+trust $ report() \{ local name=\$1; printf 'report for %s\\n' "\$name"; printf 'status: %s\\n' ok; } $
+trust $ report alpha > r1.txt $
+trust $ report beta >> r1.txt $
+trust $ wc -l < r1.txt $
+trust $ sed -n '2p' r1.txt $
+exit(status())

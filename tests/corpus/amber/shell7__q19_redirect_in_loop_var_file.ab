@@ -1,0 +1,12 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let f = ""
+for i in [1, 2, 3] {
+    f = "part_{i}.txt"
+    trust $ printf 'line %s\\n' "\${nameof(i)}" > "\${nameof(f)}" $
+}
+trust $ for {nameof(f)} in part_*.txt; do read -r first < "\${nameof(f)}"; echo "\${nameof(f)} -> \$first"; done $
+trust $ cat part_1.txt part_3.txt > "merged.txt" $
+trust $ wc -l < merged.txt $
+trust cd("/")
+trust rm(d, true, true)

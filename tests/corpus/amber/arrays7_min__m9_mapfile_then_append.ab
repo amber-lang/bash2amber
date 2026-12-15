@@ -1,0 +1,6 @@
+let f = [Text]
+trust $ mapfile -t {nameof(f)} <<< "a
+b" $
+f += ["c"]
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())

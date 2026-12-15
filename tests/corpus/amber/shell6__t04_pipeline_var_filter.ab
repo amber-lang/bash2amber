@@ -1,0 +1,6 @@
+let filter = "grep -v skip | sort -r"
+trust $ printf 'beta\\nskip me\\nalpha\\ngamma\\n' | \${nameof(filter)} $
+let count_cmd = "wc -l"
+let n = trust $ printf 'a\\nb\\n' | \${nameof(count_cmd)} $
+trust $ echo "n=\$\{{nameof(n)}// /}" $
+exit(status())

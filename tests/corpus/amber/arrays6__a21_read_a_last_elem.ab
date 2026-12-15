@@ -1,0 +1,11 @@
+let line = "one two  three four"
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
+let last = ""
+trust $ {nameof(last)}=\$\{{nameof(parts)}[\$\{#{nameof(parts)}[@]}-1]} $
+echo("last={last} count={len(parts)}")
+let n = 0
+for p in parts {
+    trust $ {nameof(n)}=\$(({nameof(n)} + \$\{#{nameof(p)}})) $
+}
+echo("chars={n}")

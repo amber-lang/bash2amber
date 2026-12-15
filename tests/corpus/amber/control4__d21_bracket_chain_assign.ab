@@ -1,0 +1,19 @@
+let n = 5
+let res = ""
+if n > 3 {
+    res = "big"
+} else {
+    res = "small"
+}
+echo("res={res}")
+let res2 = ""
+if n > 9 {
+    res2 = "big"
+} else {
+    res2 = "small"
+}
+echo("res2={res2}")
+let flag = ""
+trust $ [ -d /nonexistent_qq ] || [ \${nameof(n)} -eq 5 ] && {nameof(flag)}=1 $
+trust $ echo "flag=\$\{{nameof(flag)}:-0}" $
+exit(status())

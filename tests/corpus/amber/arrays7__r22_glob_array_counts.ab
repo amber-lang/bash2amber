@@ -1,0 +1,11 @@
+trust $ touch b.txt a.txt c.log d.txt $
+let txt = [Text]
+trust $ {nameof(txt)}=(*.txt) $
+let log = [Text]
+trust $ {nameof(log)}=(*.log) $
+echo("txt={len(txt)} log={len(log)}")
+trust $ echo "\$\{{nameof(txt)}[*]}" $
+let none = [Text]
+trust $ {nameof(none)}=(*.zip) $
+trust $ echo "none=\$\{#{nameof(none)}[@]} first=\$\{{nameof(none)}[0]}" $
+exit(status())

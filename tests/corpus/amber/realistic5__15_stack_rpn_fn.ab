@@ -1,0 +1,20 @@
+trust $ set -f $
+let stack = [Text]
+trust $ push() \{ {nameof(stack)}+=("\$1"); } $
+trust $ pop() \{ if (( \$\{#{nameof(stack)}[@]} == 0 )); then echo "stack underflow" >&2; return 1; fi; REPLY=\$\{{nameof(stack)}[-1]}; unset '{nameof(stack)}[-1]'; } $
+trust $ op_add() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a + b)); } $
+trust $ op_sub() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a - b)); } $
+trust $ op_mul() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; push \$((a * b)); } $
+trust $ op_div() \{ pop; local b=\$REPLY; pop; local a=\$REPLY; if (( b == 0 )); then echo "division by zero" >&2; return 2; fi; push \$((a / b)); } $
+trust $ declare -A ops=([+]=op_add [-]=op_sub [x]=op_mul [/]=op_div) $
+trust $ eval_rpn() \{ {nameof(stack)}=(); local tok; for tok in \$1; do if [[ -n \$\{ops[\$tok]:-} ]]; then \$\{ops[\$tok]} || return \$?; else if [[ \$tok =~ ^-?[0-9]+\$ ]]; then push "\$tok"; else echo "bad token: \$tok" >&2; return 3; fi; fi; done; pop && echo "\$\{REPLY}"; } $
+let out = ""
+for expr in ["3 4 + 2 x", "10 2 8 * + 3 -", "1 0 /", "5 +", "2 3 ^"] {
+    trust $ printf '%-14s => ' "\${nameof(expr)}" $
+    trust $ {nameof(out)}=\$(eval_rpn "\${nameof(expr)}" 2>&1) $
+    if status() == 0 {
+        echo(out)
+    } else {
+        echo("error ({status()}): {out}")
+    }
+}

@@ -1,0 +1,6 @@
+trust $ gen() \{ local -a out=(); local n=\$1 k; for (( k = 1; k <= n; k++ )); do out+=("row \$k"); done; printf '%s\\n' "\$\{out[@]}"; } $
+let rows = [Text]
+trust $ mapfile -t {nameof(rows)} < <(gen 3) $
+echo("rows={len(rows)}")
+trust $ echo "last=\$\{{nameof(rows)}[-1]}" $
+exit(status())

@@ -1,0 +1,4 @@
+trust $ IFS=, $
+for w in ["a,b"] {
+    echo(w)
+}

@@ -1,0 +1,5 @@
+let val = "global"
+trust $ outer() \{ local {nameof(val)}=outer; inner; echo "outer sees: \${nameof(val)}"; } $
+trust $ inner() \{ echo "inner sees: \${nameof(val)}"; {nameof(val)}=changed; } $
+trust $ outer $
+echo("global now: {val}")

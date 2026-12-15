@@ -1,0 +1,10 @@
+fun push(arg1: Text, arg2: Text) {
+    trust $ local -n _arr=\$1 $
+    trust $ _arr+=("\$2") $
+}
+trust $ fruits=(apple) $
+push("fruits", "banana")
+push("fruits", "cherry pie")
+trust $ echo "\$\{#fruits[@]}" $
+trust $ printf '<%s>\\n' "\$\{fruits[@]}" $
+exit(status())

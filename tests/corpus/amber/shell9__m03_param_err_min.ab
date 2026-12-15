@@ -1,0 +1,3 @@
+trust $ name="" $
+trust $ echo "\$\{name:?name is required}" $
+exit(status())

@@ -1,0 +1,11 @@
+let i = 0
+i = 10
+while i > 0 {
+    trust $ echo -n "\${nameof(i)} " $
+    i = i - 4
+}
+echo("")
+for i_2 in -2..=2 {
+    trust $ echo -n "\${nameof(i_2)} " $
+}
+echo("")

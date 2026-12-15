@@ -1,0 +1,8 @@
+fun f(arg1: Text) {
+    trust $ local -u up="\$1" $
+    trust $ local -l low $
+    trust $ low="\$1" $
+    trust $ printf '%s %s\\n' "\$up" "\$low" $
+}
+f("MixEd case")
+f("abc-XYZ")

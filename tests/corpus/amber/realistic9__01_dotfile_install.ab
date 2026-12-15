@@ -1,0 +1,38 @@
+trust $ set -u $
+let DRY_RUN = 0
+trust $ usage() \{ echo "usage: \$0 [-n] [-h HOME]" >&2; exit 2; } $
+while true {
+    trust $ getopts ":nh:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in n) {nameof(DRY_RUN)}=1 ;; h) TARGET_HOME=\$OPTARG ;; *) usage ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ TARGET_HOME=\$\{TARGET_HOME:-\$(mktemp -d)} $
+trust $ trap 'rm -rf "\$REPO" "\$TARGET_HOME"' EXIT $
+trust $ REPO=\$(mktemp -d) $
+let FILES = ["bashrc", "gitconfig", "vimrc", "config/nvim/init.lua"]
+let f = ""
+for f_item in FILES {
+    f = f_item
+    trust $ mkdir -p "\$REPO/\$(dirname "\${nameof(f)}")" $
+    trust $ printf '# %s\\n' "\${nameof(f)}" > "\$REPO/\${nameof(f)}" $
+}
+trust $ mkdir -p "\$TARGET_HOME/config/nvim" $
+trust $ echo "old vimrc" > "\$TARGET_HOME/vimrc" $
+trust $ link_one() \{ local src=\$1 dst=\$2; if [[ -L \$dst ]]; then echo "skip (already linked): \$\{dst#"\$TARGET_HOME"/}"; return 0; fi; if [[ -e \$dst ]]; then echo "backup: \$\{dst#"\$TARGET_HOME"/} -> \$\{dst#"\$TARGET_HOME"/}.bak"; (( {nameof(DRY_RUN)} )) || mv "\$dst" "\$dst.bak"; fi; echo "link: \$\{dst#"\$TARGET_HOME"/}"; if (( ! {nameof(DRY_RUN)} )); then ln -s "\$src" "\$dst"; fi; } $
+let count = 0
+for f_item in FILES {
+    f = f_item
+    let dst = ""
+    trust $ {nameof(dst)}="\$TARGET_HOME/.\$\{{nameof(f)}##*/}" $
+    if f == "config/nvim/init.lua" {
+        trust $ {nameof(dst)}="\$TARGET_HOME/config/nvim/init.lua" $
+    }
+    trust $ link_one "\$REPO/\${nameof(f)}" "\${nameof(dst)}" $
+    count = count + 1
+}
+echo("processed {count} file(s), dry_run={DRY_RUN}")
+if not (DRY_RUN != 0) {
+    trust $ for {nameof(f)} in "\$TARGET_HOME"/.*; do [[ -L \${nameof(f)} ]] && echo "\$(basename "\${nameof(f)}") is a symlink"; done | sort $
+}
+exit(0)

@@ -1,0 +1,6 @@
+let words = [Text]
+trust $ read -r -d '' -a {nameof(words)} <<<'one two
+three' $
+echo(len(words))
+trust $ echo "\$\{{nameof(words)}[2]}" $
+exit(status())

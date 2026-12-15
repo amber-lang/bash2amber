@@ -1,0 +1,18 @@
+trust $ [[ 10 < 9 ]] $
+if status() == 0 {
+    echo("lex10<9")
+} else {
+    echo("lex10>=9")
+}
+if 10 < 9 {
+    echo("num10<9")
+} else {
+    echo("num10>=9")
+}
+let a = 10
+let b = 9
+if a > b {
+    echo("numeric gt")
+}
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] && echo "string gt" || echo "string not gt" $
+exit(status())

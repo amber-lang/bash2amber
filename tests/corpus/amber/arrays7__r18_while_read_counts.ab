@@ -1,0 +1,8 @@
+let counts = [Int]
+trust $ while IFS= read -r line; do (( {nameof(counts)}[\$\{#line}]++ )); done <<<'abc
+de
+
+fghij
+kl' $
+trust $ for k in "\$\{!{nameof(counts)}[@]}"; do echo "\$k: \$\{{nameof(counts)}[k]}"; done $
+exit(status())

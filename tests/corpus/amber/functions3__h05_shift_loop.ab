@@ -1,0 +1,6 @@
+trust $ sum_all() \{ local total=0; while [ \$# -gt 0 ]; do total=\$((total + \$1)); shift; done; echo "\$total"; } $
+let x = 0
+trust $ {nameof(x)}=\$(sum_all 1 2 3 4) $
+echo("sum: {x}")
+trust $ echo "direct: \$(sum_all 10 20)" $
+exit(status())

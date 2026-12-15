@@ -1,0 +1,10 @@
+trust $ set -u $
+let LOGFILE = ""
+trust $ log() \{ printf '%s\\n' "\$*" >> "\${nameof(LOGFILE)}"; } $
+LOGFILE = $ mktemp $ failed(code) { exit(code) }
+trust $ run_step() \{ local name=\$1; shift; log "start \$name"; "\$@" > /dev/null 2>&1 || \{ log "fail \$name"; return 0; }; log "ok \$name"; } $
+$ set -e; run_step a true; set +e $ failed(code) { exit(code) }
+$ set -e; run_step b false; set +e $ failed(code) { exit(code) }
+$ set -e; run_step c ls /nonexistent_zz; set +e $ failed(code) { exit(code) }
+$ set -e; sort "\${nameof(LOGFILE)}" | uniq -c | sed 's/^ *//'; set +e $ failed(code) { exit(code) }
+rm(LOGFILE, false, true) failed(code) { exit(code) }

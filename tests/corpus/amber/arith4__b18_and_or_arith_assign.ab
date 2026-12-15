@@ -1,0 +1,5 @@
+let n = 0
+trust $ \{ (( {nameof(n)} += 5 )) && echo "n now \${nameof(n)}"; } $
+trust $ \{ (( {nameof(n)} > 10 )) && echo "huge" || (( {nameof(n)} -= 1 )) && echo "n=\${nameof(n)}"; } $
+trust $ m=\$(( {nameof(n)} * 2 )) && echo "m=\$m" $
+exit(status())

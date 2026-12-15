@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'file-line\\n' > f.txt $
+trust $ printf 'stdin-line\\n' | cat f.txt - f.txt $
+trust $ printf 'piped\\n' | cat -n - | sed 's/ *//' $
+trust cd("/")
+trust rm(d, true, true)

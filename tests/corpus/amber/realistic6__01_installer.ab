@@ -1,0 +1,32 @@
+trust $ set -u $
+let PREFIX = ""
+trust $ {nameof(PREFIX)}="\$(mktemp -d)" $
+let STEPS_OK = 0
+let STEPS_FAIL = 0
+let LOG = [Text]
+trust $ step() \{ local name="\$1"; shift; if "\$@" >/dev/null 2>&1; then {nameof(STEPS_OK)}=\$(({nameof(STEPS_OK)} + 1)); {nameof(LOG)}+=("ok:\$name"); echo "[ OK ] \$name"; else {nameof(STEPS_FAIL)}=\$(({nameof(STEPS_FAIL)} + 1)); {nameof(LOG)}+=("fail:\$name"); echo "[FAIL] \$name"; fi; } $
+trust $ make_dirs() \{ mkdir -p "\${nameof(PREFIX)}/bin" "\${nameof(PREFIX)}/share/tool" "\${nameof(PREFIX)}/etc"; } $
+trust $ write_bin() \{ cat > "\${nameof(PREFIX)}/bin/tool" <<<"#!/bin/sh
+echo \\"tool v1.2.3\\""; chmod +x "\${nameof(PREFIX)}/bin/tool"; } $
+trust $ write_conf() \{ printf 'verbose=%s\\nprefix=%s\\n' 0 "/usr" > "\${nameof(PREFIX)}/etc/tool.conf"; } $
+trust $ check_missing() \{ [ -f "\${nameof(PREFIX)}/nope" ]; } $
+trust $ step "create dirs" make_dirs $
+trust $ step "write binary" write_bin $
+trust $ step "write config" write_conf $
+trust $ step "check nope" check_missing $
+echo("--- summary ---")
+echo("ok={STEPS_OK} fail={STEPS_FAIL} total={len(LOG)}")
+for entry in LOG {
+    trust $ echo "  \$\{{nameof(entry)}%%:*} -> \$\{{nameof(entry)}#*:}" $
+}
+trust $ [ -x "\${nameof(PREFIX)}/bin/tool" ] $
+if status() == 0 {
+    trust $ "\${nameof(PREFIX)}/bin/tool" $
+}
+trust $ cat "\${nameof(PREFIX)}/etc/tool.conf" $
+trust rm(PREFIX, true, true)
+if not (STEPS_FAIL == 0) {
+    trust $ echo "install incomplete" >&2 $
+    exit(3)
+}
+echo("done")

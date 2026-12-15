@@ -1,0 +1,5 @@
+trust $ trap 'echo "got INT"' INT $
+trust $ trap 'echo "got TERM"' TERM $
+echo("no signals sent")
+trust $ trap - INT $
+echo("trap reset")

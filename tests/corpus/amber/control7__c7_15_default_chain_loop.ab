@@ -1,0 +1,17 @@
+let val = ""
+for opt in ["", "x", "", "y"] {
+    if opt == "" {
+        val = "default"
+    } else {
+        val = "got-{opt}"
+    }
+    if {
+        val == "default" {
+            echo("using default")
+        }
+        else {
+            echo("value: {val}")
+        }
+    }
+}
+echo("last val={val}")

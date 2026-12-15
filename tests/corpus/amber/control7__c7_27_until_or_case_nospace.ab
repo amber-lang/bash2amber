@@ -1,0 +1,18 @@
+let n = 1
+let steps = 0
+while not ((n >= 100) or (steps == 5)) {
+    n = n * 3
+    steps = steps + 1
+    if {
+        "{n % 2}" == "0" {
+            echo("even {n}")
+        }
+        else {
+            echo("odd {n}")
+            if n > 50 {
+                trust $ break $
+            }
+        }
+    }
+}
+echo("n={n} steps={steps}")

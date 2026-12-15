@@ -1,0 +1,7 @@
+let p = "/usr/local/lib/libfoo.so.1.2"
+trust $ echo "dir=\$\{{nameof(p)}%/*}" $
+trust $ echo "base=\$\{{nameof(p)}##*/}" $
+trust $ echo "noext=\$\{{nameof(p)}%.so*}" $
+trust $ echo "stem=\$\{{nameof(p)}%%.*}" $
+trust $ echo "tail=\$\{{nameof(p)}#*local/}" $
+exit(status())

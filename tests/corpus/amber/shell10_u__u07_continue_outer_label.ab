@@ -1,0 +1,9 @@
+for i in [1, 2, 3] {
+    for j in ["a", "b", "c"] {
+        if j == "b" {
+            trust $ continue 2 $
+        }
+        echo("{i}{j}")
+    }
+    echo("never")
+}

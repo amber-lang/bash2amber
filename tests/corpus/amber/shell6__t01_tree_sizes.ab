@@ -1,0 +1,10 @@
+let root = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(root)}/src/lib" "\${nameof(root)}/docs" $
+trust $ head -c 10 /dev/zero | tr '\\0' a > "\${nameof(root)}/src/main.c" $
+trust $ head -c 25 /dev/zero | tr '\\0' b > "\${nameof(root)}/src/lib/util.c" $
+trust $ head -c 3 /dev/zero | tr '\\0' c > "\${nameof(root)}/docs/readme.txt" $
+trust $ cd "\${nameof(root)}" || exit 1 $
+trust $ find . -type f | sort | while read -r f; do printf '%-22s %4s\\n' "\$f" "\$(wc -c < "\$f" | tr -d ' ')"; done $
+let total = trust $ find . -type f -exec cat \{} + | wc -c $
+echo("total={total}")
+trust rm(root, true, true)

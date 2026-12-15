@@ -1,0 +1,16 @@
+for opt in ["-a", "--all", "-x", "help"] {
+    if {
+        opt == "-a" or opt == "--all" {
+            echo("all")
+        }
+        opt == "-x" {
+            echo("x")
+        }
+        opt == "help" or opt == "-h" {
+            echo("usage")
+        }
+        else {
+            echo("?")
+        }
+    }
+}

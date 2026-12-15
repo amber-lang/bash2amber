@@ -1,0 +1,7 @@
+let vals = [5, 10, 15]
+trust $ let "{nameof(vals)}[0] *= 2" "{nameof(vals)}[2] -= 1" $
+trust $ echo "\$\{{nameof(vals)}[@]}" $
+let idx = 1
+trust $ let {nameof(vals)}[{nameof(idx)}]++ $
+trust $ echo "\$\{{nameof(vals)}[1]}" $
+exit(status())

@@ -1,0 +1,10 @@
+let name = "world"
+let count = 3
+trust $ cat > tpl.txt <<<"hello \$\{{nameof(name)}}
+count is \$(({nameof(count)} + 1))
+path is \$(echo ok)" $
+trust $ sed 's/hello/bye/' tpl.txt > final.txt $
+trust $ cat final.txt $
+for l in trust lines("final.txt") {
+    echo("> {l}")
+}

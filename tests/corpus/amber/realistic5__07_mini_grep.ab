@@ -1,0 +1,58 @@
+trust $ usage() \{ echo "usage: \$0 [-ivnc] -e PATTERN [file...]" >&2; exit 2; } $
+trust $ set -- -in -e error $
+let ignore = 0
+let invert = 0
+let number = 0
+let count = 0
+let pattern = ""
+while true {
+    trust $ getopts "ivnce:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in i) {nameof(ignore)}=1 ;; v) {nameof(invert)}=1 ;; n) {nameof(number)}=1 ;; c) {nameof(count)}=1 ;; e) {nameof(pattern)}=\$OPTARG ;; *) usage ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+if pattern == "" {
+    trust $ usage $
+}
+let input = trust $ mktemp $
+trust $ cat > "\${nameof(input)}" <<<'The quick brown fox
+jumps over the lazy dog
+Error: disk full
+error: retry later
+all systems nominal' $
+let matches = 0
+let lineno = 0
+for line in trust lines(input) {
+    lineno = lineno + 1
+    let test_line = line
+    let test_pat = pattern
+    if ignore != 0 {
+        trust $ {nameof(test_line)}=\$\{{nameof(line)},,} $
+        trust $ {nameof(test_pat)}=\$\{{nameof(pattern)},,} $
+    }
+    let hit = 0
+    trust $ [[ \${nameof(test_line)} == *"\${nameof(test_pat)}"* ]] $
+    if status() == 0 {
+        hit = 1
+    } else {
+        hit = 0
+    }
+    if invert != 0 {
+        hit = 1 - hit
+    }
+    if hit != 0 {
+        matches = matches + 1
+        if count != 0 {
+            trust $ continue $
+        }
+        if number != 0 {
+            trust $ printf '%d:' "\${nameof(lineno)}" $
+        }
+        trust $ printf '%s\\n' "\${nameof(line)}" $
+    }
+}
+if count != 0 {
+    echo(matches)
+}
+trust rm(input, false, true)
+exit(matches == 0 then 1 else 0)

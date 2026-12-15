@@ -1,0 +1,15 @@
+let arr = ["zero", "one", "two", "three", "four"]
+let mode = ""
+trust $ {nameof(mode)}=\$1 $
+let start = 0
+if mode == "" {
+    start = 1
+} else {
+    if mode == "wide" {
+        start = 2
+    }
+}
+let idx = start + 1
+trust $ echo "start=\${nameof(start)} idx=\${nameof(idx)} val=\$\{{nameof(arr)}[{nameof(idx)}]}" $
+trust $ echo "next=\$\{{nameof(arr)}[{nameof(start)}+2]}" $
+exit(status())

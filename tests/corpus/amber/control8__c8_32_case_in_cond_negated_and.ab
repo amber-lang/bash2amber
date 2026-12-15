@@ -1,0 +1,14 @@
+trust $ check() \{ case \$1 in yes|y) return 0 ;; *) return 1 ;; esac; } $
+for w in ["yes", "no", "y", "maybe"] {
+    trust $ ! check "\${nameof(w)}" && [ "\${nameof(w)}" != maybe ] $
+    if status() == 0 {
+        echo("{w} rejected")
+    } else {
+        trust $ check "\${nameof(w)}" $
+        if status() == 0 {
+            echo("{w} accepted")
+        } else {
+            echo("{w} unsure")
+        }
+    }
+}

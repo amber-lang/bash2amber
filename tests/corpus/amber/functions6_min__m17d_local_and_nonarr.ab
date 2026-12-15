@@ -1,0 +1,6 @@
+fun f() {
+    let x = 0
+    trust $ local {nameof(x)}=1 && echo "x=\${nameof(x)}" $
+    echo(x)
+}
+f()

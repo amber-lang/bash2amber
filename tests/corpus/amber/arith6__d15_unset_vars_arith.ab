@@ -1,0 +1,10 @@
+trust $ echo "a=\$(( undefined_var + 3 ))" $
+trust $ echo "b=\$(( undefined_var * 2 ))" $
+trust $ unset maybe $
+trust $ echo "c=\$(( \$\{maybe:-7} + 1 ))" $
+let x = ""
+echo("d={(x as Int) + 0}")
+let y = 5
+echo("y={y}")
+trust $ echo "e=\$(( {nameof(y)}++ + ++{nameof(y)} ))" $
+echo("y={y}")

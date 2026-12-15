@@ -1,0 +1,6 @@
+let vals = [Text]
+let r = 1
+vals[r * 4] = "7"
+echo(len(vals))
+trust $ echo "\$\{{nameof(vals)}[@]}" $
+exit(status())

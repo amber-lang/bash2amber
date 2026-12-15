@@ -1,0 +1,8 @@
+trust $ f() \{ echo \$(( \$1 * \$1 )); } $
+trust $ echo \$(( \$(f 3) + 1 )) $
+trust $ echo \$(( \$(f 2) * \$(f 4) )) $
+let total = 0
+for n in [1, 2, 3] {
+    trust $ {nameof(total)}=\$(( {nameof(total)} + \$(f \${nameof(n)}) )) $
+}
+echo("total={total}")

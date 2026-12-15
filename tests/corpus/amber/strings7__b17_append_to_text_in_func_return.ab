@@ -1,0 +1,7 @@
+let p = ""
+let result = ""
+trust $ build() \{ local acc="\$1"; shift; for {nameof(p)} in "\$@"; do acc="\$acc/\${nameof(p)}"; done; {nameof(result)}=\$acc; } $
+trust $ build "" usr local bin $
+echo(result)
+trust $ build "\${nameof(result)}" "x y" $
+echo(result)

@@ -1,0 +1,12 @@
+fun process(f: Text) {
+    if not (f != "") {
+        return null
+    }
+    echo("processing {f}")
+}
+for item in ["a", "", "b"] {
+    process(item)
+}
+let count = 0
+trust $ \{ (( {nameof(count)}++ )) || true; } $
+echo("count={count}")

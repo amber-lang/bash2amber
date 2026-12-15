@@ -1,0 +1,6 @@
+let nums = [5, 6, 7]
+let idx = 0
+trust $ for (( {nameof(idx)} = 0; {nameof(idx)} < \$\{#{nameof(nums)}[@]}; {nameof(idx)}++ )); do :; done $
+echo("idx={idx}")
+trust $ echo "last=\$\{{nameof(nums)}[{nameof(idx)}-1]}" $
+exit(status())

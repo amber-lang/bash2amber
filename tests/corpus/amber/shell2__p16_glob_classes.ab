@@ -1,0 +1,6 @@
+trust $ touch apple.txt banana.txt cherry.txt ab.md a1.md $
+trust $ echo *.txt $
+trust $ echo [ab]* $
+trust $ echo ?????.txt $
+trust $ echo a?.md $
+exit(status())

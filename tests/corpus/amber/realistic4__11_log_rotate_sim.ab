@@ -1,0 +1,29 @@
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+let keep = 3
+let prev = 0
+let src = ""
+for i in [1, 2, 3, 4, 5] {
+    trust $ printf 'entry %d\\n' "\${nameof(i)}" > app.log $
+    trust $ echo "generation \${nameof(i)}" >> app.log $
+    let n = keep
+    while n >= 1 {
+        prev = n - 1
+        src = n == 1 then "app.log" else "app.log.{prev}"
+        trust $ [ -f "\${nameof(src)}" ] $
+        if status() == 0 {
+            if n > keep {
+                trust rm("app.log.{n}", false, true)
+            }
+            trust mv(src, "app.log.{n}")
+        }
+        n = n - 1
+    }
+    trust $ : > app.log $
+}
+trust $ ls $
+trust $ for f in app.log.*; do printf '%s: %s\\n' "\$f" "\$(head -n1 "\$f")"; done $
+let cnt = trust $ ls app.log.* 2>/dev/null | wc -l $
+echo("rotated files kept: {cnt}")
+trust cd("/")
+trust rm(work, true, true)

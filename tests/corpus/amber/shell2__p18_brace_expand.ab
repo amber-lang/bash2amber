@@ -1,0 +1,5 @@
+trust $ mkdir -p d/\{a,b}/\{1..2} $
+trust $ echo \{1..3}\{a,b} $
+trust $ find d -type d | sort $
+trust $ echo file\{_x,_y}.txt $
+exit(status())

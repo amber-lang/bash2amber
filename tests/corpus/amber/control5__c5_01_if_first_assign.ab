@@ -1,0 +1,14 @@
+let mode = ""
+trust $ {nameof(mode)}=\$1 $
+let speed = ""
+let label = ""
+if mode == "fast" {
+    speed = "10"
+    label = "quick"
+} else {
+    if mode == "slow" {
+        speed = "2"
+    }
+}
+trust $ echo "speed=\$\{{nameof(speed)}:-unset} label=\$\{{nameof(label)}:-none}" $
+exit(status())

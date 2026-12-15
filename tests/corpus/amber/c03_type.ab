@@ -1,0 +1,4 @@
+trust $ f() \{ :; } $
+trust $ type -t f $
+trust $ command -v f $
+exit(status())

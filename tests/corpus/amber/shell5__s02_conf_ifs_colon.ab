@@ -1,0 +1,5 @@
+trust $ cat > conf.txt <<<"# comment
+user:alice:/home/alice:bash
+user:bob:/home/bob:zsh" $
+trust $ while IFS=: read -r kind name home shell; do [[ \$kind == \\#* ]] && continue; echo "\$name lives in \$home using \$\{shell:-sh}"; done < conf.txt $
+exit(status())

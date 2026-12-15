@@ -1,0 +1,7 @@
+fun f(sep: Text, arg2: Text) {
+    trust $ local IFS="\${nameof(sep)}" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$2" $
+    echo(len(parts))
+}
+f(":", "a:b:c")

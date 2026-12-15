@@ -1,0 +1,7 @@
+let s = "abcdef"
+let i = 0
+trust $ for (( {nameof(i)}=0; {nameof(i)}<\$\{#{nameof(s)}}; {nameof(i)}++ )); do printf '%s,' "\$\{{nameof(s)}:{nameof(i)}:1}"; done $
+echo("")
+let rev = ""
+trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(rev)}+="\$\{{nameof(s)}:{nameof(i)}:1}"; done $
+echo(rev)

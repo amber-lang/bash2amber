@@ -1,0 +1,18 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir -p "sub dir" $
+trust $ printf 'x' > "sub dir/file one.txt" $
+let dir = "sub dir"
+let f = "{dir}/file one.txt"
+trust $ [ -d "\${nameof(dir)}" ] $
+if status() == 0 {
+    echo("dir ok")
+}
+trust $ [ -f "\${nameof(f)}" ] $
+if status() == 0 {
+    trust $ echo "file ok size=\$(wc -c < "\${nameof(f)}" | tr -d ' ')" $
+}
+trust $ [[ -e "\${nameof(dir)}/missing" ]] || echo "missing absent" $
+trust $ [ -s "\${nameof(f)}" ] && echo "non-empty" $
+trust cd("/")
+trust rm(d, true, true)

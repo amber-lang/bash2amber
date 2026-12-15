@@ -1,0 +1,6 @@
+let text = ""
+trust $ {nameof(text)}=\$'first\\nsecond line\\n\\nfourth' $
+let n = 0
+trust $ while IFS= read -r l; do {nameof(n)}=\$(({nameof(n)}+1)); printf '%02d|%-12s|%d\\n' "\${nameof(n)}" "\$l" "\$\{#l}"; done <<< "\${nameof(text)}" $
+trust $ echo "lines=\$(printf '%s\\n' "\${nameof(text)}" | wc -l)" $
+exit(status())

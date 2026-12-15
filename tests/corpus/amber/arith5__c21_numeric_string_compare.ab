@@ -1,0 +1,19 @@
+let v1 = "010"
+let v2 = "10"
+if (v1 as Int) == (v2 as Int) {
+    echo("arith equal")
+}
+if v1 == v2 {
+    echo("string equal")
+} else {
+    echo("string differ")
+}
+trust $ [ "\${nameof(v1)}" -eq "\${nameof(v2)}" ] $
+if status() == 0 {
+    echo("test equal")
+}
+let x = " 5 "
+echo("x+1={(x as Int) + 1}")
+let y = "08"
+trust $ echo "y+1=\$(( 10#\${nameof(y)} + 1 ))" $
+exit(status())

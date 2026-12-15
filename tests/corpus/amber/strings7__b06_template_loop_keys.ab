@@ -1,0 +1,8 @@
+trust $ T="x=\{X} y=\{Y} z=\{Z}" $
+trust $ X=1 $
+trust $ Y=two $
+trust $ Z="three words" $
+trust $ keys=(X Y Z) $
+trust $ for k in "\$\{keys[@]}"; do val=\$\{!k}; T=\$\{T//\\\{\$k\\}/\$val}; done $
+trust $ echo "\$T" $
+exit(status())

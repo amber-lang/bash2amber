@@ -1,0 +1,4 @@
+let a = ""
+trust $ show() \{ for {nameof(a)} in "\$@"; do echo "[\${nameof(a)}]"; done; } $
+trust $ show x y $
+exit(status())

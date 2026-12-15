@@ -1,0 +1,6 @@
+let p = "pre"
+trust $ echo \{a,b}\${nameof(p)} $
+echo("\{a,b}{p}")
+trust $ echo \$\{{nameof(p)}}\{1..3} $
+let x = "\{x,y}"
+echo(x)

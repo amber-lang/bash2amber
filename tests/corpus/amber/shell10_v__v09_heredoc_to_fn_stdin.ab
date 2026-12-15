@@ -1,0 +1,4 @@
+trust $ count_words() \{ local n=0 line; while IFS= read -r line; do set -- \$line; n=\$((n + \$#)); done; echo "\$n"; } $
+trust $ count_words <<<'the quick brown
+fox' $
+exit(status())

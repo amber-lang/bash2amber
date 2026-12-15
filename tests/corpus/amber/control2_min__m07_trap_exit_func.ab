@@ -1,0 +1,3 @@
+trust $ cleanup() \{ echo bye; } $
+trust $ trap cleanup EXIT $
+echo("hi")

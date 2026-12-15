@@ -1,0 +1,3 @@
+let pkg = ""
+trust $ for {nameof(pkg)} in \$(printf 'core\\nnet\\nui\\n'); do case \${nameof(pkg)} in net) echo "skip \${nameof(pkg)}"; continue ;; ui) echo "stop at \${nameof(pkg)}"; break ;; esac; echo "build \${nameof(pkg)}"; done $
+echo("last={pkg}")

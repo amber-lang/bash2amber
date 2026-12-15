@@ -1,0 +1,8 @@
+trust $ declare -A count $
+let words = ["the", "cat", "the", "dog", "a", "cat", "the"]
+for w in words {
+    trust $ (( count[\${nameof(w)}]++ )) $
+}
+trust $ for k in \$(printf '%s\\n' "\$\{!count[@]}" | sort); do echo "\$k=\$\{count[\$k]}"; done $
+trust $ echo "keys: \$\{#count[@]}" $
+exit(status())

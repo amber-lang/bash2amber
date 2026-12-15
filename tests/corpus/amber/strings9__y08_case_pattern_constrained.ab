@@ -1,0 +1,4 @@
+let s = "hello aeiou world"
+trust $ echo "\$\{{nameof(s)},,[AEIOU]}" $
+trust $ echo "\$\{{nameof(s)}^^[hw]}" $
+exit(status())

@@ -1,0 +1,15 @@
+let a = ""
+trust $ show() \{ local i=0; for {nameof(a)} in "\$@"; do echo "\$((i++)): <\${nameof(a)}>"; done; } $
+let verbose = 1
+let name = "my file"
+let opts = [Text]
+if verbose == 1 {
+    opts += ["-v"]
+}
+opts += ["--name={name}"]
+if "" != "" {
+    opts += ["--never"]
+}
+opts += ["--", "x y"]
+trust $ show "\$\{{nameof(opts)}[@]}" $
+echo("n={len(opts)}")

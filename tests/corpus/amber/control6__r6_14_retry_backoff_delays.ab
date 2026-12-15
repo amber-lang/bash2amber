@@ -1,0 +1,17 @@
+let delay = 1
+let attempt = 0
+let ok_on = 4
+while true {
+    attempt = attempt + 1
+    if attempt == ok_on {
+        echo("success at {attempt} delay={delay}")
+        trust $ break $
+    }
+    echo("fail {attempt}, next delay {delay}")
+    delay = delay * 2
+    if delay > 6 {
+        echo("delay cap")
+        delay = 6
+    }
+}
+echo("attempts={attempt}")

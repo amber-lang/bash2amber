@@ -1,0 +1,8 @@
+trust $ trim() \{ local s=\$1; s=\$\{s#"\$\{s%%[![:space:]]*}"}; s=\$\{s%"\$\{s##*[![:space:]]}"}; printf '%s' "\$s"; } $
+trust $ upper() \{ printf '%s' "\$1" | tr '[:lower:]' '[:upper:]'; } $
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 item; for item in "\$@"; do if (( first )); then out=\$item; first=0; else out+="\$sep\$item"; fi; done; printf '%s' "\$out"; } $
+let name = trust $ trim "   alice smith  " $
+trust $ echo "[\$(upper "\${nameof(name)}")]" $
+trust $ echo "[\$(join ', ' "\${nameof(name)}" bob "\$(trim ' carol ')")]" $
+trust $ echo "[\$(join '-')]" $
+exit(status())

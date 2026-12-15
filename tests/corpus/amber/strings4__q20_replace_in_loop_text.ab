@@ -1,0 +1,13 @@
+let tpl = "Hello NAME, you are AGE"
+for pair in ["NAME:Ann", "AGE:30"] {
+    let key = ""
+    trust $ {nameof(key)}=\$\{{nameof(pair)}%%:*} $
+    let val = ""
+    trust $ {nameof(val)}=\$\{{nameof(pair)}#*:} $
+    trust $ {nameof(tpl)}=\$\{{nameof(tpl)}/\${nameof(key)}/\${nameof(val)}} $
+}
+echo(tpl)
+let s = "a.b.c"
+trust $ echo "\$\{{nameof(s)}//./-}" $
+trust $ echo "\$\{{nameof(s)}//\\./+}" $
+exit(status())

@@ -1,0 +1,10 @@
+for n in [1, 2, 3, 4, 10] {
+    if {
+        "{n % 2}" == "0" {
+            echo("{n} even")
+        }
+        else {
+            echo("{n} odd")
+        }
+    }
+}

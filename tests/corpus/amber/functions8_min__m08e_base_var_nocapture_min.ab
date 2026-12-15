@@ -1,0 +1,5 @@
+fun f() {
+    let n = 9
+    trust $ echo \$(( 10#\${nameof(n)} )) $
+}
+f()

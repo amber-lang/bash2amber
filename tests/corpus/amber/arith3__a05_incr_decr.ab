@@ -1,0 +1,7 @@
+let i = 5
+trust $ echo \$(( {nameof(i)}++ )) $
+echo(i)
+trust $ echo \$(( ++{nameof(i)} )) $
+echo(i)
+trust $ echo \$(( {nameof(i)}-- - --{nameof(i)} )) $
+echo(i)

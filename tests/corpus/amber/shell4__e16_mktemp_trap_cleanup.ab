@@ -1,0 +1,6 @@
+trust $ tmpdir=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$tmpdir"; echo cleaned' EXIT $
+trust $ echo data > "\$tmpdir/f" $
+trust $ cat "\$tmpdir/f" $
+trust $ [ -d "\$tmpdir" ] && echo "exists before exit" $
+exit(status())

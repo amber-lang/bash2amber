@@ -1,0 +1,8 @@
+trust $ set -C $
+trust $ save() \{ echo "\$1" > "\$2"; } $
+trust $ save alpha target.txt $
+trust $ save beta target.txt 2>/dev/null || echo "refused" $
+trust $ cat target.txt $
+trust $ save gamma target.txt >| /dev/null $
+trust $ echo "\$(cat target.txt)" $
+exit(status())

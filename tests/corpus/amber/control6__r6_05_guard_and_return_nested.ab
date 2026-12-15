@@ -1,0 +1,18 @@
+fun find_pair(arg1: Int): Null? {
+    let target = arg1
+    let n = ""
+    for n_2 in [1, 2, 3, 4, 5] {
+        for m in [1, 2, 3, 4, 5] {
+            if not (n_2 * m == target) {
+                trust $ continue $
+            }
+            echo("{n_2} x {m}")
+            return null
+        }
+    }
+    echo("none")
+    fail 3
+}
+trust find_pair(12)
+trust find_pair(7)
+echo("last={status()}")

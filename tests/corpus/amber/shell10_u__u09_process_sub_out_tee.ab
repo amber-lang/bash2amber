@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ printf 'data\\n' | tee >(wc -c > "\${nameof(d)}/count") > "\${nameof(d)}/copy" $
+trust sleep(0)
+trust $ cat "\${nameof(d)}/copy" $
+trust $ cat "\${nameof(d)}/count" | tr -d ' ' $
+exit(status())

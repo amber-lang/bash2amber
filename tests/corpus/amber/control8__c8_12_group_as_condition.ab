@@ -1,0 +1,14 @@
+trust $ \{ echo one; false; } $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("group failed")
+}
+trust $ \{ ( cd /tmp && [ -d . ] ); } $
+if status() == 0 {
+    echo("subshell ok")
+}
+trust $ \{ [ 1 -eq 2 ]; } $
+if status() != 0 {
+    echo("negated group")
+}

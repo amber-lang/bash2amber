@@ -1,0 +1,8 @@
+let acc = ""
+trust $ add() \{ {nameof(acc)}+="\$(printf '%03d' "\$1")"; [[ -n \$2 ]] && {nameof(acc)}+="\$2"; } $
+trust $ add 7 , $
+trust $ add 42 , $
+trust $ add 100 $
+echo(acc)
+trust $ echo "\$\{{nameof(acc)}//,/;}" $
+exit(status())

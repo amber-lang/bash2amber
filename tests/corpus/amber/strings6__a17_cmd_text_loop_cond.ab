@@ -1,0 +1,10 @@
+let lines_var = trust $ printf 'ok\\nerror: disk\\nok\\nwarn: cpu\\nerror: net' $
+let errors = ""
+let count = 0
+trust $ while IFS= read -r l; do case \$l in error:*) {nameof(errors)}+="\$\{l#error: }, "; (( {nameof(count)}++ )) ;; esac; done <<< "\${nameof(lines_var)}" $
+trust $ {nameof(errors)}=\$\{{nameof(errors)}%, } $
+echo("{count} errors: {errors}")
+trust $ [[ \${nameof(errors)} == *disk* && \${nameof(count)} -eq 2 ]] $
+if status() == 0 {
+    echo("both")
+}

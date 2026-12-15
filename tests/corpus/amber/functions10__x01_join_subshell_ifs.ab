@@ -1,0 +1,5 @@
+trust $ join() \{ ( IFS=,; echo "\$*" ); } $
+let out = trust $ join a b "c d" e $
+echo(out)
+trust $ echo "\$(join x)" $
+exit(status())

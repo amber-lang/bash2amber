@@ -1,0 +1,9 @@
+trust $ name="" $
+echo("before")
+trust $ echo "\$\{name:?name is required}" 2>/dev/null $
+echo("rc={status()}")
+trust $ echo "\$\{other:-\$(echo default-from-cmd)}" $
+trust $ set -u $
+trust $ echo "\$\{undefined_var-unset-ok}" $
+trust $ echo "\$\{undefined_var?must-be-set}" 2>/dev/null $
+echo("rc2={status()}")

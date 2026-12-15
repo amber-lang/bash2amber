@@ -1,0 +1,10 @@
+let arr = ["a", "b", "c", "d", "e", "f"]
+trust $ unset '{nameof(arr)}[1]' $
+trust $ unset '{nameof(arr)}[3]' $
+trust $ echo "keys: \$\{!{nameof(arr)}[*]} count=\$\{#{nameof(arr)}[@]}" $
+let packed = [Text]
+trust $ for k in "\$\{!{nameof(arr)}[@]}"; do {nameof(packed)}+=("\$\{{nameof(arr)}[k]}"); done $
+trust $ echo "packed: \$\{{nameof(packed)}[*]} keys: \$\{!{nameof(packed)}[*]}" $
+trust $ {nameof(arr)}=("\$\{{nameof(packed)}[@]}") $
+trust $ echo "reset: \$\{{nameof(arr)}[*]}" $
+exit(status())

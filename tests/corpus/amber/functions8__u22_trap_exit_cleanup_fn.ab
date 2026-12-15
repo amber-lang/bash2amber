@@ -1,0 +1,14 @@
+let WORK = ""
+trust $ cleanup() \{ local rc=\$?; echo "cleanup rc=\$rc"; [ -n "\${nameof(WORK)}" ] && echo "work=\${nameof(WORK)}"; return 0; } $
+$ trap cleanup EXIT $ failed(code) { exit(code) }
+fun make_work() {
+    WORK = "scratch-dir"
+    echo("making {WORK}")
+}
+fun run() {
+    make_work()
+    trust $ false_cmd() \{ return 1; } $
+    $ set -e; false_cmd; set +e $ failed(code) { exit(code) }
+    echo("never")
+}
+run()

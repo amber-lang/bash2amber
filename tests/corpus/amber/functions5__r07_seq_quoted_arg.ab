@@ -1,0 +1,3 @@
+let rows = 3
+trust $ for i in \$(seq 1 "\${nameof(rows)}"); do echo "\$i"; done $
+exit(status())

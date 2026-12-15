@@ -1,0 +1,6 @@
+trust $ layer3() \{ printf '<%s>' "\$@"; echo; } $
+trust $ layer2() \{ layer3 "\$@" extra; } $
+trust $ layer1() \{ local -a copy=("\$@"); layer2 "\$\{copy[@]}"; } $
+let words = ["a b", "c", "d e f"]
+trust $ layer1 "\$\{{nameof(words)}[@]}" $
+exit(status())

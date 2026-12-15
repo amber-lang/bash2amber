@@ -1,0 +1,6 @@
+let a = ["p", "q", "r", "s"]
+trust $ unset '{nameof(a)}[1]' $
+a += ["t"]
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ for i in "\$\{!{nameof(a)}[@]}"; do echo "\$i:\$\{{nameof(a)}[i]}"; done $
+exit(status())

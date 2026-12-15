@@ -1,0 +1,14 @@
+trust $ to_cents() \{ local whole=\$\{1%%.*} frac=\$\{1#*.}; frac=\$\{frac}00; frac=\$\{frac:0:2}; REPLY=\$(( whole * 100 + 10#\$frac )); } $
+trust $ to_cents "12.5" $
+let a = ""
+trust $ {nameof(a)}=\$REPLY $
+trust $ to_cents "0.07" $
+let b = ""
+trust $ {nameof(b)}=\$REPLY $
+trust $ to_cents "3" $
+let c = ""
+trust $ {nameof(c)}=\$REPLY $
+let total = (a as Int) + (b as Int) + (c as Int)
+trust $ printf 'a=%d b=%d c=%d\\n' "\${nameof(a)}" "\${nameof(b)}" "\${nameof(c)}" $
+trust $ printf 'total=%d.%02d\\n' \$(( {nameof(total)} / 100 )) \$(( {nameof(total)} % 100 )) $
+exit(status())

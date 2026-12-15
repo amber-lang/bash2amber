@@ -1,0 +1,5 @@
+let pat = "[aeiou]"
+let s = "education"
+trust $ echo "\$\{{nameof(s)}//\${nameof(pat)}/}" $
+trust $ echo "\$\{{nameof(s)}//[[:upper:]]/}" $
+exit(status())

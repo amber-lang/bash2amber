@@ -1,0 +1,7 @@
+trust $ show() \{ local IFS=-; echo "star: \$*"; echo "at: \$*"; } $
+trust $ show a b c $
+trust $ set -- "x y" z $
+trust $ IFS=: $
+trust $ echo "\$*" $
+trust $ echo "\$@" $
+exit(status())

@@ -1,0 +1,24 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let v = "hello world"
+if {
+    v == "hello world" {
+        echo("exact quoted")
+    }
+    else {
+        echo("no")
+    }
+}
+let p = "*.sh"
+trust $ case "file.sh" in \${nameof(p)}) echo "glob var matched" ;; *) echo "no match" ;; esac $
+if {
+    "a*b" == "a*b" {
+        echo("literal star")
+    }
+    bash_glob_match("a*b", "a*b") {
+        echo("glob")
+    }
+}

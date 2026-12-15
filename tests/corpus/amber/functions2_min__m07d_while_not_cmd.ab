@@ -1,0 +1,7 @@
+while true {
+    trust $ grep -q zzz /dev/null $
+    if status() == 0 { break }
+    echo("in loop")
+    trust $ break $
+}
+echo("end")

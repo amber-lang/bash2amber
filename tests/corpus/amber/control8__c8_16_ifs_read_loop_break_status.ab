@@ -1,0 +1,5 @@
+let data = ""
+trust $ {nameof(data)}=\$'a:1\\nb:2\\n#c:3\\nd:4\\n' $
+let seen = 0
+trust $ while IFS=: read -r key val; do [[ \$key == \\#* ]] && continue; {nameof(seen)}=\$(({nameof(seen)}+1)); if [[ \$val -ge 4 ]]; then echo "stop at \$key"; break; fi; echo "\$key=\$val"; done <<< "\${nameof(data)}" $
+echo("seen={seen}")

@@ -1,0 +1,13 @@
+import { trim } from "std/text"
+
+let d = trust $ mktemp -d $
+trust $ printf 'b.txt\\na file.txt\\nc.txt\\n' > "\${nameof(d)}/list" $
+let files = [Text]
+for raw_name in trust lines("{d}/list") {
+    let name = trim(raw_name)
+    files += ["{d}/{name}"]
+}
+for f in files {
+    trust $ echo "\$\{{nameof(f)}##*/}" $
+}
+trust rm(d, true, true)

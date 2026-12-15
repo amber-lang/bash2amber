@@ -1,0 +1,6 @@
+let code = ""
+trust $ printf -v {nameof(code)} '%03d-%s' 7 abc $
+echo(code)
+let line = ""
+trust $ printf -v {nameof(line)} '%*s' 5 x $
+echo("[{line}]")

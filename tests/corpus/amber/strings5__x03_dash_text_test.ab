@@ -1,0 +1,13 @@
+for x in ["-n", "-e", "", "--", "a=b"] {
+    if x == "-n" {
+        echo("is-n")
+    } else {
+        if x != "" {
+            echo("other:{x}")
+        } else {
+            echo("empty")
+        }
+    }
+}
+trust $ test "x" != "" && echo ne $
+exit(status())

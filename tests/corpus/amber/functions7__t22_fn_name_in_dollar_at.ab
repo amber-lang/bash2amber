@@ -1,0 +1,4 @@
+trust $ join() \{ local sep=\$1; shift; local out="" first=1 x; for x in "\$@"; do if (( first )); then out=\$x; first=0; else out+="\$sep\$x"; fi; done; printf '%s' "\$out"; } $
+trust $ echo "\$(join ', ' a 'b c' d)" $
+trust $ echo "\$(join - \$(join : 1 2 3) end)" $
+exit(status())

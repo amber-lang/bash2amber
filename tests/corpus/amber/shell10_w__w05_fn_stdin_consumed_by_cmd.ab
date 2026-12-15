@@ -1,0 +1,3 @@
+trust $ first_line() \{ head -n1; } $
+trust $ printf 'one\\ntwo\\nthree\\n' | \{ first_line; echo "rest:"; cat; } $
+exit(status())

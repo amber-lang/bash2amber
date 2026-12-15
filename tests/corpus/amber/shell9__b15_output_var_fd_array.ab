@@ -1,0 +1,16 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let fds = [Text]
+for i in [1, 2, 3] {
+    trust $ exec \{fd}> "f\${nameof(i)}.txt" $
+    trust $ {nameof(fds)}+=("\$fd") $
+}
+for fd in fds {
+    trust $ echo "to \${nameof(fd)}" >&"\${nameof(fd)}" $
+}
+for fd in fds {
+    trust $ exec \{fd}>&- $
+}
+trust $ cat f1.txt f2.txt f3.txt $
+trust cd("/")
+trust rm(d, true, true)

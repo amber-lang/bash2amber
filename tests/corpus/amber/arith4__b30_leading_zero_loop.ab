@@ -1,0 +1,5 @@
+for n in ["08", "09", "10"] {
+    trust $ echo "\${nameof(n)} -> \$(( 10#\${nameof(n)} * 2 ))" $
+}
+let x = "010"
+echo((x as Int) + 0)

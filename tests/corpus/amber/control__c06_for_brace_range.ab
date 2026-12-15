@@ -1,0 +1,6 @@
+trust $ for i in \{1..5}; do printf '%s ' "\$i"; done $
+echo("")
+trust $ for c in \{a..d}; do echo -n "\$c"; done $
+echo("")
+trust $ for x in \{x,y,z}; do echo "item-\$x"; done $
+exit(status())

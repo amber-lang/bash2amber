@@ -1,0 +1,6 @@
+fun f(): Null? {
+    echo("hi")
+    fail 4
+}
+trust f()
+echo("status={status()}")

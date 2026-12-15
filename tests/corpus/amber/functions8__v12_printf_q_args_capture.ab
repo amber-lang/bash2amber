@@ -1,0 +1,7 @@
+trust $ quote_all() \{ printf '%q ' "\$@"; } $
+trust $ line=\$(quote_all "a b" 'c\$d' "e'f") $
+trust $ echo "[\$line]" $
+trust $ eval "set -- \$line" $
+trust $ echo "count=\$#" $
+trust $ echo "2nd=\$2" $
+exit(status())

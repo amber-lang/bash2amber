@@ -1,0 +1,14 @@
+trust $ [[ -t 0 ]] $
+if status() == 0 {
+    echo("tty")
+} else {
+    echo("notty")
+}
+trust $ read -t 0 $
+if status() == 0 {
+    echo("readable")
+} else {
+    echo("nothing")
+}
+trust $ [[ -t 1 ]] || echo "stdout-not-tty" $
+exit(status())

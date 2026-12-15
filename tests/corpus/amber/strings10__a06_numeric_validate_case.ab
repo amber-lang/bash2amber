@@ -1,0 +1,19 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun check(arg1: Text) {
+    if {
+        arg1 == "" or bash_glob_match(arg1, "*[!0-9]*") {
+            echo("'{arg1}' not numeric")
+        }
+        else {
+            echo("'{arg1}' ok")
+        }
+    }
+}
+check("")
+check("123")
+check("12a")
+check("-5")

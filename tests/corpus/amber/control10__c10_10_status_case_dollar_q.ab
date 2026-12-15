@@ -1,0 +1,21 @@
+for n in [0, 1, 2] {
+    trust $ ( exit "\${nameof(n)}" ) 2>/dev/null $
+    if {
+        "{status()}" == "0" {
+            echo("zero")
+        }
+        "{status()}" == "1" {
+            echo("one")
+        }
+        else {
+            echo("other:{status()}")
+        }
+    }
+}
+trust $ false $
+let r = status()
+if {
+    "{r}" == "1" {
+        echo("r is one")
+    }
+}

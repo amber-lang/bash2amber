@@ -1,0 +1,16 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let all = ["apple", "Banana", "cherry", "date", "Elder", "fig"]
+let keep = [Text]
+for w in all {
+    if {
+        bash_glob_match(w, "[a-z]*") {
+            keep += [w]
+        }
+    }
+}
+trust $ echo "lower: \$\{{nameof(keep)}[*]}" $
+echo("count: {len(keep)}")

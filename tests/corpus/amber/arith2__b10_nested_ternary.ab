@@ -1,0 +1,6 @@
+trust $ classify() \{ local n=\$1; echo \$(( n < 0 ? -1 : n == 0 ? 0 : n < 10 ? 1 : 2 )); } $
+for v in [-5, 0, 7, 42] {
+    trust $ echo "\${nameof(v)} -> \$(classify \${nameof(v)})" $
+}
+let x = 3
+echo(x > 2 then (x > 5 then 100 else 50) else 0)

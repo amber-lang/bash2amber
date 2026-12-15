@@ -1,0 +1,4 @@
+let a = ["x", "y"]
+trust $ [[ -v {nameof(a)}[1] ]] && echo set1 $
+trust $ echo "\$\{{nameof(a)}[0]}" $
+exit(status())

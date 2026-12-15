@@ -1,0 +1,13 @@
+let W = 3
+let board = [".", "X", "O", "X", ".", "O", "O", ".", "X"]
+for row in [0, 1, 2] {
+    let out = ""
+    for col in [0, 1, 2] {
+        trust $ {nameof(out)}+="\$\{{nameof(board)}[{nameof(row)}*{nameof(W)}+{nameof(col)}]}" $
+        if col < 2 {
+            out = out + "|"
+        }
+    }
+    echo(out)
+}
+echo("cells: {len(board)}")

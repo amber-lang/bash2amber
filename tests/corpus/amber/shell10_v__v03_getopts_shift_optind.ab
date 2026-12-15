@@ -1,0 +1,11 @@
+trust $ set -- -v -o out.txt file1 file2 $
+let verbose = 0
+let out = ""
+while true {
+    trust $ getopts "vo:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in v) {nameof(verbose)}=1 ;; o) {nameof(out)}=\$OPTARG ;; *) exit 2 ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ echo "v=\${nameof(verbose)} o=\${nameof(out)} files=\$#:\$1,\$2" $
+exit(status())

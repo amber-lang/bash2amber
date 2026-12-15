@@ -1,0 +1,8 @@
+trust $ declare -A freq $
+let words = ["apple", "pear", "apple", "fig", "pear", "apple"]
+for w in words {
+    trust $ freq[\${nameof(w)}]=\$(( \$\{freq[\${nameof(w)}]:-0} + 1 )) $
+}
+trust $ echo "apple=\$\{freq[apple]} pear=\$\{freq[pear]} fig=\$\{freq[fig]}" $
+trust $ echo "distinct=\$\{#freq[@]}" $
+exit(status())

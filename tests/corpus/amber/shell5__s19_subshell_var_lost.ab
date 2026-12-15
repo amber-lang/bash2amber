@@ -1,0 +1,11 @@
+import { trim } from "std/text"
+
+let count = 0
+trust $ printf 'a\\nb\\nc\\n' | while read -r _; do {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("count={count}")
+trust $ printf 'a\\nb\\nc\\n' > src.txt $
+for raw__ in trust lines("src.txt") {
+    let _ = trim(raw__)
+    count = count + 1
+}
+echo("count={count}")

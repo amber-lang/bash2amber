@@ -1,0 +1,6 @@
+let state = "start"
+let out = ""
+let inputs = "a b c x d e"
+trust $ for tok in \${nameof(inputs)}; do case \${nameof(state)} in start) if [ "\$tok" = a ]; then {nameof(state)}=mid; else {nameof(state)}=start; fi ;; mid) case \$tok in b) {nameof(state)}=mid2 ;; x) {nameof(state)}=err ;; *) {nameof(state)}=start ;; esac ;; mid2) if [ "\$tok" = c ]; then {nameof(state)}=done; else {nameof(state)}=start; fi ;; err) {nameof(out)}="\${nameof(out)} E"; break ;; esac; {nameof(out)}="\${nameof(out)} \${nameof(state)}"; done $
+echo("final={state} out=[{out}]")
+exit(0)

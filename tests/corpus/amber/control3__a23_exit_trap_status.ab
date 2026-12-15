@@ -1,0 +1,17 @@
+fun f(): Null? {
+    trust $ ( exit 5 ) $
+    fail status()
+}
+trust f()
+echo("f={status()}")
+fun g(): Null? {
+    if not (false) {
+        fail 2
+    }
+}
+trust g()
+echo("g={status()}")
+trust $ h() \{ [ 1 -eq 2 ] && return 0; } $
+trust $ h $
+echo("h={status()}")
+exit(3 + 4)

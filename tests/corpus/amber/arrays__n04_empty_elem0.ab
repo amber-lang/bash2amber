@@ -1,0 +1,4 @@
+let a = [Text]
+a[0] = "x"
+trust $ echo "\$\{{nameof(a)}[0]}" $
+exit(status())

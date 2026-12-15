@@ -1,0 +1,11 @@
+let name = "bob"
+let num = 12
+echo(num + 1)
+let str = "abc"
+echo(str)
+let v = num * 3
+echo(v)
+let x = "0010"
+echo((x as Int) + 1)
+let y = " 7"
+echo((y as Int) * 2)

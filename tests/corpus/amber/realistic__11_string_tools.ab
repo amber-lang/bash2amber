@@ -1,0 +1,12 @@
+trust $ greet() \{ local name=\$\{1:-world}; echo "Hello, \$name!"; } $
+trust $ count_words() \{ local -a words; read -ra words <<< "\$1"; echo "\$\{#words[@]}"; } $
+trust $ join_by() \{ local IFS="\$1"; shift; echo "\$*"; } $
+trust $ greet $
+trust $ greet Alice $
+trust $ echo "words: \$(count_words 'the quick brown fox')" $
+trust $ join_by , a b c $
+trust $ echo "path base: \$(basename /usr/local/bin/tool.sh .sh)" $
+let s = "Hello World"
+trust $ echo "lower: \$\{{nameof(s)},,}" $
+trust $ echo "replaced: \$\{{nameof(s)}/World/Bash}" $
+echo("length: {len(s)}")

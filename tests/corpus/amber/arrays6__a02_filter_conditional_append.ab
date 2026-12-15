@@ -1,0 +1,17 @@
+let words = ["apple", "kiwi fruit", "banana", "", "cherry"]
+let short = [Text]
+let long = [Text]
+for w in words {
+    if w == "" {
+        trust $ continue $
+    }
+    if len(w) > 5 {
+        long += [w]
+    } else {
+        short += [w]
+    }
+}
+trust $ printf '[%s]\\n' "\$\{{nameof(short)}[@]}" $
+echo("long count: {len(long)}")
+trust $ for i in "\$\{!{nameof(long)}[@]}"; do echo "\$i: \$\{{nameof(long)}[i]}"; done $
+exit(status())

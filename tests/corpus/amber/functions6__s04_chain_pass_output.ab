@@ -1,0 +1,14 @@
+fun double(arg1: Int): Int {
+    return arg1 * 2
+}
+fun addone(arg1: Text): Int {
+    return (arg1 as Int) + 1
+}
+fun pipeline(arg1: Int) {
+    let v = ""
+    v = "{double(arg1)}"
+    v = "{addone(v)}"
+    echo("final: {v}")
+}
+pipeline(5)
+pipeline(10)

@@ -1,0 +1,5 @@
+trust $ v=ok $
+trust $ echo "\$\{v:?unset}" $
+trust $ echo "\$\{w:-fallback}" "\$\{v:+set}" $
+trust $ ( echo "\$\{w:?missing var}" ) 2>/dev/null $
+echo("rc={status()}")

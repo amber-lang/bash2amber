@@ -1,0 +1,9 @@
+let line = ""
+for i in [1, 2, 3] {
+    let pad = trust $ printf '%-*s' \$(({nameof(i)}*2)) "x" $
+    line = "{line}{pad}|"
+}
+echo(line)
+let row = ""
+trust $ printf -v {nameof(row)} '%5.2s|' "hello" $
+echo(row)

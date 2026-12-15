@@ -1,0 +1,4 @@
+trust $ f() \{ local -a items=("\$\{@:-none}"); printf '%s\\n' "\$\{items[@]}"; echo "n=\$\{#items[@]}"; } $
+trust $ f $
+trust $ f a "b c" $
+exit(status())

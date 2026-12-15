@@ -1,0 +1,6 @@
+fun f(): Int {
+    let n = 1
+    return n + 1
+}
+let v = f()
+echo("v={v}")

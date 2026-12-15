@@ -1,0 +1,9 @@
+let a = ""
+let b = ""
+let c = ""
+trust $ read {nameof(a)} {nameof(b)} {nameof(c)} <<< "only" $
+echo("a={a} b=[{b}] c=[{c}]")
+let x = ""
+let y = ""
+trust $ read {nameof(x)} {nameof(y)} <<< "p q r s t" $
+echo("x={x} y={y}")

@@ -1,0 +1,12 @@
+let items = ["alpha", "beta", "gamma"]
+fun bump() {
+    let i = ""
+    for i_2 in [0, 1, 2] {
+        trust $ {nameof(items)}[{nameof(i_2)}]="\$\{{nameof(items)}[{nameof(i_2)}]}!" $
+    }
+}
+for round in [1, 2] {
+    bump()
+    trust $ echo "round \${nameof(round)}: \$\{{nameof(items)}[*]}" $
+}
+echo("count={len(items)}")

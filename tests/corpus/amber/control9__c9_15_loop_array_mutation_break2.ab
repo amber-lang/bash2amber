@@ -1,0 +1,11 @@
+let items = ["a", "b", "c", "d"]
+for x in items {
+    for y in items {
+        if (x == "c") and (y == "b") {
+            trust $ break 2 $
+        }
+        trust $ printf '%s%s ' "\${nameof(x)}" "\${nameof(y)}" $
+    }
+}
+echo("")
+echo("n={len(items)}")

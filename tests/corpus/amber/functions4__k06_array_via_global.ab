@@ -1,0 +1,6 @@
+let RESULT = [Text]
+trust $ collect() \{ {nameof(RESULT)}=(); local i; for i in "\$@"; do if [ \$((i % 2)) -eq 0 ]; then {nameof(RESULT)}+=("even:\$i"); fi; done; } $
+trust $ collect 1 2 3 4 5 6 $
+echo("n={len(RESULT)}")
+trust $ printf '%s\\n' "\$\{{nameof(RESULT)}[@]}" $
+exit(status())

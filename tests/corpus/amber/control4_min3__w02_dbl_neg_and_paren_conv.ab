@@ -1,0 +1,3 @@
+let s = "a"
+trust $ [[ ! -n \${nameof(s)} && ( \${nameof(s)} == x ) ]] $
+echo("x={status()}")

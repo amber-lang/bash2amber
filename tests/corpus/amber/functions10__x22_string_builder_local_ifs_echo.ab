@@ -1,0 +1,4 @@
+trust $ csv_row() \{ local out="" field; for field in "\$@"; do out+="\$\{out:+,}\$field"; done; printf '%s\\n' "\$out"; } $
+trust $ csv_row name "age" "city, state" 42 $
+trust $ csv_row $
+exit(status())

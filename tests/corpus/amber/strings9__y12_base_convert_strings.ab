@@ -1,0 +1,5 @@
+let h = "ff"
+trust $ echo \$((16#\${nameof(h)})) \$((8#17)) \$((2#1010)) $
+trust $ printf '%o %X %x\\n' 64 255 4096 $
+trust $ printf '%c%c\\n' 65 66 $
+exit(status())

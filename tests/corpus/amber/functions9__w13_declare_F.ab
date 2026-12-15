@@ -1,0 +1,4 @@
+trust $ helper() \{ echo h; } $
+trust $ declare -F helper $
+trust $ declare -F nope || echo "no such" $
+exit(status())

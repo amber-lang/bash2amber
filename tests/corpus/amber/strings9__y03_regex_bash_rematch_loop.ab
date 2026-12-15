@@ -1,0 +1,9 @@
+let re = "^([a-z]+)=([0-9]+)$"
+for line in ["x=1", "yy=22", "bad"] {
+    trust $ [[ \${nameof(line)} =~ \${nameof(re)} ]] $
+    if status() == 0 {
+        trust $ echo "\$\{BASH_REMATCH[1]} -> \$\{BASH_REMATCH[2]}" $
+    } else {
+        echo("no: {line}")
+    }
+}

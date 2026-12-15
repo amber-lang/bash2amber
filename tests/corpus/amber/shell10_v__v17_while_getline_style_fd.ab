@@ -1,0 +1,9 @@
+let d = trust $ mktemp -d $
+trust $ printf 'l1\\nl2\\nl3\\n' > "\${nameof(d)}/f" $
+trust $ exec 6< "\${nameof(d)}/f" $
+let a = ""
+trust $ read -r {nameof(a)} <&6 $
+let b = ""
+trust $ read -r {nameof(b)} <&6 $
+trust $ exec 6<&- $
+echo("{a} {b}")

@@ -1,0 +1,20 @@
+let a = 5
+let b = ""
+trust $ test "\${nameof(a)}" -gt 3 -a -z "\${nameof(b)}" $
+if status() == 0 {
+    echo("t1")
+}
+trust $ [ "\${nameof(a)}" -lt 3 -o -n "\${nameof(b)}" ] $
+if status() == 0 {
+    echo("t2")
+} else {
+    echo("f2")
+}
+trust $ [ ! -e /nonexistent/zzz ] && [ "\${nameof(a)}" = 5 ] $
+if status() == 0 {
+    echo("t3")
+}
+trust $ [ "\${nameof(a)}" != 6 -a "\${nameof(a)}" != 7 ] $
+if status() == 0 {
+    echo("t4")
+}

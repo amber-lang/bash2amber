@@ -1,0 +1,5 @@
+let s = ""
+trust $ {nameof(s)}=\$'tab\\there\\nnewline \\x41 \\101 end' $
+echo(s)
+trust $ printf '%s\\n' \$'quote\\'s' $
+echo(len(s))

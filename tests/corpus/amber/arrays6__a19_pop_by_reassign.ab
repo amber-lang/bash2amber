@@ -1,0 +1,11 @@
+let stack = ["a", "b", "c", "d"]
+while true {
+    trust $ \{ (( \$\{#{nameof(stack)}[@]} > 1 )); } $
+    if status() != 0 { break }
+    let top = ""
+    trust $ {nameof(top)}=\$\{{nameof(stack)}[-1]} $
+    trust $ {nameof(stack)}=("\$\{{nameof(stack)}[@]:0:\$\{#{nameof(stack)}[@]}-1}") $
+    echo("popped {top}, left {len(stack)}")
+}
+trust $ echo "bottom=\$\{{nameof(stack)}[0]}" $
+exit(status())

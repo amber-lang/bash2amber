@@ -1,0 +1,8 @@
+let cmd = ["printf", "%s-%s\\n"]
+let pair = ["one", "two"]
+let out = trust $ "\$\{{nameof(cmd)}[@]}" "\$\{{nameof(pair)}[@]}" $
+echo("got: {out}")
+let lines_var = [Text]
+trust $ {nameof(lines_var)}=(\$("\$\{{nameof(cmd)}[@]}" a b c d)) $
+trust $ echo "n=\$\{#{nameof(lines_var)}[@]} last=\$\{{nameof(lines_var)}[\$\{#{nameof(lines_var)}[@]}-1]}" $
+exit(status())

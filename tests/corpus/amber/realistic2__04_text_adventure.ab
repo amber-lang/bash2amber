@@ -1,0 +1,40 @@
+let ROOM = "hall"
+let INVENTORY = [Text]
+let MOVES = 0
+trust $ declare -A EXITS $
+trust $ EXITS[hall,north]="library" $
+trust $ EXITS[hall,east]="kitchen" $
+trust $ EXITS[library,south]="hall" $
+trust $ EXITS[kitchen,west]="hall" $
+trust $ EXITS[kitchen,down]="cellar" $
+trust $ declare -A ITEMS $
+trust $ ITEMS[library]="book" $
+trust $ ITEMS[kitchen]="knife lamp" $
+trust $ ITEMS[cellar]="key" $
+trust $ say() \{ printf '%s\\n' "\$*"; } $
+trust $ describe() \{ local items="\$\{ITEMS[\${nameof(ROOM)}]:-nothing}"; say "You are in the \${nameof(ROOM)}. You see: \$items."; } $
+trust $ has_item() \{ local it; for it in "\$\{{nameof(INVENTORY)}[@]}"; do [[ "\$it" == "\$1" ]] && return 0; done; return 1; } $
+trust $ take_item() \{ local item="\$1"; local here=" \$\{ITEMS[\${nameof(ROOM)}]} "; if [[ "\$here" != *" \$item "* ]]; then say "There is no \$item here."; return 1; fi; {nameof(INVENTORY)}+=("\$item"); ITEMS[\${nameof(ROOM)}]="\$(echo "\$here" | sed "s/ \$item / /" | xargs)"; say "Taken: \$item"; } $
+trust $ go() \{ local dir="\$1"; local dest="\$\{EXITS[\${nameof(ROOM)},\$dir]}"; if [ -z "\$dest" ]; then say "You cannot go \$dir."; return 1; fi; if [ "\$dest" = cellar ] && ! has_item lamp; then say "Too dark to go down."; return 1; fi; {nameof(ROOM)}=\$dest; {nameof(MOVES)}=\$(({nameof(MOVES)}+1)); describe; } $
+trust $ process() \{ local verb obj; read -r verb obj <<< "\$1"; case \$verb in go|walk) go "\$obj" ;; take|get) take_item "\$obj" ;; look) describe ;; inv) if [ \$\{#{nameof(INVENTORY)}[@]} -eq 0 ]; then say "You carry nothing."; else say "You carry: \$\{{nameof(INVENTORY)}[*]}"; fi ;; *) say "I do not understand '\$verb'."; return 2 ;; esac; } $
+trust $ describe $
+let errs = 0
+trust $ while IFS= read -r cmd; do [ -z "\$cmd" ] && continue; say "> \$cmd"; process "\$cmd" || {nameof(errs)}=\$(({nameof(errs)}+1)); done <<<'look
+go east
+take knife
+take spoon
+take lamp
+go west
+go north
+take book
+go south
+go east
+take lamp
+go west
+go east
+go down
+dance
+inv' $
+trust $ say "moves=\${nameof(MOVES)} errors=\${nameof(errs)}" $
+trust $ say "final room: \${nameof(ROOM)}" $
+exit(errs > 0 then 1 else 0)

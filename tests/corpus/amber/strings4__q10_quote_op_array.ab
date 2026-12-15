@@ -1,0 +1,5 @@
+trust $ arr=("one two" three) $
+trust $ echo "\$\{arr[@]@Q}" $
+trust $ echo "\$\{arr[0]@Q}" $
+trust $ declare -p arr >/dev/null && echo "ok" $
+exit(status())

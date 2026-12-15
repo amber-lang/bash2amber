@@ -1,0 +1,3 @@
+let n = 7
+trust $ [[ \${nameof(n)} -gt 3 && \$(({nameof(n)} % 2)) -eq 1 ]] && echo B $
+exit(status())

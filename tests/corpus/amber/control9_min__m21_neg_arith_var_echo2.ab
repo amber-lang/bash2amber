@@ -1,0 +1,4 @@
+let x = 5
+trust $ ! (( {nameof(x)} < 3 )) $
+echo("rc={status()}")
+echo(x)

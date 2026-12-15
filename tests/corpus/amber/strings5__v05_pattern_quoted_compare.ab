@@ -1,0 +1,16 @@
+let s = "a*"
+if s == "a*" {
+    echo("quoted-literal")
+}
+if "abc" == s {
+    echo("bad")
+} else {
+    echo("ok-no")
+}
+trust $ [[ abc == a* ]] $
+if status() == 0 {
+    echo("glob-yes")
+}
+let p = "a?c"
+trust $ [[ abc == \${nameof(p)} ]] && echo var-glob || echo var-nomatch $
+echo("abc" == p then "quoted-glob" else "quoted-nomatch")

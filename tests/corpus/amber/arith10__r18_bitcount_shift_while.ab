@@ -1,0 +1,14 @@
+let n = 37
+let c = 0
+while true {
+    trust $ \{ (( {nameof(n)} >>= 1 )); } $
+    if status() != 0 { break }
+    c = c + 1
+}
+echo("bits_after={c} n={n}")
+let v = 255
+let ones = 0
+while v != 0 {
+    trust $ (( {nameof(ones)} += {nameof(v)} & 1, {nameof(v)} >>= 1 )) $
+}
+echo("ones={ones}")

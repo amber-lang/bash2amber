@@ -1,0 +1,7 @@
+let orig = ["a", "b", "c"]
+let copy = [Text]
+trust $ {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
+copy[1] = "B"
+copy += ["d"]
+trust $ echo "\$\{{nameof(orig)}[*]} | \$\{{nameof(copy)}[*]}" $
+exit(status())

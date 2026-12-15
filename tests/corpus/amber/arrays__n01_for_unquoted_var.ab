@@ -1,0 +1,3 @@
+let d = "x y"
+trust $ for r in \${nameof(d)}; do echo "r=\$r"; done $
+exit(status())

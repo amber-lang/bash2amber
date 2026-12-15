@@ -1,0 +1,21 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let s = "a1b22c"
+let i = 0
+let digits = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(s)}} )); } $
+    if status() != 0 { break }
+    let c = ""
+    trust $ {nameof(c)}=\$\{{nameof(s)}:{nameof(i)}:1} $
+    if {
+        bash_glob_match(c, "[0-9]") {
+            digits = digits + 1
+        }
+    }
+    i = i + 1
+}
+echo("digits={digits} len={len(s)} last={i}")

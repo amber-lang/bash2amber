@@ -1,0 +1,6 @@
+let arr = [Text]
+trust $ echo "\$\{{nameof(arr)}[@]:-none}" $
+trust $ echo "\$\{{nameof(arr)}[*]:-none}" $
+let full = ["q"]
+trust $ echo "\$\{{nameof(full)}[@]:-none}" $
+exit(status())

@@ -1,0 +1,10 @@
+let i = 0
+let j = 0
+i = 0
+j = 5
+while i < j {
+    echo("i={i} j={j}")
+    i = i + 1
+    j = j - 1
+}
+echo("final {i} {j}")

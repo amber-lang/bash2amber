@@ -1,0 +1,3 @@
+let p = "h*"
+trust $ case hello in \${nameof(p)}) echo "matched" ;; esac $
+exit(status())

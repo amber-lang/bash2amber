@@ -1,0 +1,6 @@
+let today_user = ""
+trust $ {nameof(today_user)}=`echo root-like` $
+echo("user={today_user}")
+let n = ""
+trust $ {nameof(n)}=`printf '%s' abc | wc -c | tr -d ' '` $
+echo("n={n}")

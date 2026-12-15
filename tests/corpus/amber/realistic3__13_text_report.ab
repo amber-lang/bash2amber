@@ -1,0 +1,28 @@
+let records = ["alice:engineering:120000:3", "bob:marketing:85000:1", "carol:engineering:134500:5", "dan:sales:70250:2"]
+trust $ print_row() \{ printf '| %-8s | %-12s | %10s | %3s |\\n' "\$@"; } $
+let line = trust $ printf '%.0s-' \{1..43} $
+echo(line)
+trust $ print_row NAME DEPT SALARY YRS $
+echo(line)
+let sum = 0
+let max = "0"
+let maxname = ""
+for rec in records {
+    let name = ""
+    let dept = ""
+    let sal = ""
+    let yrs = ""
+    trust $ IFS=: read -r {nameof(name)} {nameof(dept)} {nameof(sal)} {nameof(yrs)} <<< "\${nameof(rec)}" $
+    trust $ print_row "\${nameof(name)}" "\${nameof(dept)}" "\${nameof(sal)}" "\${nameof(yrs)}" $
+    sum = sum + (sal as Int)
+    if (sal as Int) > (max as Int) {
+        max = sal
+        maxname = name
+    }
+}
+echo(line)
+trust $ cat <<<"count:   \$\{#{nameof(records)}[@]}
+total:   \${nameof(sum)}
+average: \$(({nameof(sum)} / \$\{#{nameof(records)}[@]}))
+top:     \${nameof(maxname)} (\${nameof(max)})" $
+exit(status())

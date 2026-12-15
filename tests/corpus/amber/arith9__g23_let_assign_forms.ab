@@ -1,0 +1,7 @@
+trust $ let x=0x10 y=010 z=2#11 $
+trust $ echo "\$x \$y \$z" $
+trust $ let "w = x + y" "v = w / 4" $
+trust $ echo "\$w \$v" $
+trust $ let x++ y-- $
+trust $ echo "\$x \$y" $
+exit(status())

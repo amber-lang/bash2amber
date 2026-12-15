@@ -1,0 +1,10 @@
+trust $ [ "\$1" = fast ] $
+if status() == 0 {
+    trust $ x=1 $
+} else {
+    let y = 2
+}
+trust $ [ -z "\$\{x+set}" ] $
+if status() == 0 {
+    echo("x not set")
+}

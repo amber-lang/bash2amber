@@ -1,0 +1,10 @@
+let path = "/usr/local/lib/some-file.tar.gz"
+let base = ""
+trust $ {nameof(base)}=\$\{{nameof(path)}##*/} $
+let stem = ""
+trust $ {nameof(stem)}=\$\{{nameof(base)}%%.*} $
+let ext = ""
+trust $ {nameof(ext)}=\$\{{nameof(base)}#*.} $
+let dir = ""
+trust $ {nameof(dir)}=\$\{{nameof(path)}%/*} $
+echo("{base}|{stem}|{ext}|{dir}")

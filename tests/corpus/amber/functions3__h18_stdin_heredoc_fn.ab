@@ -1,0 +1,5 @@
+trust $ emit() \{ cat; echo "end of input"; } $
+trust $ emit <<<'line one
+line two' $
+let x = trust $ emit <<<"inline \$HOME_NOT_SET_X" $
+echo(x)

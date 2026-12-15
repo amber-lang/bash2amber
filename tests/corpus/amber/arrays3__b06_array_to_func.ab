@@ -1,0 +1,5 @@
+trust $ sum_all() \{ local total=0 x; for x in "\$@"; do total=\$((total + x)); done; echo "\$total"; } $
+let nums = [4, 8, 15, 16, 23, 42]
+trust $ echo "sum=\$(sum_all "\$\{{nameof(nums)}[@]}")" $
+trust $ echo "first3=\$(sum_all "\$\{{nameof(nums)}[@]:0:3}")" $
+exit(status())

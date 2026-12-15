@@ -1,0 +1,10 @@
+trust $ cat > data.txt <<<'alpha
+beta
+
+gamma' $
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < data.txt $
+echo("n={len(lines_var)}")
+for l in lines_var {
+    echo("[{l}]")
+}

@@ -1,0 +1,5 @@
+trust $ f() \{ echo hi; } $
+fun g(arg1: Text) {
+    trust $ "\$1" $
+}
+g("f")

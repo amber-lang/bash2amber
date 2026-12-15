@@ -1,0 +1,24 @@
+let a = "apple"
+let b = "banana"
+trust $ [[ "\${nameof(a)}" < "\${nameof(b)}" ]] $
+if status() == 0 {
+    echo("a<b")
+}
+trust $ [[ "\${nameof(b)}" > "\${nameof(a)}" ]] $
+if status() == 0 {
+    echo("b>a")
+}
+if (a == "apple") and (b != "apple") {
+    echo("eq ok")
+}
+if ("" == "") and ("x" != "") {
+    echo("empty tests ok")
+}
+trust $ [[ "abc" == a* ]] $
+if status() == 0 {
+    echo("glob match")
+}
+trust $ [[ "abc" =~ ^a(b)c\$ ]] $
+if status() == 0 {
+    trust $ echo "re \$\{BASH_REMATCH[1]}" $
+}

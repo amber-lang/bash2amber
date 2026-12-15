@@ -1,0 +1,7 @@
+trust $ declare -i total=0 $
+trust $ for n in 4 6 9; do total=total+n; done $
+trust $ echo "total=\$total" $
+trust $ declare -i prod=1 $
+trust $ for x in 2 3; do prod=prod*x; done $
+trust $ echo "prod=\$prod" $
+exit(status())

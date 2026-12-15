@@ -1,0 +1,6 @@
+trust $ set -- "one two" three $
+trust $ echo "args: \$*" $
+trust $ echo "count: \$#" $
+trust $ for a in "\$@"; do echo "[\$a]"; done $
+trust $ echo "joined: \$\{*}x" $
+exit(status())

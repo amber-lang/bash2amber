@@ -1,0 +1,11 @@
+trust $ let "x = 0" $
+echo("st={status()}")
+trust $ let "x = 5 % 3" $
+trust $ echo "x=\$x st={status()}" $
+trust $ let "x == 2" $
+if status() == 0 {
+    echo("two")
+}
+trust $ let "y = x << 3" "w = y >> 1" $
+trust $ echo "\$y \$w" $
+exit(status())

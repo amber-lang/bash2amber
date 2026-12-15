@@ -1,0 +1,5 @@
+let f = [Text]
+trust $ IFS=, read -ra {nameof(f)} <<< "a,b" $
+f[0] = "z"
+trust $ echo "\$\{{nameof(f)}[*]}" $
+exit(status())

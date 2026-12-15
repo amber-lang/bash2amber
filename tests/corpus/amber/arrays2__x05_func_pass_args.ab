@@ -1,0 +1,6 @@
+let a = ""
+trust $ show_all() \{ local count=\$#; echo "got \$count args"; for {nameof(a)} in "\$@"; do echo "arg: \${nameof(a)}"; done; } $
+let words = ["one", "two three", "four"]
+trust $ show_all "\$\{{nameof(words)}[@]}" $
+trust $ show_all "\$\{{nameof(words)}[*]}" $
+exit(status())

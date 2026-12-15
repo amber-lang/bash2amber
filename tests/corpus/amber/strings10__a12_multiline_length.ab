@@ -1,0 +1,6 @@
+let msg = "abc
+defg"
+echo("len={len(msg)}")
+trust $ echo "\$\{{nameof(msg)}:2:4}" | od -c | head -n 2 $
+trust $ echo "tail=\$\{{nameof(msg)}: -3}" $
+exit(status())

@@ -1,0 +1,8 @@
+let i = 0
+for i_item in [1, 2, 3] {
+    i = i_item
+    if "{i}" == "2" {
+        trust $ break $
+    }
+}
+echo("after: {i}")

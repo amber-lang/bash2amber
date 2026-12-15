@@ -1,0 +1,14 @@
+let k = ""
+for i in [1, 2, 3] {
+    for j in ["a", "b", "c"] {
+        for k_2 in ["x", "y", "z"] {
+            if "{i}{j}{k_2}" == "2bz" {
+                echo("breaking 2 at {i}{j}{k_2}")
+                trust $ break 2 $
+            }
+            trust $ echo -n "\${nameof(i)}\${nameof(j)}\${nameof(k_2)} " $
+        }
+    }
+}
+echo("")
+echo("done")

@@ -1,0 +1,7 @@
+let data = "10:20:30
+4:5:6"
+let sum = 0
+trust $ while IFS=: read -r a b c; do {nameof(sum)}=\$(( {nameof(sum)} + a + b + c )); done <<< "\${nameof(data)}" $
+echo("sum={sum}")
+let v = trust $ echo "7:8" | cut -d: -f2 $
+echo((v as Int) * (v as Int))

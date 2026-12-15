@@ -1,0 +1,3 @@
+trust $ case \$- in *e*) echo "errexit on" ;; *) echo "errexit off" ;; esac $
+trust $ set -u $
+$ set -e; case \$- in *e*) echo "now e" ;; esac; set +e $ failed(code) { exit(code) }

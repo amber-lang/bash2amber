@@ -1,0 +1,9 @@
+fun g(): Text {
+    return "009"
+}
+fun f() {
+    let n = ""
+    n = g()
+    trust $ echo \$(( 10#\${nameof(n)} + 1 )) $
+}
+f()

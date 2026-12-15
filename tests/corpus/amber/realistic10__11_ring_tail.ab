@@ -1,0 +1,15 @@
+let j = 0
+trust $ tail_n() \{ local n=\$1 file=\$2 i=0 count=0 line; local -a ring=(); while IFS= read -r line; do ring[i % n]=\$line; (( i++ )); done < "\$file"; count=\$i; local start=0; if (( count > n )); then start=\$(( count % n )); fi; local taken=\$(( count < n ? count : n )); for (( {nameof(j)} = 0; {nameof(j)} < taken; {nameof(j)}++ )); do printf '%s\\n' "\$\{ring[(start + {nameof(j)}) % n]}"; done; return \$(( count > n ? 1 : 0 )); } $
+trust $ tmp=\$(mktemp) $
+trust $ trap 'rm -f "\$tmp"' EXIT $
+trust $ for k in \$(seq 1 12); do echo "line \$k: \$(( k * k ))"; done > "\$tmp" $
+echo("--- last 4")
+trust $ tail_n 4 "\$tmp" $
+echo("status={status()}")
+echo("--- last 20")
+trust $ tail_n 20 "\$tmp" $
+echo("status={status()}")
+trust $ : > "\$tmp" $
+echo("--- empty")
+trust $ tail_n 3 "\$tmp" $
+echo("status={status()}")

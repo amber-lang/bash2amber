@@ -1,0 +1,7 @@
+let line = "alpha,beta,,gamma"
+let parts = ""
+trust $ IFS=',' read -ra {nameof(parts)} <<< "\${nameof(line)}" $
+trust $ echo "count=\$\{#{nameof(parts)}[@]}" $
+trust $ echo "last=\$\{{nameof(parts)}[-1]}" $
+trust $ for p in "\$\{{nameof(parts)}[@]}"; do printf '[%s]\\n' "\$p"; done $
+exit(status())

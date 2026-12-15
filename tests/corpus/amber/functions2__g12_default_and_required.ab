@@ -1,0 +1,7 @@
+trust $ greet() \{ local who=\$\{1:-world}; local greeting=\$\{2:-Hello}; echo "\$greeting, \$who"; } $
+trust $ greet $
+trust $ greet Ann $
+trust $ greet Bo Hi $
+trust $ need() \{ echo "first=\$\{1:?first arg required}"; } $
+trust $ need yes $
+echo("done")

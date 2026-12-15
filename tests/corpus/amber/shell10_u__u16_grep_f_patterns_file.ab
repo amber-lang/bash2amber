@@ -1,0 +1,5 @@
+let d = trust $ mktemp -d $
+trust $ printf 'ERROR\\nWARN\\n' > "\${nameof(d)}/pats" $
+trust $ printf 'info ok\\nERROR disk\\nWARN cpu\\ndebug\\n' | grep -f "\${nameof(d)}/pats" -n $
+trust $ printf 'x\\n' | grep -F -e '' -c $
+exit(status())

@@ -1,0 +1,5 @@
+trust $ f() \{ IFS='|'; echo "\$*"; } $
+trust $ f "a b" c $
+trust $ g() \{ local IFS=-; echo "\$*" "\$@"; } $
+trust $ g x "y z" $
+exit(status())

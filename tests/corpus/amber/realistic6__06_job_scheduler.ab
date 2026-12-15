@@ -1,0 +1,28 @@
+trust $ declare -A deps=(
+  [fetch]=""
+  [compile]="fetch"
+  [lint]="fetch"
+  [test]="compile"
+  [package]="test lint"
+) $
+let order = ["fetch", "compile", "lint", "test", "package"]
+trust $ declare -A status $
+trust $ run_job() \{ local job=\$1 d; for d in \$\{deps[\$job]}; do if [[ \$\{status[\$d]} != done ]]; then echo "  \$job blocked by \$d"; status[\$job]=blocked; return 1; fi; done; if [[ \$job == lint ]]; then echo "  lint: warnings=2"; fi; if [[ \$job == test ]]; then echo "  test: 3 passed"; fi; status[\$job]=done; return 0; } $
+let round = 0
+let pending = "{len(order)}"
+let job = ""
+while (pending as Int) > 0 and round < 10 {
+    round = round + 1
+    pending = "0"
+    for job_item in order {
+        job = job_item
+        trust $ [[ \$\{status[\${nameof(job)}]:-} == done ]] && continue $
+        pending = "{(pending as Int) + 1}"
+        echo("round {round}: {job}")
+        trust $ run_job "\${nameof(job)}" $
+    }
+}
+echo("rounds={round}")
+for job_2 in order {
+    trust $ printf '%-8s %s\\n' "\${nameof(job_2)}" "\$\{status[\${nameof(job_2)}]:-none}" $
+}

@@ -1,0 +1,5 @@
+let acc = "0"
+for w in [3, 5, 7] {
+    acc = acc + "w"
+}
+echo("acc={acc}")

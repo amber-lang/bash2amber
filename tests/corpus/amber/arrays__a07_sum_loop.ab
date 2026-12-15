@@ -1,0 +1,10 @@
+let values = [3, 17, 42, 8, -5, 100]
+let total = 0
+let count = 0
+for v in values {
+    total = total + v
+    count = count + 1
+}
+echo("total={total} count={count}")
+let avg = total / count
+echo("avg={avg}")

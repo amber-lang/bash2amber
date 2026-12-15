@@ -1,0 +1,5 @@
+let s = "a\\tb\\nc\\\\d"
+trust $ printf '%b\\n' "\${nameof(s)}" $
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ printf '%b|%b\\n' 'x\\x41y' '\\101' $
+exit(status())

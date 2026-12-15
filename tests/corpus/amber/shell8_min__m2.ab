@@ -1,0 +1,2 @@
+trust $ ls /nonexistent_zz 2>&1 | cat | wc -l $
+exit(status())

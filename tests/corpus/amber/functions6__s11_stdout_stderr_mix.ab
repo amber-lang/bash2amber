@@ -1,0 +1,12 @@
+trust $ log_err() \{ echo "ERROR: \$*" >&2; } $
+fun check(arg1: Int): Null? {
+    if arg1 < 0 {
+        trust $ log_err "negative: \$1" $
+        echo("bad")
+        fail 1
+    }
+    echo("good {arg1}")
+}
+trust check(4)
+trust check(-2)
+echo("rc={status()}")

@@ -1,0 +1,5 @@
+let text = "foo=1;bar=22;baz=333"
+let pairs = ""
+trust $ IFS=';' read -ra {nameof(pairs)} <<< "\${nameof(text)}" $
+trust $ for p in "\$\{{nameof(pairs)}[@]}"; do k=\$\{p%=*}; v=\$\{p#*=}; printf '%-5s|%4s|\\n' "\$k" "\$v"; done $
+exit(status())

@@ -1,0 +1,12 @@
+trust $ declare -A capital=([France]=Paris [Japan]=Tokyo [Peru]=Lima) $
+for country in ["France", "Japan", "Peru", "Spain"] {
+    trust $ [[ -n \$\{capital[\${nameof(country)}]} ]] $
+    if status() == 0 {
+        trust $ echo "\${nameof(country)} -> \$\{capital[\${nameof(country)}]}" $
+    } else {
+        echo("{country} -> unknown")
+    }
+}
+trust $ unset 'capital[Japan]' $
+trust $ echo "remaining \$\{#capital[@]}" $
+exit(status())

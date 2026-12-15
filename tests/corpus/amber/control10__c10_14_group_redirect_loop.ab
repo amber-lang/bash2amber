@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ \{ for i in 1 2 3; do echo "row \$i"; [ \$i = 2 ] && continue; echo "row \$i end"; done; } > "\${nameof(d)}/out.txt" $
+for l in trust lines("{d}/out.txt") {
+    echo("got: {l}")
+}
+trust rm(d, true, true)

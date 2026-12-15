@@ -1,0 +1,42 @@
+let now = 1000
+trust $ declare -A jar=() $
+trust $ declare -A expires=() $
+fun store(line: Text) {
+    let pair = ""
+    trust $ local {nameof(pair)}=\$\{{nameof(line)}%%;*} $
+    let name = ""
+    trust $ local {nameof(name)}=\$\{{nameof(pair)}%%=*} $
+    let value = ""
+    trust $ local {nameof(value)}=\$\{{nameof(pair)}#*=} $
+    let maxage = ""
+    trust $ [[ \${nameof(line)} =~ [Mm]ax-[Aa]ge=([0-9-]+) ]] $
+    if status() == 0 {
+        trust $ {nameof(maxage)}=\$\{BASH_REMATCH[1]} $
+    }
+    if maxage != "" {
+        if (maxage as Int) <= 0 {
+            trust $ unset "jar[\${nameof(name)}]" "expires[\${nameof(name)}]" $
+            echo("deleted {name}")
+            return null
+        }
+        trust $ expires[\${nameof(name)}]=\$(( {nameof(now)} + {nameof(maxage)} )) $
+    }
+    trust $ jar[\${nameof(name)}]=\${nameof(value)} $
+    echo("stored {name}")
+}
+fun expire_old() {
+    let k = ""
+    trust $ for {nameof(k)} in "\$\{!expires[@]}"; do if (( expires[\${nameof(k)}] <= {nameof(now)} )); then echo "expired \${nameof(k)}"; unset "jar[\${nameof(k)}]" "expires[\${nameof(k)}]"; fi; done $
+}
+store("session=abc123; Path=/; Max-Age=60")
+store("theme=dark; Path=/")
+store("token=xyz; max-age=5")
+store("lang=en; Max-Age=0")
+now = 1010
+expire_old()
+let header = ""
+trust $ for k in \$(printf '%s\\n' "\$\{!jar[@]}" | sort); do {nameof(header)}+="\$k=\$\{jar[\$k]}; "; done $
+trust $ {nameof(header)}=\$\{{nameof(header)}%; } $
+echo("Cookie: {header}")
+trust $ echo "count=\$\{#jar[@]}" $
+exit(status())

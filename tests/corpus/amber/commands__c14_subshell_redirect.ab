@@ -1,0 +1,5 @@
+let d = trust $ mktemp -d $
+trust $ ( cd "\${nameof(d)}"; echo "in subshell: \$(pwd | sed 's|.*/||' | wc -c)"; echo hello > greet.txt ) $
+trust $ echo "outer pwd is not changed: \$([ "\$PWD" = "\${nameof(d)}" ] && echo same || echo different)" $
+trust $ cat "\${nameof(d)}/greet.txt" $
+trust rm(d, true, true)

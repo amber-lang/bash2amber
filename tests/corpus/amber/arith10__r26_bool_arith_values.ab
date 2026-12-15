@@ -1,0 +1,7 @@
+let t = 3 > 2 then 1 else 0
+let f = 3 < 2 then 1 else 0
+echo("t={t} f={f} not={not (0 != 0) then 1 else 0} {not (5 != 0) then 1 else 0}")
+let x = t != 0 and f != 0 then 1 else 0
+let y = t != 0 or f != 0 then 1 else 0
+echo("x={x} y={y}")
+echo((t != 0 then 10 else 20) + f)

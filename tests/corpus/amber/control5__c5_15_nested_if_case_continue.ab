@@ -1,0 +1,27 @@
+let n = 0
+for n_item in [1, 2, 3, 4, 5, 6] {
+    n = n_item
+    if n % 2 == 0 {
+        if {
+            "{n}" == "2" or "{n}" == "4" {
+                echo("even small {n}")
+                trust $ continue $
+            }
+        }
+        echo("even big {n}")
+    } else {
+        if {
+            "{n}" == "1" {
+                echo("odd one")
+            }
+            else {
+                if n > 4 {
+                    trust $ break $
+                }
+                echo("odd other {n}")
+            }
+        }
+    }
+    echo("bottom {n}")
+}
+echo("done n={n}")

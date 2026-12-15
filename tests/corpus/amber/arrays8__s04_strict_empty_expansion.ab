@@ -1,0 +1,8 @@
+trust $ set -u $
+let items = [Text]
+let count = 0
+trust $ for it in \$\{{nameof(items)}[@]+"\$\{{nameof(items)}[@]}"}; do {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("count={count}")
+let extra = ["-q"]
+trust $ printf '[%s]\\n' \$\{{nameof(extra)}[@]+"\$\{{nameof(extra)}[@]}"} \$\{{nameof(items)}[@]+"\$\{{nameof(items)}[@]}"} end $
+echo("len={len(items)}")

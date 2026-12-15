@@ -1,0 +1,11 @@
+let x = 0
+trust $ (( {nameof(x)}++ )) $
+echo("status1={status()} x={x}")
+trust $ \{ (( {nameof(x)}++ )) || echo "zero-status-branch"; } $
+echo("x={x}")
+let y = 0
+trust $ {nameof(y)}=\$(( {nameof(x)}++ )) $
+echo("y={y} x={x}")
+let z = 0
+trust $ {nameof(z)}=\$(( ++{nameof(x)} )) $
+echo("z={z} x={x}")

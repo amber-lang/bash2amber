@@ -1,0 +1,18 @@
+let found = [Text]
+fun collect(): Null? {
+    found = [Text]
+    let f = ""
+    trust $ for {nameof(f)} in *.txt; do [[ -e \${nameof(f)} ]] && {nameof(found)}+=("\${nameof(f)}"); done $
+    fail len(found)
+}
+trust collect()
+echo("status={status()}")
+echo("found={len(found)}")
+echo("tmp files made")
+trust $ printf 'x' > b.txt $
+trust $ printf 'y' > a.txt $
+trust collect()
+let rc = status()
+echo("rc={rc}")
+trust $ echo "found: \$\{{nameof(found)}[*]}" $
+exit(status())

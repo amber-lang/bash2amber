@@ -1,0 +1,9 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo first > out.txt $
+trust $ echo second >> out.txt $
+trust $ echo third >>out.txt $
+trust $ cat out.txt $
+trust $ wc -l < out.txt $
+trust cd("/")
+trust rm(d, true, true)

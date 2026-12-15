@@ -1,0 +1,11 @@
+let name = ""
+let count = "1"
+let flags = [Text]
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ case \$1 in --name=*) {nameof(name)}=\$\{1#*=} ;; --count) {nameof(count)}=\$2; shift ;; -f|--force) {nameof(flags)}+=("force") ;; --) shift; break ;; -*) echo "bad option: \$1" >&2; exit 2 ;; *) break ;; esac $
+    trust $ shift $
+}
+trust $ echo "name=\${nameof(name)} count=\${nameof(count)} flags=\$\{{nameof(flags)}[*]:-none} rest=\$*" $
+exit(status())

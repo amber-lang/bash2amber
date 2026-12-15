@@ -1,0 +1,6 @@
+trust $ exec 3>data.txt $
+trust $ echo "one" >&3 $
+trust $ echo "two" >&3 $
+trust $ exec 3>&- $
+trust $ cat data.txt $
+exit(status())

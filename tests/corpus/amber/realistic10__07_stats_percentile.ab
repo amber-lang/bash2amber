@@ -1,0 +1,41 @@
+let raw = "42 7 19 88 3 15 61 23 50 9 34 77"
+let vals = [Text]
+trust $ read -ra {nameof(vals)} <<< "\${nameof(raw)}" $
+let sorted = [Text]
+trust $ mapfile -t {nameof(sorted)} < <(printf '%s\\n' "\$\{{nameof(vals)}[@]}" | sort -n) $
+let n = "{len(sorted)}"
+echo("count={n}")
+trust $ echo "min=\$\{{nameof(sorted)}[0]} max=\$\{{nameof(sorted)}[-1]}" $
+let sum = 0
+let v = ""
+for v_item in sorted {
+    v = v_item
+    sum = sum + (v as Int)
+}
+let mean10 = sum * 10 / (n as Int)
+echo("mean={mean10 / 10}.{mean10 % 10}")
+let median = ""
+if (n as Int) % 2 != 0 {
+    trust $ {nameof(median)}=\$\{{nameof(sorted)}[{nameof(n)}/2]} $
+} else {
+    let lo = ""
+    trust $ {nameof(lo)}=\$\{{nameof(sorted)}[{nameof(n)}/2-1]} $
+    let hi = ""
+    trust $ {nameof(hi)}=\$\{{nameof(sorted)}[{nameof(n)}/2]} $
+    median = "{((lo as Int) + (hi as Int)) / 2}"
+}
+echo("median={median}")
+trust $ percentile() \{ local p=\$1 idx; idx=\$(( (p * ({nameof(n)} - 1) + 50) / 100 )); echo "\$\{{nameof(sorted)}[idx]}"; } $
+for p in [10, 25, 75, 90] {
+    trust $ printf 'p%-3d %s\\n' "\${nameof(p)}" "\$(percentile "\${nameof(p)}")" $
+}
+trust $ echo "top3: \$\{{nameof(sorted)}[@]: -3}" $
+trust $ echo "middle: \$\{{nameof(sorted)}[@]:4:3}" $
+trust $ echo "tail-after-5: \$\{{nameof(sorted)}[*]:5}" $
+trust $ declare -A bucket $
+for v_2 in sorted {
+    let b = (v_2 as Int) / 25 * 25
+    trust $ (( bucket[\${nameof(b)}]++ )) $
+}
+trust $ for k in \$(printf '%s\\n' "\$\{!bucket[@]}" | sort -n); do printf '%3d-%-3d %s\\n' "\$k" "\$(( k + 24 ))" "\$(printf '#%.0s' \$(seq 1 "\$\{bucket[\$k]}"))"; done $
+exit(status())

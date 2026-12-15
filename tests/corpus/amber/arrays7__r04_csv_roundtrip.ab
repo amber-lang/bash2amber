@@ -1,0 +1,12 @@
+let line = "alpha,beta,,gamma"
+let fields = [Text]
+trust $ IFS=, read -ra {nameof(fields)} <<< "\${nameof(line)}" $
+echo("n={len(fields)}")
+for f in fields {
+    trust $ printf '[%s]' "\${nameof(f)}" $
+}
+echo("")
+fields += ["delta"]
+trust $ ( IFS=,; echo "\$\{{nameof(fields)}[*]}" ) $
+let joined = trust $ IFS=';'; echo "\$\{{nameof(fields)}[*]}" $
+echo(joined)

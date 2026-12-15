@@ -1,0 +1,7 @@
+let q = [Text]
+for w in ["alpha", "beta", "gamma"] {
+    trust $ {nameof(q)}[\$\{#{nameof(q)}[@]}]="\${nameof(w)}" $
+}
+echo("count={len(q)}")
+trust $ for (( i = 0; i < \$\{#{nameof(q)}[@]}; i++ )); do echo "\$i:\$\{{nameof(q)}[i]}"; done $
+exit(status())

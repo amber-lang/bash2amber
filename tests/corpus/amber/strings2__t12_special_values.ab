@@ -1,0 +1,13 @@
+let a = "\{braces}"
+let b = "dollar $HOME"
+let c = "back\\slash"
+let d = "star * and ?"
+let e = "tilde ~ and \"dq\" and 'sq'"
+echo(a)
+echo(b)
+echo(c)
+echo(d)
+echo(e)
+trust $ echo \${nameof(d)} $
+trust $ printf '%s\\n' "\${nameof(a)}" "\${nameof(b)}" "\${nameof(c)}" "\${nameof(d)}" "\${nameof(e)}" $
+exit(status())

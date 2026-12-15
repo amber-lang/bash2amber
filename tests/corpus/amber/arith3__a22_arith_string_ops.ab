@@ -1,0 +1,12 @@
+let s = "abc"
+trust $ echo \$(( \$\{#{nameof(s)}} * 3 )) $
+let n = 0
+for f in ["a", "b", "c", "d"] {
+    n = n + 1
+}
+echo("n={n}")
+let pad = ""
+trust $ printf -v {nameof(pad)} "%05d" \$(({nameof(n)} * 7)) $
+echo(pad)
+trust $ printf '%x %o\\n' \$(( 255 )) 8 $
+exit(status())

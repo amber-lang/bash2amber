@@ -1,0 +1,5 @@
+fun f() {
+    let items = [Text]
+    trust $ local -a {nameof(items)}=(one two) && echo "\$\{#{nameof(items)}[@]}" $
+}
+f()

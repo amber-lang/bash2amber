@@ -1,0 +1,5 @@
+let first = ""
+let rest = ""
+trust $ read {nameof(first)} {nameof(rest)} <<< "one two   three four" $
+echo("[{first}]")
+echo("[{rest}]")

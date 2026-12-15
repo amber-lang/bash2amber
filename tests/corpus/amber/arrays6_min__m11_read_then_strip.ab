@@ -1,0 +1,4 @@
+let csv = ""
+trust $ read -r {nameof(csv)} <<< "x," $
+trust $ {nameof(csv)}=\$\{{nameof(csv)}%,} $
+echo(csv)

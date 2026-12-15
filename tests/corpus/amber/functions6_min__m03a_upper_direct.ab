@@ -1,0 +1,6 @@
+fun upper(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "\$\{1^^}" $
+}
+upper("hello", "out")
+trust $ echo "\$out" $
+exit(status())

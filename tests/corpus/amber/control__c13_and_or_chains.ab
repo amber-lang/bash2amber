@@ -1,0 +1,19 @@
+if true {
+    echo("one")
+}
+if false {
+    echo("two")
+}
+if not (false) {
+    echo("three")
+}
+if not (true) {
+    echo("four")
+}
+trust $ [ -d /nonexistent_dir_xyz ] && echo "dir" || echo "no dir" $
+if not ((false) or (false)) {
+    echo("chained")
+}
+if not ((true) and (false)) {
+    echo("fallback")
+}

@@ -1,0 +1,2 @@
+trust $ false $
+echo("status={status()}")

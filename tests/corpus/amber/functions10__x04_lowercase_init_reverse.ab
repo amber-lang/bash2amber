@@ -1,0 +1,12 @@
+fun reverse(arg1: Text) {
+    let s = arg1
+    let out = ""
+    let i = ""
+    trust $ for (( {nameof(i)}=\$\{#{nameof(s)}}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(out)}+=\$\{{nameof(s)}:{nameof(i)}:1}; done $
+    trust $ printf '%s\\n' "\${nameof(out)}" $
+}
+fun capitalize(w: Text) {
+    trust $ echo "\$\{{nameof(w)}^}" $
+}
+reverse("hello")
+capitalize("world")

@@ -1,0 +1,12 @@
+let a = 3
+let b = 7
+if a > 1 {
+    if b > 5 {
+        echo("both")
+        if a == 3 {
+            echo("deep")
+        }
+    } else {
+        echo("only a")
+    }
+}

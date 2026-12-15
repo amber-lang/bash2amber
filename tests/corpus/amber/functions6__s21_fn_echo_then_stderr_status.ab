@@ -1,0 +1,7 @@
+trust $ fetch() \{ if [[ "\$1" == bad ]]; then echo "fail: \$1" >&2; return 3; fi; echo "data:\$1"; } $
+let out = trust $ fetch good $
+echo("got {out} rc={status()}")
+out = trust $ fetch bad 2>/dev/null $
+echo("got '{out}' rc={status()}")
+trust $ fetch bad $
+echo("last rc={status()}")

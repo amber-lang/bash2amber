@@ -1,0 +1,5 @@
+let f = ""
+trust $ IFS=\$'\\t' read -r -a {nameof(f)} <<< \$'a\\tb c\\td' $
+trust $ echo "\$\{#{nameof(f)}[@]}" $
+trust $ echo "\$\{{nameof(f)}[1]}" $
+exit(status())

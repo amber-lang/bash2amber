@@ -1,0 +1,11 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+let out = "result.txt"
+trust $ echo "first" > "\${nameof(out)}" $
+trust $ echo "second" >> "\${nameof(out)}" $
+trust $ cat "\${nameof(out)}" $
+let err = "err.log"
+trust $ ls nosuchfile_zz 2> "\${nameof(err)}" $
+trust $ echo "errlines=\$(wc -l < "\${nameof(err)}" | tr -d ' ')" $
+trust cd("/")
+trust rm(d, true, true)

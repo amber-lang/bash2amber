@@ -1,0 +1,5 @@
+let d = trust $ mktemp -d $
+trust $ printf 'a 1\\nb 2\\n' > "\${nameof(d)}/in" $
+trust $ sum_col2() \{ local total=0 k v; while read -r k v; do total=\$((total + v)); done < "\$1"; echo "\$total"; } $
+trust $ echo "sum=\$(sum_col2 "\${nameof(d)}/in")" $
+exit(status())

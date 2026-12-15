@@ -1,0 +1,2 @@
+trust $ find . -exec echo \{} \\; | sort $
+exit(status())

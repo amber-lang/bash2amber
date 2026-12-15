@@ -1,0 +1,6 @@
+let arr = [Text]
+trust $ {nameof(arr)}=(\$'x\\ty' \$'z\\nw') $
+trust $ printf '%s|' "\$\{{nameof(arr)}[@]}" $
+echo("")
+trust $ echo "\$\{#{nameof(arr)}[1]}" $
+exit(status())

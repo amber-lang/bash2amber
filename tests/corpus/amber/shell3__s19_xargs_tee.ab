@@ -1,0 +1,6 @@
+trust $ printf '%s\\n' a b c d | xargs -n 2 echo pair: $
+trust $ printf '1 2 3\\n' | xargs -I\{} echo "item=\{}" $
+trust $ echo hello | tee copy1.txt copy2.txt >/dev/null $
+trust $ cat copy1.txt copy2.txt $
+trust $ echo more | tee -a copy1.txt | wc -l $
+exit(status())

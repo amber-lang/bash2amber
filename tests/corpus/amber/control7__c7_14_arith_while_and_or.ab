@@ -1,0 +1,10 @@
+let i = 0
+let j = 0
+while i < 10 and j < 4 or i == 0 {
+    i = i + 2
+    if (i % 3 == 0) or (i > 7) {
+        j = j + 1
+    }
+    echo("i={i} j={j}")
+}
+echo("done i={i} j={j}")

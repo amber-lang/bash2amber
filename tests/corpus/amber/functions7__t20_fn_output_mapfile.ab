@@ -1,0 +1,6 @@
+trust $ list() \{ local i; for i in 3 1 2; do echo "item-\$i"; done; } $
+let items = [Text]
+trust $ mapfile -t {nameof(items)} < <(list) $
+echo("count={len(items)}")
+let sorted = trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" | sort $
+echo(sorted)

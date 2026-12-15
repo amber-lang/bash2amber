@@ -1,0 +1,12 @@
+let a = 3
+let b = 4
+let msg = "sum is {a + b} and product is {a * b}"
+echo(msg)
+let label = "item-{a}-of-{b}"
+echo(label)
+let tag = ""
+trust $ {nameof(tag)}=\$(( {nameof(a)} * 10 ))px $
+echo("tag={tag}")
+trust $ echo "pad:\$(printf '%03d' \$(({nameof(a)} * 7)))" $
+let s = "n={a}{b}"
+echo(s)

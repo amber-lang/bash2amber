@@ -1,0 +1,8 @@
+let NAMES = [Text]
+trust $ main() \{ greet_all "\$@"; log "finished with \$\{#{nameof(NAMES)}[@]} names"; } $
+trust $ greet_all() \{ {nameof(NAMES)}=("\$@"); local n; for n in "\$\{{nameof(NAMES)}[@]}"; do greet "\$n"; done; } $
+trust $ greet() \{ log "hello \$(upper "\$1")"; } $
+trust $ upper() \{ echo "\$\{1^^}"; } $
+trust $ log() \{ echo "[log] \$*"; } $
+trust $ main ann bob $
+exit(status())

@@ -1,0 +1,14 @@
+trust touch("empty.txt")
+trust $ echo hi > full.txt $
+trust $ mkdir d $
+trust $ [ -f empty.txt ] && echo "f1" $
+trust $ [ -s empty.txt ] || echo "empty" $
+trust $ [ -s full.txt ] && echo "nonempty" $
+trust $ [ -d d ] && echo "d1" $
+trust $ [ -e missing ] || echo "missing" $
+trust $ test -x /bin/sh $
+if status() == 0 {
+    echo("exec")
+}
+trust $ [[ -f full.txt && ! -d full.txt ]] && echo "regular" $
+exit(status())

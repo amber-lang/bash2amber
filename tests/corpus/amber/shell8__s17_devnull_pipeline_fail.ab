@@ -1,0 +1,5 @@
+let out = trust $ ls /no/such/dir_zz 2>/dev/null | sort $
+echo("out=[{out}]")
+trust $ ls /no/such/dir_zz 2>/dev/null || echo "ls failed" $
+trust $ cat /no/such/file_zz 2>/dev/null $
+echo("rc={status()}")

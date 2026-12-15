@@ -1,0 +1,8 @@
+let rows = ["name:alice", "role:admin", "empty:"]
+for r in rows {
+    let key = ""
+    trust $ {nameof(key)}=\$\{{nameof(r)}%%:*} $
+    let val = ""
+    trust $ {nameof(val)}=\$\{{nameof(r)}#*:} $
+    trust $ printf '%-8s|%-6s|\\n' "\${nameof(key)}" "\$\{{nameof(val)}:-none}" $
+}

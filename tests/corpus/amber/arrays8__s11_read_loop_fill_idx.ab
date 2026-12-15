@@ -1,0 +1,9 @@
+let names = [Text]
+trust $ while IFS=: read -r user uid rest; do {nameof(names)}[\$\{#{nameof(names)}[@]}]="\$user"; [ "\$uid" -gt 100 ] && {nameof(names)}+=("big:\$user"); done <<<'root:0:x
+ann:1001:y
+bob:50:z
+cy:2000:w' $
+echo(len(names))
+for n in names {
+    echo("- {n}")
+}

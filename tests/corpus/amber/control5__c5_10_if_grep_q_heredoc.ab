@@ -1,0 +1,15 @@
+let log = trust $ cat <<<'INFO start
+WARN disk low
+ERROR failed' $
+trust $ echo "\${nameof(log)}" | grep -q ERROR $
+if status() == 0 {
+    echo("has error")
+}
+trust $ grep -q PANIC <<< "\${nameof(log)}" $
+if status() != 0 {
+    echo("no panic")
+}
+trust $ grep -qi warn <<<"\${nameof(log)}" && grep -q start <<<"\${nameof(log)}" $
+if status() == 0 {
+    echo("warn and start")
+}

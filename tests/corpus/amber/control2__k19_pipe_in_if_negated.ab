@@ -1,0 +1,16 @@
+trust $ echo "abc123" | grep -q '[0-9]' $
+if status() == 0 {
+    echo("has digit")
+}
+trust $ ! printf 'x\\n' | grep -q y $
+if status() == 0 {
+    echo("no y")
+}
+trust $ printf '%s\\n' a b c | grep -c . >/dev/null && [[ \$? -eq 0 ]] $
+if status() == 0 {
+    echo("count pipeline ok")
+}
+trust $ ! [[ "abc" == a* ]] || (( 3 > 2 )) $
+if status() == 0 {
+    echo("mixed negation true")
+}

@@ -1,0 +1,4 @@
+let msg = "a\\tb\\\\n"
+trust $ printf '%b|\\n' "\${nameof(msg)}" $
+trust $ printf "%s\\n" "\$\{{nameof(msg)}@E}" $
+exit(status())

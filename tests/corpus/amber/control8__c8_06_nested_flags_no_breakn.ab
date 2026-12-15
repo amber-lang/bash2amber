@@ -1,0 +1,21 @@
+let found = ""
+let c = 0
+for a in [1, 2, 3] {
+    let stop = 0
+    for b in ["x", "y", "z"] {
+        for c_2 in [0, 1] {
+            if "{a}{b}{c_2}" == "2y1" {
+                found = "{a}/{b}/{c_2}"
+                stop = 1
+                trust $ break $
+            }
+        }
+        if stop == 1 {
+            trust $ break $
+        }
+    }
+    if stop == 1 {
+        trust $ break $
+    }
+}
+echo("found={found}")

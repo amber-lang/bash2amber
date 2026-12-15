@@ -1,0 +1,6 @@
+trust $ label() \{ echo "L\$1"; } $
+let msg = trust $ cat <<<"header: \$(label 1)
+sum: \$((3 + 4))" $
+echo(msg)
+trust $ echo "lines: \$(printf '%s\\n' "\${nameof(msg)}" | wc -l)" $
+exit(status())

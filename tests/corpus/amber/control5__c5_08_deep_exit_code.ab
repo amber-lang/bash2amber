@@ -1,0 +1,10 @@
+let x = ""
+trust $ check() \{ local v=\$1; if [ "\$v" -gt 0 ]; then while true; do for {nameof(x)} in a b; do if [ "\${nameof(x)}" = b ] && [ "\$v" -gt 1 ]; then echo "bailing at \${nameof(x)}/\$v"; return 7; fi; done; break; done; fi; return 0; } $
+trust $ check 1 $
+echo("rc1={status()}")
+trust $ check 2 $
+echo("rc2={status()}")
+trust $ ( check 3 ) $
+echo("rc3={status()}")
+trust $ check 2 || exit 42 $
+echo("not reached")

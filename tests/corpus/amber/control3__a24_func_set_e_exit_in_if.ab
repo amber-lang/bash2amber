@@ -1,0 +1,13 @@
+fun risky(arg1: Text): Null? {
+    if arg1 == "yes" {
+        fail 1
+    }
+    echo("fine")
+}
+risky("no") failed(code) { exit(code) }
+trust risky("yes")
+if status() != 0 {
+    echo("caught yes")
+}
+risky("yes") failed(code) { exit(code) }
+echo("not reached")

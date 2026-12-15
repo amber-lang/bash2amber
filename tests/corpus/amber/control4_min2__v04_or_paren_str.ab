@@ -1,0 +1,3 @@
+let s = "a"
+trust $ [[ \${nameof(s)} == b || ( \${nameof(s)} == a ) ]] $
+echo("x={status()}")

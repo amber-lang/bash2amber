@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/x y" "\${nameof(d)}/z" $
+let src = "{d}/x y"
+trust $ cd "\${nameof(src)}" && cd "\${nameof(d)}/z" $
+trust $ cd - >/dev/null && pwd | sed "s|\${nameof(d)}|D|" $
+trust $ cd "\${nameof(d)}" && cd "x y" && echo "in: \$(basename "\$PWD")" $
+trust cd("/")
+trust rm(d, true, true)

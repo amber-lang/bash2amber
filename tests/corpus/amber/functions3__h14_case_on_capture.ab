@@ -1,0 +1,4 @@
+trust $ kind() \{ case "\$1" in *.txt) echo text ;; *.sh) echo script ;; *) echo other ;; esac; } $
+for f in ["notes.txt", "run.sh", "img.png"] {
+    trust $ case "\$(kind "\${nameof(f)}")" in text) echo "\${nameof(f)} is text" ;; script) echo "\${nameof(f)} is script" ;; *) echo "\${nameof(f)} unknown" ;; esac $
+}

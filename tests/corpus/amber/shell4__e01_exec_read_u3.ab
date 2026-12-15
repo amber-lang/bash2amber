@@ -1,0 +1,9 @@
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > in.txt $
+trust $ exec 3< in.txt $
+let first = ""
+trust $ read -u 3 {nameof(first)} $
+let second = ""
+trust $ read -u 3 {nameof(second)} $
+echo("first={first} second={second}")
+trust $ exec 3<&- $
+exit(status())

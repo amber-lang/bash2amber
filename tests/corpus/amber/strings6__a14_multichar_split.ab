@@ -1,0 +1,15 @@
+let data = "alpha::beta::::gamma::delta"
+let sep = "::"
+let rest = data
+let parts = [Text]
+while true {
+    trust $ [[ \${nameof(rest)} == *"\${nameof(sep)}"* ]] $
+    if status() != 0 { break }
+    trust $ {nameof(parts)}+=("\$\{{nameof(rest)}%%"\${nameof(sep)}"*}") $
+    trust $ {nameof(rest)}=\$\{{nameof(rest)}#*"\${nameof(sep)}"} $
+}
+parts += [rest]
+for p in parts {
+    echo("<{p}>")
+}
+echo("n={len(parts)}")

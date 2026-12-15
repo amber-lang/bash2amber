@@ -1,0 +1,7 @@
+let list = ""
+let sep = ""
+for f in ["red", "green", "dark blue"] {
+    list = "{list}{sep}{f}"
+    sep = ", "
+}
+echo(list)

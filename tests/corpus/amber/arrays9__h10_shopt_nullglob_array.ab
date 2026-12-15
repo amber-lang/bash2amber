@@ -1,0 +1,12 @@
+trust $ shopt -s nullglob $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ touch b.txt a.txt $
+let files = [Text]
+trust $ {nameof(files)}=(*.txt) $
+trust $ echo "\$\{#{nameof(files)}[@]} \$\{{nameof(files)}[0]}" $
+let none = [Text]
+trust $ {nameof(none)}=(*.zzz) $
+echo(len(none))
+trust $ cd / && rm -rf "\${nameof(d)}" $
+exit(status())

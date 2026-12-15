@@ -1,0 +1,7 @@
+trust $ set -u $
+fun show(arg1: Text) {
+    echo("val={arg1}")
+    trust $ echo "opt=\$opt" $
+}
+show("x")
+echo("after")

@@ -1,0 +1,8 @@
+let D = trust $ mktemp -d $
+trust cd(D)
+trust $ touch b.txt a.txt c.log $
+trust $ ls() \{ command ls -1 "\$@"; } $
+trust $ ls $
+echo("---")
+trust $ ls *.txt $
+exit(status())

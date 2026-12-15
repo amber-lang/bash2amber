@@ -1,0 +1,3 @@
+let v = 7
+let k = v > 10 then 3 else v > 5 then 2 else 1
+echo("k={k}")

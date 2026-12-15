@@ -1,0 +1,10 @@
+let verbose = 0
+let name = ""
+while true {
+    trust $ getopts "vn:" opt $
+    if status() != 0 { break }
+    trust $ case \$opt in v) {nameof(verbose)}=1 ;; n) {nameof(name)}="\$OPTARG" ;; *) echo "bad option" ;; esac $
+}
+trust $ shift \$((OPTIND - 1)) $
+trust $ echo "verbose=\${nameof(verbose)} name=\${nameof(name)} rest=\$*" $
+exit(status())

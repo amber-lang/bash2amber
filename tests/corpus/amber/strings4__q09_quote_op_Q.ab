@@ -1,0 +1,7 @@
+let v = "it's a \"test\""
+trust $ echo "\$\{{nameof(v)}@Q}" $
+let x = "tab	here"
+trust $ printf '%s\\n' "\$\{{nameof(x)}@E}" $
+trust $ echo "\$\{{nameof(v)}@U}" $
+trust $ echo "\$\{{nameof(v)}@L}" $
+exit(status())

@@ -1,0 +1,10 @@
+trust $ set -- 1 2 3 4 $
+let sum = 0
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ {nameof(sum)}=\$(( {nameof(sum)} + \$1 )) $
+    trust $ shift 2 2>/dev/null || shift $
+}
+trust $ echo "sum=\${nameof(sum)} left=\$#" $
+exit(status())

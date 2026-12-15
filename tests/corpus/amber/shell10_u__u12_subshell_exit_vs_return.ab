@@ -1,0 +1,9 @@
+fun f(): Null? {
+    trust $ ( exit 7 ) $
+    echo("in f: {status()}")
+    fail 2
+}
+trust f()
+echo("rc={status()}")
+let out = trust $ \{ ( echo partial; exit 3 ); } $
+echo("out={out} rc={status()}")

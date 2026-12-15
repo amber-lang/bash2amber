@@ -1,0 +1,5 @@
+let v = "x y'z"
+trust $ echo "\$\{{nameof(v)}@Q}" $
+trust $ echo "\$\{{nameof(v)}@U}" $
+trust $ echo "\$\{{nameof(v)}@u}" $
+exit(status())

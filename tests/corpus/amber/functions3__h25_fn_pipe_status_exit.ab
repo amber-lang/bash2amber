@@ -1,0 +1,3 @@
+trust $ f() \{ echo x; return 5; } $
+trust $ f | cat $
+echo("rc={status()}")

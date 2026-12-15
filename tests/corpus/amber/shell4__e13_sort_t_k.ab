@@ -1,0 +1,8 @@
+trust $ cat > paths.txt <<<'/usr/bin/zip
+/etc/hosts
+/usr/lib/aaa
+/bin/sh' $
+trust $ sort -t/ -k3,3 paths.txt $
+trust $ echo --- $
+trust $ sort -t / -k2 -r paths.txt $
+exit(status())

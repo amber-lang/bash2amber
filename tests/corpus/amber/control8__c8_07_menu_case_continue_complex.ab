@@ -1,0 +1,5 @@
+let inputs = ""
+trust $ {nameof(inputs)}=\$'add 3\\nskip\\nadd 4\\nbogus\\nquit\\nadd 100' $
+let total = 0
+trust $ while IFS= read -r cmd; do set -- \$cmd; case "\$1" in add) if [ -z "\$\{2:-}" ]; then echo "need arg"; continue; fi; if [ "\$2" -gt 50 ]; then echo "too big: \$2"; continue; fi; {nameof(total)}=\$(({nameof(total)} + \$2)); echo "total now \${nameof(total)}" ;; skip) continue ;; quit) break ;; *) echo "unknown: \$1" ;; esac; echo "after case \$1"; done <<< "\${nameof(inputs)}" $
+echo("final {total}")

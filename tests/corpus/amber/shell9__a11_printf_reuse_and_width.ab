@@ -1,0 +1,7 @@
+trust $ printf '%s-%s\\n' a b c d e $
+trust $ printf '[%-*d]\\n' 5 42 $
+trust $ printf '[%*s]\\n' 6 abc $
+trust $ printf '%c%c%c\\n' 72 105 33 $
+trust $ printf '[%.3s]\\n' abcdef $
+trust $ printf '%s\\n' $
+exit(status())

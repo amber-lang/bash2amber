@@ -1,0 +1,7 @@
+let pat = "h*o"
+trust $ [[ hello == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("matched")
+} else {
+    echo("no")
+}

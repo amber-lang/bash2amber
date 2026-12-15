@@ -1,0 +1,14 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a\\n' > f.txt $
+trust $ set -o pipefail $
+trust $ grep zzz f.txt | wc -l $
+echo("rc1={status()}")
+trust $ cat f.txt | head -n 1 $
+echo("rc2={status()}")
+trust $ false | true $
+echo("rc3={status()}")
+trust $ set +o pipefail $
+trust $ false | true $
+echo("rc4={status()}")
+trust rm(d, true, true)

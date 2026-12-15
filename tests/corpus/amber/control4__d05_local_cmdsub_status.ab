@@ -1,0 +1,8 @@
+fun f() {
+    let x = trust $ false $
+    echo("rc={0} x=[{x}]")
+    let y = ""
+    y = trust $ printf 'abc\\n'; exit 4 $
+    echo("rc2={status()} y=[{y}]")
+}
+f()

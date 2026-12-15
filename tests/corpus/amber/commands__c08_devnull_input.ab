@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ printf 'b\\na\\nc\\n' > "\${nameof(d)}/in.txt" $
+trust $ sort < "\${nameof(d)}/in.txt" > "\${nameof(d)}/sorted.txt" $
+trust $ cat "\${nameof(d)}/sorted.txt" $
+let first = ""
+trust $ read -r {nameof(first)} < "\${nameof(d)}/in.txt" $
+echo("first={first}")
+trust rm(d, true, true)

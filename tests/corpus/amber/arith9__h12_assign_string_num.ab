@@ -1,0 +1,3 @@
+let s = "  42  "
+let t = (s as Int) + 1
+echo(t)

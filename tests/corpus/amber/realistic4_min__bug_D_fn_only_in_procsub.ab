@@ -1,0 +1,4 @@
+trust $ f() \{ echo hi; } $
+let l = [Text]
+trust $ mapfile -t {nameof(l)} < <(f) $
+echo("n={len(l)}")

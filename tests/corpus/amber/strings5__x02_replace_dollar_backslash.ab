@@ -1,0 +1,6 @@
+let s = "C:\\dir\\$x"
+trust $ echo "\$\{{nameof(s)}//\\\\/\\/}" $
+trust $ echo "\$\{{nameof(s)}//\\\$/D}" $
+let t = "a$b"
+trust $ echo "\$\{{nameof(t)}//\\\$/\\\$\\\$}" $
+exit(status())

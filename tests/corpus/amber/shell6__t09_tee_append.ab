@@ -1,0 +1,10 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo "start" | tee log.txt > /dev/null $
+trust $ echo "second" | tee -a log.txt $
+trust $ printf 'third\\n' | tee -a log.txt log2.txt | wc -l $
+echo("--- log.txt")
+trust $ cat log.txt $
+echo("--- log2.txt")
+trust $ cat log2.txt $
+trust rm(d, true, true)

@@ -1,0 +1,14 @@
+let list = [Text]
+let acc = ""
+for f in ["one", "two", "three", "four"] {
+    if len(f) > 3 {
+        list += [f]
+        acc = "{acc},{f}"
+    } else {
+        if f == "two" {
+            acc = "{acc}[two]"
+        }
+    }
+}
+trust $ echo "n=\$\{#{nameof(list)}[@]} first=\$\{{nameof(list)}[0]} last=\$\{{nameof(list)}[-1]}" $
+echo("acc={acc}")

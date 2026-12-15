@@ -1,0 +1,8 @@
+trust $ seq 1 12 > nums.txt $
+trust $ sed -n '3,5p' nums.txt | paste -sd+ - | bc 2>/dev/null || sed -n '3,5p' nums.txt | tr '\\n' ' ' $
+echo("")
+trust $ sed -n '\$p' nums.txt $
+trust $ sed -n '2~4p' nums.txt | tr '\\n' , $
+echo("")
+trust $ sed -n -e '/^1\$/\{p;q}' nums.txt $
+trust rm("nums.txt", false, true)

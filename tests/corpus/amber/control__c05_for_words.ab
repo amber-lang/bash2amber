@@ -1,0 +1,5 @@
+let fruits = "apple banana cherry"
+trust $ for f in \${nameof(fruits)}; do echo "fruit=\$f"; done $
+for w in ["one", "two three", "four"] {
+    echo("[{w}]")
+}

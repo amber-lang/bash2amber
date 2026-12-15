@@ -1,0 +1,21 @@
+fun split_on(arg1: Text, arg2: Text) {
+    let str = arg1
+    let delim = arg2
+    let item = ""
+    let out = [Text]
+    while str != "" {
+        trust $ [[ \${nameof(str)} == *"\${nameof(delim)}"* ]] $
+        if status() == 0 {
+            trust $ {nameof(item)}=\$\{{nameof(str)}%%"\${nameof(delim)}"*} $
+            trust $ {nameof(str)}=\$\{{nameof(str)}#*"\${nameof(delim)}"} $
+        } else {
+            item = str
+            str = ""
+        }
+        out += [item]
+    }
+    trust $ printf '%s\\n' "\$\{{nameof(out)}[@]}" $
+}
+split_on("a->b->c", "->")
+trust $ echo --- $
+split_on("x--", "--")

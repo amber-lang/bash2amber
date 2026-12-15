@@ -1,0 +1,9 @@
+trust $ first_long() \{ while IFS= read -r line; do if [ "\$\{#line}" -ge 4 ]; then printf '%s\\n' "\$line"; return 0; fi; done; return 1; } $
+trust $ first_long <<<'ab
+abc
+abcdef
+xyz' $
+echo("rc1={status()}")
+trust $ first_long <<<'a
+bb' $
+echo("rc2={status()}")

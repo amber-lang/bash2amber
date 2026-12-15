@@ -1,0 +1,5 @@
+let name = "world"
+trust $ cat <<<"hello \${nameof(name)}
+indented once
+done" $
+exit(status())

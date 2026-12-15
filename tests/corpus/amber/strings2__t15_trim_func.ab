@@ -1,0 +1,6 @@
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; echo "\$s"; } $
+let t = trust $ trim "   padded text   " $
+echo("[{t}]")
+for raw in ["	tab	", "none", "  "] {
+    trust $ echo "[\$(trim "\${nameof(raw)}")]" $
+}

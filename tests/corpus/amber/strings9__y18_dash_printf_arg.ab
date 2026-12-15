@@ -1,0 +1,4 @@
+let x = "-v"
+trust $ printf -- '%s\\n' "\${nameof(x)}" $
+trust $ printf '%s\\n' "-n" "-e" $
+echo("-- x")

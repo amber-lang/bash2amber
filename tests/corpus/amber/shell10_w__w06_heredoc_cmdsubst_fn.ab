@@ -1,0 +1,5 @@
+trust $ report() \{ local host=box1; cat <<<"host: \$host
+files: \$(ls -1 /dev/null | wc -l)
+time-less: ok"; } $
+trust $ report | sed 's/:/ ->/' $
+exit(status())

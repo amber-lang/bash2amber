@@ -1,0 +1,37 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+trust $ is_even() \{ (( \$1 % 2 == 0 )); } $
+fun is_word(arg1: Text): Null? {
+    if {
+        bash_glob_match(arg1, "*[!a-zA-Z]*") or arg1 == "" {
+            fail 1
+        }
+        else {
+            return null
+        }
+    }
+}
+trust $ has_prefix() \{ [[ \$1 == "\$2"* ]]; } $
+for v in [4, 7, 10] {
+    trust $ is_even "\${nameof(v)}" $
+    if status() != 0 {
+        echo("{v} is odd")
+    } else {
+        echo("{v} is even")
+    }
+}
+for w in ["abc", "a1", ""] {
+    trust is_word(w)
+    if status() == 0 {
+        echo("word:{w}")
+    } else {
+        echo("nonword:[{w}]")
+    }
+}
+trust $ ! has_prefix hello he && has_prefix hello hel $
+if status() == 0 {
+    echo("prefix ok")
+}

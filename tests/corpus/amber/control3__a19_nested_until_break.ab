@@ -1,0 +1,20 @@
+let i = 0
+while not (i >= 5) {
+    i = i + 1
+    let j = 0
+    while true {
+        j = j + 1
+        if j > i {
+            trust $ break $
+        }
+        if j % 2 == 0 {
+            trust $ continue $
+        }
+        trust $ printf '%d.%d ' \${nameof(i)} \${nameof(j)} $
+    }
+    if i == 4 {
+        trust $ break $
+    }
+}
+echo("")
+echo("i={i}")

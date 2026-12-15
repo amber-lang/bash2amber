@@ -1,0 +1,6 @@
+trust $ make_list() \{ local i; for (( i = 1; i <= \$1; i++ )); do echo "item\$i"; done; } $
+let items = [Text]
+trust $ {nameof(items)}=(\$(make_list 4)) $
+echo("len {len(items)}")
+trust $ echo "last \$\{{nameof(items)}[-1]}" $
+exit(status())

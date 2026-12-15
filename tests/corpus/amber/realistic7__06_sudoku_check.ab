@@ -1,0 +1,43 @@
+let grid = ["534678912", "672195348", "198342567", "859761423", "426853791", "713924856", "961537284", "287419635", "345286179"]
+trust $ check_group() \{ local label=\$1; shift; local -A seen=(); local d; for d in "\$@"; do if [[ \$d == . || -z \$d ]]; then echo "\$label: empty cell"; return 1; fi; if [[ -n \$\{seen[\$d]} ]]; then echo "\$label: duplicate \$d"; return 1; fi; seen[\$d]=1; done; return 0; } $
+let errors = 0
+let r = 0
+r = 0
+while r < 9 {
+    trust $ check_group "row \$(({nameof(r)} + 1))" \$(echo "\$\{{nameof(grid)}[{nameof(r)}]}" | grep -o .) || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+    r = r + 1
+}
+let c = 0
+c = 0
+while c < 9 {
+    let col = [Text]
+    r = 0
+    while r < 9 {
+        trust $ {nameof(col)}+=("\$\{{nameof(grid)}[{nameof(r)}]:{nameof(c)}:1}") $
+        r = r + 1
+    }
+    trust $ check_group "col \$(({nameof(c)} + 1))" "\$\{{nameof(col)}[@]}" || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+    c = c + 1
+}
+let box = [Text]
+let br = 0
+while br < 9 {
+    let bc = 0
+    while bc < 9 {
+        box = [Text]
+        r = br
+        while r < br + 3 {
+            c = bc
+            while c < bc + 3 {
+                trust $ {nameof(box)}+=("\$\{{nameof(grid)}[{nameof(r)}]:{nameof(c)}:1}") $
+                c = c + 1
+            }
+            r = r + 1
+        }
+        trust $ check_group "box \$(({nameof(br)} / 3 * 3 + {nameof(bc)} / 3 + 1))" "\$\{{nameof(box)}[@]}" || {nameof(errors)}=\$(({nameof(errors)} + 1)) $
+        bc = bc + 3
+    }
+    br = br + 3
+}
+echo("errors: {errors}")
+exit(errors)

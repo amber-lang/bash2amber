@@ -1,0 +1,5 @@
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "one two  three" $
+echo(len(parts))
+trust $ printf '<%s>\\n' "\$\{{nameof(parts)}[@]}" $
+exit(status())

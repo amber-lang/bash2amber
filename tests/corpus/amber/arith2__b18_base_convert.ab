@@ -1,0 +1,14 @@
+let n = 255
+trust $ echo "hex=\$(printf '%x' \${nameof(n)}) oct=\$(printf '%o' \${nameof(n)})" $
+echo("bin:")
+let s = ""
+let m = n
+while m > 0 {
+    s = "{m % 2}{s}"
+    m = m / 2
+}
+echo(s)
+trust $ echo \$(( 16#ff + 2#101 )) $
+trust $ echo \$(( 0x1F )) $
+trust $ echo \$(( 8#17 )) $
+exit(status())

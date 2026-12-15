@@ -1,0 +1,23 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let kind = ""
+for s in ["42", "abc", "_x", "7q", ""] {
+    if {
+        bash_glob_match(s, "[0-9]*") {
+            kind = "starts-digit"
+        }
+        bash_glob_match(s, "[!a-z]*") {
+            kind = "not-lower"
+        }
+        s == "" {
+            kind = "empty"
+        }
+        else {
+            kind = "other"
+        }
+    }
+    echo("[{s}] {kind}")
+}

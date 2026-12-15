@@ -1,0 +1,12 @@
+let n = 5
+while true {
+    trust $ \{ (( {nameof(n)}-- > 0 )); } $
+    if status() != 0 { break }
+    trust $ echo -n "\${nameof(n)} " $
+}
+echo("")
+let k = 10
+while not (k <= 7) {
+    k = k - 1
+    echo("k={k}")
+}

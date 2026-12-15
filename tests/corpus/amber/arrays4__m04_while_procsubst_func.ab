@@ -1,0 +1,3 @@
+trust $ gen() \{ printf '%s\\n' x y; } $
+trust $ while read -r l; do echo "[\$l]"; done < <(gen) $
+exit(status())

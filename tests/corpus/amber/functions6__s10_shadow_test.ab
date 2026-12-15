@@ -1,0 +1,5 @@
+trust $ test() \{ echo "my test \$*"; return 0; } $
+trust $ test -f /nonexistent $
+echo("rc={status()}")
+trust $ [ 1 -eq 2 ] $
+echo("bracket rc={status()}")

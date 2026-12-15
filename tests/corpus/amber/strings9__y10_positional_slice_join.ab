@@ -1,0 +1,6 @@
+trust $ set -- one two three four $
+trust $ echo "\$\{@:2}" $
+trust $ echo "\$\{*:3:1}" $
+trust $ shift 2 $
+trust $ echo "\$# [\$*]" $
+exit(status())

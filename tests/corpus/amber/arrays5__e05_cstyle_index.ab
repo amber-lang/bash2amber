@@ -1,0 +1,3 @@
+let vals = [10, 20, 35, 50]
+trust $ for (( i = 0; i < \$\{#{nameof(vals)}[@]} - 1; i++ )); do d=\$(( {nameof(vals)}[i+1] - {nameof(vals)}[i] )); echo "gap \$i: \$\{{nameof(vals)}[\$i]} -> \$\{{nameof(vals)}[i+1]} = \$d"; done $
+exit(status())

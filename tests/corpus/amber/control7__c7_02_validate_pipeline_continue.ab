@@ -1,0 +1,39 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let fails = 0
+let ok = 0
+for rec in ["alice:30", "bob:", ":5", "carol:x", "dan:41", "eve:-1"] {
+    let name = ""
+    trust $ {nameof(name)}=\$\{{nameof(rec)}%%:*} $
+    let age = ""
+    trust $ {nameof(age)}=\$\{{nameof(rec)}#*:} $
+    if name == "" {
+        echo("skip: no name")
+        fails = fails + 1
+        trust $ continue $
+    }
+    if age == "" {
+        echo("skip {name}: no age")
+        fails = fails + 1
+        trust $ continue $
+    }
+    if {
+        bash_glob_match(age, "*[!0-9]*") {
+            echo("bad age for {name}: {age}")
+            fails = fails + 1
+            trust $ continue $
+        }
+    }
+    trust $ [ "\${nameof(age)}" -gt 40 ] $
+    if status() == 0 {
+        echo("{name} senior")
+    } else {
+        echo("{name} ok")
+    }
+    ok = ok + 1
+}
+echo("ok={ok} fails={fails}")
+exit(fails)

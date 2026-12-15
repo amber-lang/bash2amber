@@ -1,0 +1,7 @@
+trust $ echo one > out.txt $
+trust $ echo two >> out.txt $
+trust $ ls nope_missing_file >> out.txt 2>&1 $
+trust $ cat out.txt $
+trust $ ls nope_missing_file &>> out.txt $
+trust $ echo "lines: \$(wc -l < out.txt)" $
+exit(status())

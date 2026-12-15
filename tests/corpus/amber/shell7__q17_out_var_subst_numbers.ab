@@ -1,0 +1,7 @@
+let width = 6
+trust $ printf "%0\$\{{nameof(width)}}d\\n" 42 $
+trust $ printf '%-*s|\\n' "\${nameof(width)}" ab $
+let x = trust $ printf '%s' 007 | sed 's/^0*//' $
+echo("x={x}")
+trust $ seq -s, 1 "\$(echo 4)" $
+exit(status())

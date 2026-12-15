@@ -1,0 +1,4 @@
+let v = "beta"
+let res = ""
+trust $ {nameof(res)}=\$(case \${nameof(v)} in beta|gamma) echo BG;; *) echo o;; esac) $
+echo(res)

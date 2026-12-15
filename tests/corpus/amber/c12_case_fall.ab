@@ -1,0 +1,3 @@
+for x in ["apple", "banana"] {
+    trust $ case \${nameof(x)} in apple) echo "A" ;& banana) echo "B" ;; esac $
+}

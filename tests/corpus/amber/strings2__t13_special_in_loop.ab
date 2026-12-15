@@ -1,0 +1,6 @@
+let items = ["x*y", "a?b", "\{1,2}", "$v", "q\"t", "b\\s"]
+for it in items {
+    let copy = it
+    copy = "<{copy}>"
+    echo(copy)
+}

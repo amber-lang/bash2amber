@@ -1,0 +1,8 @@
+trust $ printf 'k=v\\n' | \{ IFS== read -r k v; echo "\$k->\$v"; } $
+trust $ printf 'name: ann bob\\n' | \{ read -r key rest; echo "[\$key] [\$rest]"; } $
+trust $ printf 'a:b:c\\n' | IFS=: read -r p q r $
+trust $ echo "p=\$p q=\$q r=\$r" $
+let first = ""
+let rest = ""
+trust $ read -r {nameof(first)} {nameof(rest)} < <(printf 'one two three\\n') $
+echo("{first} | {rest}")

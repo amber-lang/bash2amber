@@ -1,0 +1,3 @@
+let a = 4
+let b = a * 3 + 2
+echo(b)

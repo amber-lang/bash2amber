@@ -1,0 +1,4 @@
+let arr = ["red", "green", "blue"]
+for i in 0..3 {
+    trust $ echo "a=\$\{{nameof(arr)}[\${nameof(i)}]} b=\$\{{nameof(arr)}[{nameof(i)}]} c=\$\{{nameof(arr)}[{nameof(i)}+1]:-none}" $
+}

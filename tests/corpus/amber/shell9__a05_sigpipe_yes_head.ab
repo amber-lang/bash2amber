@@ -1,0 +1,5 @@
+trust $ set -o pipefail $
+trust $ yes | head -n 3 $
+echo("rc={status()}")
+trust $ \{ seq 1 5 | head -n 2 | cat; echo "rc2=\$\{PIPESTATUS[*]}"; } $
+exit(status())

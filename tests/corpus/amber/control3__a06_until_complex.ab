@@ -1,0 +1,11 @@
+let n = 0
+let m = 10
+while not ((n >= 3) or (m < 0)) {
+    n = n + 1
+    m = m - 4
+    echo("n={n} m={m}")
+}
+while not (not (n < 5)) {
+    n = n + 1
+}
+echo("final {n}")

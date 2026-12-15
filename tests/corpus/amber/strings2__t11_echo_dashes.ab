@@ -1,0 +1,8 @@
+echo("-n is not a flag here: -n")
+trust $ echo -- "--help" $
+let v = "-e"
+trust $ echo "\${nameof(v)}" $
+trust $ echo -E "keep\\tbackslash" $
+echo("tabs	inside	here")
+echo("trailing spaces   ")
+echo("[end]")

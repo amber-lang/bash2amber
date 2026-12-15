@@ -1,0 +1,11 @@
+fun upper(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "\$\{1^^}" $
+}
+fun wrap(arg1: Text, arg2: Text) {
+    trust $ local tmp $
+    upper(arg1, "tmp")
+    trust $ printf -v "\$2" '[%s]' "\$tmp" $
+}
+wrap("hello", "out")
+trust $ echo "\$out" $
+exit(status())

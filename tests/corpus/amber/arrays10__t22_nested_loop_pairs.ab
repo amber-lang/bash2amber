@@ -1,0 +1,10 @@
+let left = ["x", "y"]
+let right = [1, 2, 3]
+let pairs = [Text]
+for l in left {
+    for r in right {
+        pairs += ["{l}{r}"]
+    }
+}
+trust $ echo "\$\{#{nameof(pairs)}[@]} pairs: \$\{{nameof(pairs)}[*]}" $
+exit(status())

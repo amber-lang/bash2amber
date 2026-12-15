@@ -1,0 +1,5 @@
+trust $ printf 'alpha\\nbeta\\ngamma\\n' > data.txt $
+let whole = ""
+trust $ IFS= read -r -d '' {nameof(whole)} < data.txt $
+trust $ printf '[%s]\\n' "\${nameof(whole)}" $
+echo("len={len(whole)}")

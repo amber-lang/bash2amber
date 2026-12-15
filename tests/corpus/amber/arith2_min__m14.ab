@@ -1,0 +1,4 @@
+trust $ val=2 $
+trust $ declare -i n=val $
+trust $ echo "n=\$n" $
+exit(status())

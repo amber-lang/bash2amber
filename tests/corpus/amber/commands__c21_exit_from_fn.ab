@@ -1,0 +1,10 @@
+fun check(arg1: Int) {
+    if arg1 > 5 {
+        trust $ echo "too big: \$1" >&2 $
+        exit(3)
+    }
+    echo("ok: {arg1}")
+}
+check(2)
+check(9)
+echo("not reached")

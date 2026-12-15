@@ -1,0 +1,5 @@
+let total = 0
+trust $ seq 1 4 | while read -r n; do [ "\$n" -eq 3 ] && break; {nameof(total)}=\$(({nameof(total)} + n)); done $
+echo("total={total}")
+trust $ printf 'b\\na\\n' | sort | \{ read -r first; echo "first=\$first"; } $
+exit(status())

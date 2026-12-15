@@ -1,0 +1,5 @@
+fun f(): Null? {
+    fail 254
+}
+trust f()
+echo("rc={status()}")

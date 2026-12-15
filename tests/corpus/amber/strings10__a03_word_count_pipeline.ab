@@ -1,0 +1,6 @@
+let text = "the quick brown fox
+jumps over the lazy dog"
+let words = trust $ echo "\${nameof(text)}" | wc -w $
+let lines_var = trust $ printf '%s\\n' "\${nameof(text)}" | wc -l $
+echo("words: {words}")
+echo("lines: {lines_var}")

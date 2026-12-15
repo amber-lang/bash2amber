@@ -1,0 +1,5 @@
+let arr = ["a", "b"]
+trust $ {nameof(arr)}=("\$\{{nameof(arr)}[@]}" c) $
+trust $ {nameof(arr)}=("\$\{{nameof(arr)}[@]:1}") $
+trust $ echo "\$\{{nameof(arr)}[*]} \$\{#{nameof(arr)}[@]}" $
+exit(status())

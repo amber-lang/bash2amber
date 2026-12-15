@@ -1,0 +1,11 @@
+trust $ shopt -s nullglob $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ for f in *.md; do echo "md \$f"; done $
+let arr = [Text]
+trust $ {nameof(arr)}=(*.md) $
+echo("n={len(arr)}")
+trust $ touch z.md y.md $
+trust $ {nameof(arr)}=(*.md) $
+trust $ echo "n=\$\{#{nameof(arr)}[@]} first=\$\{{nameof(arr)}[0]}" $
+exit(status())

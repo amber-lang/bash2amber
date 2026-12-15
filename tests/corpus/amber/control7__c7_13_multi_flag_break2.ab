@@ -1,0 +1,18 @@
+let hits = ""
+for a in [1, 2, 3] {
+    for b in [4, 5, 6] {
+        if {
+            "{a}{b}" == "25" {
+                hits = "{hits} x{a}{b}"
+                trust $ continue $
+            }
+            "{a}{b}" == "36" {
+                hits = "{hits} y{a}{b}"
+                trust $ break 2 $
+            }
+        }
+        hits = "{hits} z{a}{b}"
+    }
+    hits = "{hits} end{a}"
+}
+echo(hits)

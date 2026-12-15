@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+let LOG = "{d}/app.log"
+trust $ log() \{ echo "[app] \$*" | tee -a "\${nameof(LOG)}"; } $
+trust $ log start $
+trust $ log "second entry" $
+trust $ wc -l < "\${nameof(LOG)}" | tr -d ' ' $
+exit(status())

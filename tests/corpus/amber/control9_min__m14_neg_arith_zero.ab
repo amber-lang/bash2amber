@@ -1,0 +1,2 @@
+trust $ ! (( 0 )) $
+echo("rc={status()}")

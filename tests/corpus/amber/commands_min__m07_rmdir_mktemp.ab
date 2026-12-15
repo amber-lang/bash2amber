@@ -1,0 +1,5 @@
+let d = trust $ mktemp -d $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust $ ls -d "\${nameof(d)}" 2>/dev/null || echo gone $
+exit(status())

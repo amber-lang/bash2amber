@@ -1,0 +1,17 @@
+trust $ set -uo pipefail $
+trust $ probe() \{ echo "probe:\$1"; return "\$2"; } $
+let value = ""
+$ {nameof(value)}="\$(probe a 0)" $ failed(code) { exit(code) }
+echo("value={value}")
+let rc = 0
+let out = ""
+trust $ {nameof(out)}="\$(probe b 3)" || {nameof(rc)}=\$? $
+echo("out={out} rc={rc}")
+trust $ probe c 1 >/dev/null $
+if status() == 0 {
+    echo("unexpected")
+} else {
+    echo("c failed as expected")
+}
+$ set -e; probe d 0; set +e $ failed(code) { exit(code) }
+echo("after d")

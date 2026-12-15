@@ -1,0 +1,6 @@
+trust $ emit() \{ cat <<<"indented \$1
+  keeps two"; } $
+let text = trust $ emit one $
+trust $ echo "\${nameof(text)}" | sed -n '2p' | od -c | head -1 | tr -s ' ' $
+trust $ echo "\${nameof(text)}" | head -1 $
+exit(status())

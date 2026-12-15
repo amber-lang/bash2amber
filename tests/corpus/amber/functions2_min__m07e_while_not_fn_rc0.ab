@@ -1,0 +1,8 @@
+trust $ f() \{ return 0; } $
+while true {
+    trust $ f $
+    if status() == 0 { break }
+    echo("should not run")
+    trust $ break $
+}
+echo("end")

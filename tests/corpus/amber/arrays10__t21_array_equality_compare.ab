@@ -1,0 +1,10 @@
+trust $ a=(1 2 3) $
+trust $ b=(1 2 3) $
+trust $ c=(1 2 4) $
+fun same(arg1: Text, arg2: Text) {
+    trust $ local x=("\$\{!1}") $
+    trust $ local y=("\$\{!2}") $
+    trust $ [[ "\$\{x[*]}" == "\$\{y[*]}" ]] && echo "\$1 == \$2" || echo "\$1 != \$2" $
+}
+same("a", "b")
+same("a", "c")

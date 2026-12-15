@@ -1,0 +1,5 @@
+let letters = ["a", "b", "c", "d", "e"]
+trust $ unset '{nameof(letters)}[1]' $
+trust $ unset '{nameof(letters)}[3]' $
+trust $ for i in "\$\{!{nameof(letters)}[@]}"; do echo "\$i:\$\{{nameof(letters)}[\$i]}"; done $
+echo("count={len(letters)}")

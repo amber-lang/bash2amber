@@ -1,0 +1,30 @@
+let service = ""
+trust $ {nameof(service)}=\$\{SERVICE:-ledger} $
+let user = "svc"
+let workdir = "/opt/{service}"
+trust $ out=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$out"' EXIT $
+trust $ gen_unit() \{ cat <<<"[Unit]
+Description=\${nameof(service)} worker
+After=network.target
+
+[Service]
+User=\${nameof(user)}
+WorkingDirectory=\${nameof(workdir)}
+ExecStart=\${nameof(workdir)}/bin/\${nameof(service)} --workers \$(nproc_fake)
+Restart=on-failure
+Environment=\\"MODE=production\\"
+
+[Install]
+WantedBy=multi-user.target"; } $
+trust $ nproc_fake() \{ echo 4; } $
+trust $ gen_unit > "\$out/\${nameof(service)}.service" $
+trust $ \{ echo "# generated schedule"; for h in 2 14; do printf '%02d 00 * * * %s run-%s\\n' "\$h" "\${nameof(workdir)}/bin/\${nameof(service)}" "\$h"; done; } > "\$out/\${nameof(service)}.cron" $
+trust $ cat "\$out/\${nameof(service)}.service" $
+trust $ echo --- $
+trust $ cat "\$out/\${nameof(service)}.cron" $
+trust $ echo --- $
+let lines_var = trust $ wc -l < "\$out/\${nameof(service)}.service" $
+echo("unit lines: {lines_var}")
+trust $ grep -c '=' "\$out/\${nameof(service)}.service" $
+exit(status())

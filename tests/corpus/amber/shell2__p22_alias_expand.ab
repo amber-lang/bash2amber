@@ -1,0 +1,6 @@
+trust $ shopt -s expand_aliases $
+trust $ alias greet='echo hello' $
+trust $ greet world $
+trust $ alias ll='ls -1 /dev/null' $
+trust $ ll $
+exit(status())

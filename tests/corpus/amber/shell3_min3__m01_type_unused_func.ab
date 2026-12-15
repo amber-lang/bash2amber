@@ -1,0 +1,3 @@
+trust $ f() \{ :; } $
+trust $ type -t f $
+exit(status())

@@ -1,0 +1,16 @@
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 1 $
+if status() == 0 {
+    echo("yes1")
+} else {
+    echo("no1")
+}
+trust $ check 3 $
+if status() == 0 {
+    echo("yes3")
+}
+trust $ check 5 && echo "and-ok" $
+trust $ check 0 || echo "or-caught" $
+echo("tail")
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")

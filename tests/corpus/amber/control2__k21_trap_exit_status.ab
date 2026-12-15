@@ -1,0 +1,11 @@
+trust $ trap 'echo "bye rc=\$?"' EXIT $
+fun f(): Null? {
+    echo("in f")
+    fail 7
+}
+trust f()
+if status() != 0 {
+    echo("f returned {status()}")
+}
+trust $ false $
+echo("after false")

@@ -1,0 +1,4 @@
+let text = ""
+trust $ {nameof(text)}=\$'  one  \\n\\ttwo\\t\\n three' $
+trust $ while IFS= read -r line; do line="\$\{line#"\$\{line%%[![:space:]]*}"}"; line="\$\{line%"\$\{line##*[![:space:]]}"}"; echo "<\$line>"; done <<< "\${nameof(text)}" $
+exit(status())

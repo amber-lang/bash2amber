@@ -1,0 +1,9 @@
+let keys = ["host", "port", "user"]
+let vals = ["localhost", "5432", "admin"]
+trust $ declare -A conf $
+trust $ for i in "\$\{!{nameof(keys)}[@]}"; do conf[\$\{{nameof(keys)}[i]}]=\$\{{nameof(vals)}[i]}; done $
+for k in ["host", "port", "user"] {
+    trust $ echo "\${nameof(k)}=\$\{conf[\${nameof(k)}]}" $
+}
+trust $ echo "n=\$\{#conf[@]}" $
+exit(status())

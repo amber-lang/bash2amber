@@ -1,0 +1,15 @@
+let vals = ["10", "9", "100", "9.5"]
+let best_s = ""
+let v = ""
+for v_item in vals {
+    v = v_item
+    trust $ [[ -z \${nameof(best_s)} || \${nameof(v)} > \${nameof(best_s)} ]] $
+    if status() == 0 {
+        best_s = v
+    }
+}
+echo("lexical max: {best_s}")
+let best_n = ""
+trust $ {nameof(best_n)}=\$\{{nameof(vals)}[0]} $
+trust $ for {nameof(v)} in "\$\{{nameof(vals)}[@]:1}"; do (( {nameof(v)} > {nameof(best_n)} )) && {nameof(best_n)}=\${nameof(v)}; done $
+echo("numeric max: {best_n}")

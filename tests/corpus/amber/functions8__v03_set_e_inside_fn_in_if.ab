@@ -1,0 +1,7 @@
+trust $ check_inner() \{ set -e; false; echo "inner continued"; return 0; } $
+trust $ check_inner $
+if status() == 0 {
+    echo("if-branch taken")
+}
+trust $ check_inner || echo "fallback" $
+echo("end")

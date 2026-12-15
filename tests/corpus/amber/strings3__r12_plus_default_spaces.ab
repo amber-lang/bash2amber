@@ -1,0 +1,6 @@
+let v = "  padded  "
+trust $ echo "[\$\{{nameof(v)}:+yes}]" $
+let u = ""
+trust $ echo "[\$\{{nameof(u)}:+yes}]" $
+trust $ echo "[\$\{{nameof(u)}:-  spaced default  }]" $
+echo("[{v}]")

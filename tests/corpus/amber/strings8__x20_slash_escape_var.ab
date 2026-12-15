@@ -1,0 +1,9 @@
+let p = "/a/b/c"
+let q = ""
+trust $ {nameof(q)}=\$\{{nameof(p)}//\\//_} $
+echo(q)
+let r = ""
+trust $ {nameof(r)}=\$\{{nameof(p)}////::} $
+echo(r)
+trust $ echo "\$\{{nameof(p)}//\\//\\\\}" $
+exit(status())

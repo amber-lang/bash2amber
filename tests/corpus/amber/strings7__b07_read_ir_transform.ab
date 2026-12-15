@@ -1,0 +1,6 @@
+let src = ""
+trust $ {nameof(src)}=\$'  alpha  \\n\\tbeta\\n gamma \\n' $
+let out = ""
+trust $ while IFS= read -r line; do t=\$\{line#"\$\{line%%[![:space:]]*}"}; t=\$\{t%"\$\{t##*[![:space:]]}"}; {nameof(out)}+="<\$t>"\$'\\n'; done <<< "\${nameof(src)}" $
+trust $ printf '%s' "\${nameof(out)}" $
+exit(status())

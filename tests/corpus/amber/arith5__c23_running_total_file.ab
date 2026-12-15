@@ -1,0 +1,7 @@
+let f = ""
+trust $ {nameof(f)}=\$(mktemp -d)/data.txt $
+trust $ printf 'alpha 4\\nbeta 9\\ngamma -2\\n' > "\${nameof(f)}" $
+let total = 0
+let count = 0
+trust $ while read -r name val; do {nameof(total)}=\$(( {nameof(total)} + val )); {nameof(count)}=\$(( {nameof(count)} + 1 )); echo "\$name: running=\${nameof(total)}"; done < "\${nameof(f)}" $
+echo("count={count} total={total}")

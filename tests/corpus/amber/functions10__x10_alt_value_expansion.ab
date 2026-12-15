@@ -1,0 +1,6 @@
+trust $ flags() \{ local verbose=\$1; echo "cmd\$\{verbose:+ -v}\$\{2:+ --name=\$2} end"; } $
+trust $ flags "" $
+trust $ flags 1 $
+trust $ flags "" bob $
+trust $ flags 1 bob $
+exit(status())

@@ -1,0 +1,19 @@
+fun probe(arg1: Text): Null? {
+    trust $ grep -q needle "\$1" 2>/dev/null $
+    fail status()
+}
+trust $ f() \{ grep x nosuch_zz 2>/dev/null; return 2; } $
+let out = trust $ f $
+echo("rc={status()} out=[{out}]")
+trust probe("/etc/hostname_nope")
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("probe rc={status()}")
+}
+fun local_test() {
+    let res = ""
+    trust $ {nameof(res)}=\$(printf 'abc' | tr a A) || echo "failed" $
+    echo("res={res}")
+}
+local_test()

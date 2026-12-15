@@ -1,0 +1,6 @@
+let data = "id;name;score
+1;ann;90
+2;bob;75"
+trust $ tail -n +2 <<< "\${nameof(data)}" | while IFS=';' read -r id name score; do echo "\$name:\$score"; done $
+trust $ echo "\$(cut -d';' -f2 <<< "\${nameof(data)}" | head -n 1)" $
+exit(status())

@@ -1,0 +1,9 @@
+trust $ touch a1.txt b2.txt c3.log $
+let pats = ["*.txt", "*.log"]
+for p in pats {
+    trust $ for f in \${nameof(p)}; do echo "\${nameof(p)} -> \$f"; done $
+}
+let arr = [Text]
+trust $ {nameof(arr)}=(*.txt) $
+trust $ echo "n=\$\{#{nameof(arr)}[@]} \$\{{nameof(arr)}[*]}" $
+exit(status())

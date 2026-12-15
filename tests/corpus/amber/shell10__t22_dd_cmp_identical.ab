@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ printf 'abcdefgh' > "\${nameof(d)}/src" $
+trust $ dd if="\${nameof(d)}/src" of="\${nameof(d)}/dst" bs=2 count=3 2>/dev/null $
+trust $ cat "\${nameof(d)}/dst" $
+echo("")
+trust $ cmp -s "\${nameof(d)}/src" "\${nameof(d)}/dst" && echo same || echo differ $
+trust $ cmp -s "\${nameof(d)}/src" <(printf 'abcdefgh') && echo proc-same $
+exit(status())

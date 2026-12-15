@@ -1,0 +1,17 @@
+trust $ : \$\{X:=default} $
+trust $ echo "X=\$X" $
+if true {
+    echo("colon true")
+}
+trust $ true $
+echo("true={0}")
+trust $ false $
+echo("false={status()}")
+while false {
+    echo("never")
+}
+if true {
+    echo("yes")
+}
+let x = trust $ false || echo fallback $
+echo(x)

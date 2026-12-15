@@ -1,0 +1,3 @@
+let x = 5
+trust $ ! [[ {nameof(x)} -lt 3 ]] $
+echo("rc={status()}")

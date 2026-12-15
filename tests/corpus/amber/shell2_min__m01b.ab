@@ -1,0 +1,2 @@
+trust $ cat < <(printf '%s\\n' alpha beta) $
+exit(status())

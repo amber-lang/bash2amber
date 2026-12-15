@@ -1,0 +1,7 @@
+trust $ emit() \{ printf '%s\\0' "one" "two words" "three"; } $
+let parts = [Text]
+trust $ mapfile -d '' -t {nameof(parts)} < <(emit) $
+echo("n={len(parts)}")
+for p in parts {
+    echo("[{p}]")
+}

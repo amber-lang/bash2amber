@@ -1,0 +1,9 @@
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] && echo strgt || echo strle $
+trust $ [ "\${nameof(a)}" -gt "\${nameof(b)}" ] && echo numgt $
+if not ("1e3" == "1000") {
+    echo("notsame")
+}
+trust $ [[ -z "" && -n "x" ]] && echo zn $
+exit(status())

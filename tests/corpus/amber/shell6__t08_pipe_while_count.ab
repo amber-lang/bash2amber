@@ -1,0 +1,6 @@
+let n = 0
+trust $ printf 'a\\nb\\nc\\n' | while read -r x; do {nameof(n)}=\$(({nameof(n)} + 1)); echo "got \$x n=\${nameof(n)}"; done $
+echo("after pipe n={n}")
+n = 0
+trust $ while read -r x; do {nameof(n)}=\$(({nameof(n)} + 1)); done < <(printf 'p\\nq\\n') $
+echo("after proc n={n}")

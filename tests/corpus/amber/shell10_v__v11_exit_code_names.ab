@@ -1,0 +1,18 @@
+fun check(arg1: Text): Null? {
+    if {
+        arg1 == "ok" {
+            return null
+        }
+        arg1 == "warn" {
+            fail 1
+        }
+        else {
+            fail 127
+        }
+    }
+}
+for s in ["ok", "warn", "bogus"] {
+    trust check(s)
+    let rc = status()
+    echo("{s} -> {rc}")
+}

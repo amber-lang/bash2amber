@@ -1,0 +1,12 @@
+let n = ""
+trust $ [ -z "\${nameof(n)}" ] || [ "\${nameof(n)}" -gt 3 ] $
+if status() == 0 {
+    echo("empty or big")
+}
+n = "5"
+trust $ [ -n "\${nameof(n)}" ] && [ "\${nameof(n)}" -gt 3 ] $
+if status() == 0 {
+    echo("big {n}")
+}
+trust $ [ "\${nameof(n)}" -eq 5 ] && [ "\${nameof(n)}" -ne 6 ] && echo "five" $
+exit(status())

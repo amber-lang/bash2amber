@@ -1,0 +1,25 @@
+trust $ : "\$\{JOB_NAME:=nightly}" $
+trust $ : "\$\{JOB_RETRIES:=2}" $
+trust $ export JOB_NAME JOB_RETRIES $
+trust $ require_cmd() \{ local c; for c in "\$@"; do if [[ -z \$(type -P "\$c") ]]; then echo "missing required command: \$c"; return 1; fi; done; return 0; } $
+trust $ require_cmd sh printf definitely_not_a_real_tool_xyz $
+if status() != 0 {
+    echo("requirements not met")
+}
+trust $ require_cmd sh cat && echo "basic tools present" $
+let mode = ""
+trust $ {nameof(mode)}=\$\{1:-} $
+let label = ""
+trust $ {nameof(label)}=\$\{{nameof(mode)}:+mode-\${nameof(mode)}} $
+trust $ {nameof(label)}=\$\{{nameof(label)}:-default-mode} $
+trust $ echo "label=\${nameof(label)} job=\$JOB_NAME retries=\$JOB_RETRIES" $
+trust $ [[ -n \$\{OPTIONAL_TOKEN+x} ]] $
+if status() == 0 {
+    trust $ echo "token set (\$\{#OPTIONAL_TOKEN} chars)" $
+} else {
+    echo("no token")
+}
+trust $ unset JOB_RETRIES $
+trust $ echo "after unset: retries=\$\{JOB_RETRIES:-fallback}" $
+trust $ : "\$\{JOB_RETRIES:?JOB_RETRIES is required}" 2>/dev/null $
+echo("status after gated expansion: {status()}")

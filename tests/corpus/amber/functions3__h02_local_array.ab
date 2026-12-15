@@ -1,0 +1,3 @@
+trust $ build() \{ local -a items=("\$@"); local i; for i in "\$\{!items[@]}"; do echo "\$i:\$\{items[\$i]}"; done; echo "count=\$\{#items[@]}"; } $
+trust $ build apple "big pear" cherry $
+exit(status())

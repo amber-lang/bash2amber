@@ -1,0 +1,11 @@
+let errors = 0
+trust $ note_error() \{ {nameof(errors)}=\$(({nameof(errors)} + 1)); echo "error #\${nameof(errors)}: \$*" >&2; } $
+fun check(arg1: Text) {
+    if not (arg1 != "") {
+        $ set -e; note_error "empty value"; set +e $ failed(code) { exit(code) }
+    }
+}
+check("a")
+check("")
+check("")
+echo("total errors: {errors}")

@@ -1,0 +1,6 @@
+trust $ main() \{ local name=\$\{1:-world}; echo "hello \$name"; helper_done; } $
+trust $ helper_done() \{ echo "helper done"; } $
+trust $ [[ "\$\{BASH_SOURCE[0]}" == "\$0" ]] $
+if status() == 0 {
+    trust $ main "\$@" $
+}

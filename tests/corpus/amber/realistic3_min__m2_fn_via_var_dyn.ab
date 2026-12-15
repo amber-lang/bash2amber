@@ -1,0 +1,6 @@
+trust $ f() \{ echo hi; } $
+fun g() {
+    let fn = "f"
+    trust $ "\${nameof(fn)}" $
+}
+g()

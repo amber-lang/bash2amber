@@ -1,0 +1,10 @@
+let counts = ["0", "0", "0"]
+for i in [0, 1, 2, 1, 1] {
+    trust $ {nameof(counts)}[{nameof(i)}]=\$(( {nameof(counts)}[{nameof(i)}] + 1 )) $
+}
+trust $ echo "\$\{{nameof(counts)}[@]}" $
+trust $ (( {nameof(counts)}[0] += 10 )) $
+trust $ echo "\$\{{nameof(counts)}[0]}" $
+trust $ (( {nameof(counts)}[2]++ )) $
+trust $ echo "\$\{{nameof(counts)}[2]}" $
+exit(status())

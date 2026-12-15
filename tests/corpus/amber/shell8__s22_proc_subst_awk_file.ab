@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'k1 5\\nk2 7\\n' > left.txt $
+trust $ printf 'k1 x\\nk3 y\\n' > right.txt $
+trust $ awk 'NR==FNR \{ a[\$1]=\$2; next } (\$1 in a) \{ print \$1, a[\$1], \$2 }' left.txt right.txt $
+trust $ diff <(sort left.txt) <(sort right.txt) | grep -c '^[<>]' $
+trust cd("/")
+trust rm(d, true, true)

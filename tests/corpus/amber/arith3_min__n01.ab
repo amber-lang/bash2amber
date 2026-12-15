@@ -1,0 +1,3 @@
+let line = "42 apples"
+let count = line
+echo(count)

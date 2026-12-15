@@ -1,0 +1,8 @@
+let f = trust $ mktemp $
+trust $ printf 'alpha,beta,gamma' > "\${nameof(f)}" $
+let parts = [Text]
+trust $ mapfile -d, -t {nameof(parts)} < "\${nameof(f)}" $
+trust rm(f, false, true)
+echo(len(parts))
+trust $ printf '[%s]\\n' "\$\{{nameof(parts)}[@]}" $
+exit(status())

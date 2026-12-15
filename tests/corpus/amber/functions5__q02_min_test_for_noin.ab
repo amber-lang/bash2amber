@@ -1,0 +1,4 @@
+let x = ""
+trust $ g() \{ for {nameof(x)} in "\$@"; do echo "item \${nameof(x)}"; done; } $
+trust $ g one two $
+exit(status())

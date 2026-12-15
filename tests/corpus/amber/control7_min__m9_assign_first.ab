@@ -1,0 +1,7 @@
+let n = 4
+let x = n % 2
+if {
+    "{x}" == "0" {
+        echo("zero")
+    }
+}

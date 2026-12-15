@@ -1,0 +1,12 @@
+trust $ banner() \{ echo "build-2026-release-candidate"; } $
+trust $ status_word() \{ echo "pending"; } $
+trust $ [[ \$(banner) == *release* ]] $
+if status() == 0 {
+    echo("release build")
+}
+trust $ [ "\$(status_word)" = pending ] && [[ -n \$(banner) ]] $
+if status() == 0 {
+    echo("waiting")
+}
+trust $ case "\$(status_word)" in pen*) echo "glob-case hit" ;; *) echo "miss" ;; esac $
+exit(status())

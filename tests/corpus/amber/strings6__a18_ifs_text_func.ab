@@ -1,0 +1,6 @@
+trust $ csv_field() \{ local IFS=,; set -- \$1; echo "\$\{!2}"; } $
+trust $ row="name,age,city" $
+trust $ csv_field "\$row" 3 $
+trust $ x=\$(csv_field "a,b,c" 1) $
+trust $ echo "got \$x" $
+exit(status())

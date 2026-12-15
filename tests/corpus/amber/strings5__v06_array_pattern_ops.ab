@@ -1,0 +1,7 @@
+let fruits = ["apple", "banana", "cherry"]
+trust $ echo "\$\{{nameof(fruits)}[@]/#/pre-}" $
+trust $ echo "\$\{{nameof(fruits)}[@]/%/.txt}" $
+trust $ echo "\$\{{nameof(fruits)}[@]//a/A}" $
+trust $ echo "\$\{{nameof(fruits)}[@]^}" $
+trust $ printf '%s,' "\$\{{nameof(fruits)}[@]:1}" $
+echo("")

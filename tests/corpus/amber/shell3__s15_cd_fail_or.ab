@@ -1,0 +1,4 @@
+trust $ cd /no/such/dir/here 2>/dev/null || echo "cd failed" $
+trust $ cd "\$(mktemp -d)" && pwd >/dev/null && echo "moved" $
+trust $ cd / && echo "root: \$(pwd)" $
+exit(status())

@@ -1,0 +1,16 @@
+for v in ["", "x", "  "] {
+    if {
+        v == "" {
+            echo("empty")
+        }
+        v == "x" or v == "" {
+            echo("x-or-empty")
+        }
+        else {
+            echo("other [{v}]")
+        }
+    }
+}
+trust $ unset u $
+trust $ case \$\{u:-} in ""|nil) echo "unset->empty" ;; esac $
+exit(status())

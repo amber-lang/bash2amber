@@ -1,0 +1,5 @@
+trust $ add_item() \{ printf -v "\$1" '%s%s;' "\$\{!1}" "\$2"; } $
+trust $ acc="" $
+trust $ for w in x y z; do add_item acc "\$w"; done $
+trust $ echo "\$acc" $
+exit(status())

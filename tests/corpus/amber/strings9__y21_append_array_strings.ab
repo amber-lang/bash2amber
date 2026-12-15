@@ -1,0 +1,10 @@
+let names = [Text]
+names += ["Ann Lee"]
+names += ["O'Neil"]
+names += ["plain"]
+for n in names {
+    trust $ printf '<%s>' "\${nameof(n)}" $
+}
+echo("")
+trust $ echo "\$\{{nameof(names)}[@]//e/E}" $
+exit(status())

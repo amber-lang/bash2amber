@@ -1,0 +1,5 @@
+let k = 2
+let arr = ["zero", "one", "two", "three"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(k)}]} \$\{{nameof(arr)}[{nameof(k)}-1]} \$\{{nameof(arr)}[\${nameof(k)}]} \$\{{nameof(arr)}["\${nameof(k)}"]}" $
+trust $ echo "\$\{{nameof(arr)}[@]:{nameof(k)}:2}" $
+exit(status())

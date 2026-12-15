@@ -1,0 +1,7 @@
+trust $ printf 'one\\0two\\0three' > nul.bin $
+let parts = [Text]
+trust $ mapfile -d '' -t {nameof(parts)} < nul.bin $
+echo("count={len(parts)}")
+for p in parts {
+    echo("<{p}>")
+}

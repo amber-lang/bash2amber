@@ -1,0 +1,15 @@
+trust $ unset maybe $
+trust $ set_val="" $
+trust $ [[ -v maybe ]] $
+if status() == 0 {
+    echo("maybe set")
+} else {
+    echo("maybe unset")
+}
+trust $ [[ -v set_val ]] $
+if status() == 0 {
+    echo("set_val declared")
+}
+trust $ for name in maybe set_val; do if [[ -z \$\{!name+x} ]]; then echo "\$name: no"; else echo "\$name: yes"; fi; done $
+trust $ [[ -z \$\{maybe:-} ]] && echo "empty-or-unset" $
+exit(status())

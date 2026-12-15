@@ -1,0 +1,5 @@
+let r = ""
+trust $ main() \{ local cmd=\$1; shift; local rest=("\$@"); echo "cmd=\$cmd count=\$\{#rest[@]}"; for {nameof(r)} in "\$\{rest[@]}"; do echo " - \${nameof(r)}"; done; } $
+trust $ main build "app one" two $
+trust $ main ping $
+exit(status())

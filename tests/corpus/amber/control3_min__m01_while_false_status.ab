@@ -1,0 +1,4 @@
+while false {
+    trust $ : $
+}
+echo("while={0}")

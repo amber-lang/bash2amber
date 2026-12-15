@@ -1,0 +1,10 @@
+trust $ gen() \{ printf '%s\\n' a b c; } $
+trust $ has_b() \{ grep -q b; } $
+trust $ ! gen | has_b $
+if status() == 0 {
+    echo("no b")
+} else {
+    echo("has b")
+}
+trust $ ! gen | has_b && echo "bang-ok" $
+exit(status())

@@ -1,0 +1,5 @@
+trust $ set -o pipefail $
+trust $ \{ echo b; echo a; false; } | sort $
+echo("rc={status()}")
+trust $ \{ echo b; echo a; } | sort | head -1 $
+echo("rc2={status()}")

@@ -1,0 +1,4 @@
+trust $ mkdir d $
+trust $ touch d/a d/b $
+trust $ find d -type f -exec echo found \{} \\; | sort $
+echo("a;b")

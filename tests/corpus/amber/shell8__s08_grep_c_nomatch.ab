@@ -1,0 +1,8 @@
+trust $ printf 'one\\ntwo\\nthree\\n' > nums.txt $
+let n = trust $ grep -c 'o' nums.txt $
+echo("o-lines={n}")
+let m = trust $ grep -c 'zzz' nums.txt 2>/dev/null $
+let rc = status()
+echo("zzz={m} rc={rc}")
+trust $ grep -c -v 'o' nums.txt $
+trust rm("nums.txt", false, true)

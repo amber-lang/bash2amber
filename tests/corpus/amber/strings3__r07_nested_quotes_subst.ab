@@ -1,0 +1,6 @@
+let name = "world"
+trust $ echo "outer \$(echo "inner \${nameof(name)}") done" $
+trust $ echo "\$(printf '%s' "a b") c" $
+let x = ""
+trust $ {nameof(x)}="\$(echo 'single "dq" inside')" $
+echo(x)

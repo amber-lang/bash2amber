@@ -1,0 +1,29 @@
+let x = 5
+let y = 10
+if x < y {
+    echo("lt")
+}
+if x == 5 {
+    echo("eq5")
+}
+if x != y {
+    echo("ne")
+}
+if x <= 5 {
+    echo("le")
+}
+if y > 20 {
+    echo("wrong")
+} else {
+    echo("gt-no")
+}
+if y >= 10 {
+    echo("ge")
+}
+if x < 3 {
+    echo("wrong")
+} else {
+    if x == 5 {
+        echo("elif-ok")
+    }
+}

@@ -1,0 +1,5 @@
+while not (false) {
+    echo("in loop")
+    trust $ break $
+}
+echo("end")

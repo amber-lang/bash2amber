@@ -1,0 +1,8 @@
+let hdr = ""
+trust $ printf -v {nameof(hdr)} '%-5s|%s' id name $
+trust $ printf '%s\\n' "\${nameof(hdr)}" $
+let row = ""
+trust $ printf -v {nameof(row)} '%05d:%s' 42 "x y" $
+echo(row)
+trust $ printf '%s\\n' "\$\{#{nameof(row)}}" $
+exit(status())

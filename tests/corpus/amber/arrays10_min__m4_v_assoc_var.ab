@@ -1,0 +1,4 @@
+trust $ declare -A m=([k]=1) $
+let key = "k"
+trust $ [[ -v m[\${nameof(key)}] ]] && echo yes $
+exit(status())

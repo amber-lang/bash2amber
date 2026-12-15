@@ -1,0 +1,7 @@
+let i = ""
+trust $ for {nameof(i)} in 1 2; do [ "\${nameof(i)}" -eq 2 ] && false; done $
+echo("for1={status()}")
+trust $ for {nameof(i)} in 1 2; do :; test "\${nameof(i)}" = 3; done $
+echo("for2={status()}")
+trust $ for {nameof(i)} in a b; do false; done $
+echo("for3={status()}")

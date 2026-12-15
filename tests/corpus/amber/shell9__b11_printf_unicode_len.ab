@@ -1,0 +1,5 @@
+let s = "abc"
+trust $ echo "\$\{#{nameof(s)}} \$\{{nameof(s)}:1:1} \$\{{nameof(s)}: -1}" $
+trust $ printf '%5s|%-5s|\\n' ab cd $
+trust $ printf '%05.1f %+d %e\\n' 3.14159 7 12345 $
+exit(status())

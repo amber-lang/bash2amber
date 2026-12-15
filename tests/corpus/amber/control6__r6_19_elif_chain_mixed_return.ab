@@ -1,0 +1,23 @@
+fun grade(arg1: Text): Null? {
+    let score = arg1
+    let letter = ""
+    if (score as Int) >= 90 {
+        letter = "A"
+    } else {
+        if (score as Int) >= 80 {
+            letter = "B"
+        } else {
+            if score == "" {
+                fail 5
+            } else {
+                letter = (score as Int) >= 70 then "C" else "F"
+            }
+        }
+    }
+    echo(letter)
+}
+for s in [95, 81, 70, 12] {
+    trust grade("{s}")
+}
+trust grade("")
+echo("rc={status()}")

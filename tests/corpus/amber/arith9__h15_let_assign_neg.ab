@@ -1,0 +1,5 @@
+let v = 5
+let u = -v
+trust $ let "t = {nameof(v)} << 2" $
+trust $ echo "\${nameof(u)} \$t" $
+exit(status())

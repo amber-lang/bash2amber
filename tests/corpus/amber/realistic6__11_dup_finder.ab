@@ -1,0 +1,16 @@
+let root = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(root)}/a/sub" "\${nameof(root)}/b" $
+trust $ printf 'alpha\\n' > "\${nameof(root)}/a/one.txt" $
+trust $ printf 'beta\\n' > "\${nameof(root)}/a/two.txt" $
+trust $ printf 'alpha\\n' > "\${nameof(root)}/a/sub/copy_of_one.txt" $
+trust $ printf 'gamma\\n' > "\${nameof(root)}/b/three.txt" $
+trust $ printf 'beta\\n' > "\${nameof(root)}/b/two_again.txt" $
+trust $ printf 'delta\\n' > "\${nameof(root)}/b/unique.txt" $
+trust $ declare -A seen $
+let dups = 0
+trust $ cd "\${nameof(root)}" || exit 1 $
+trust $ while read -r sum size path; do if [ -n "\$\{seen[\$sum]:-}" ]; then echo "dup: \$path (same as \$\{seen[\$sum]}, \$size bytes)"; {nameof(dups)}=\$(({nameof(dups)} + 1)); else seen[\$sum]=\$path; fi; done < <(find . -type f -print0 | sort -z | xargs -0 cksum | awk '\{print \$1, \$2, \$3}') $
+echo("duplicates found: {dups}")
+trust $ echo "unique files: \$\{#seen[@]}" $
+trust $ cd / && rm -rf "\${nameof(root)}" $
+exit(status())

@@ -1,0 +1,7 @@
+let text = "line one
+line two
+line three"
+echo(text)
+let count = 0
+trust $ while IFS= read -r l; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "\${nameof(count)}: \$l"; done <<< "\${nameof(text)}" $
+echo("lines={count}")

@@ -1,0 +1,3 @@
+let y = 17
+trust $ (( {nameof(y)} ^= 3 )) $
+echo("y={y}")

@@ -1,0 +1,6 @@
+let x = ""
+trust $ {nameof(x)}=\$'dollar\\x24sign' $
+echo(x)
+let y = ""
+trust $ {nameof(y)}=\$'brace\\x7bx\\x7d' $
+echo(y)

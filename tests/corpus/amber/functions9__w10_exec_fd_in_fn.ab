@@ -1,0 +1,6 @@
+trust $ exec 3>&1 $
+trust $ log() \{ echo "[log] \$*" >&3; } $
+trust $ report() \{ log "start"; echo "plain \$1"; log "end"; } $
+trust $ report 42 | cat $
+trust $ exec 3>&- $
+exit(status())

@@ -1,0 +1,10 @@
+trust $ fallback() \{ echo "computed"; } $
+fun note() {
+    trust $ echo "note-called" >&2 $
+}
+let val = ""
+trust $ {nameof(val)}=\$\{OVERRIDE:-\$(fallback)} $
+echo("val={val}")
+let OVERRIDE = "given"
+trust $ {nameof(val)}=\$\{{nameof(OVERRIDE)}:-\$(fallback)} $
+echo("val={val}")

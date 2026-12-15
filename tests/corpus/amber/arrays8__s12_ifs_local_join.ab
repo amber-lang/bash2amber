@@ -1,0 +1,6 @@
+trust $ join() \{ local IFS=\$1; shift; echo "\$*"; } $
+let parts = ["a", "b c", "d"]
+trust $ join , "\$\{{nameof(parts)}[@]}" $
+trust $ join '' "\$\{{nameof(parts)}[@]}" $
+trust $ echo "\$\{{nameof(parts)}[*]}" $
+exit(status())

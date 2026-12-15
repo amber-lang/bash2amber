@@ -1,0 +1,11 @@
+let a = trust $ mktemp $
+let b = trust $ mktemp $
+trust $ printf '%s\\n' apple banana cherry date > "\${nameof(a)}" $
+trust $ printf '%s\\n' banana date fig > "\${nameof(b)}" $
+echo("only-first:")
+trust $ comm -23 "\${nameof(a)}" "\${nameof(b)}" $
+echo("common:")
+trust $ comm -12 "\${nameof(a)}" "\${nameof(b)}" | paste -sd' ' - $
+trust $ echo "only-second: \$(comm -13 "\${nameof(a)}" "\${nameof(b)}" | wc -l | tr -d ' ')" $
+trust $ rm -f "\${nameof(a)}" "\${nameof(b)}" $
+exit(status())

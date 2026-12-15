@@ -1,0 +1,11 @@
+let orig = [1, 2, 3]
+fun modify() {
+    let copy = [Text]
+    trust $ local {nameof(copy)}=("\$\{{nameof(orig)}[@]}") $
+    copy += ["4"]
+    copy[0] = "99"
+    trust $ echo "inside: \$\{{nameof(copy)}[*]}" $
+}
+modify()
+trust $ echo "outside: \$\{{nameof(orig)}[*]} (\$\{#{nameof(orig)}[@]})" $
+exit(status())

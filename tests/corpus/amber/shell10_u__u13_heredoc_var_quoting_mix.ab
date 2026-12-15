@@ -1,0 +1,8 @@
+let name = "World"
+let f = ""
+trust $ {nameof(f)}="\$\{TMPDIR:-/tmp}/x.\$\$" $
+trust $ cat > "\${nameof(f)}" <<<"Hello \${nameof(name)}
+Literal: \\\$name
+Cmd: \$(echo nested "\${nameof(name)}")" $
+trust $ cat "\${nameof(f)}" $
+trust rm(f, false, true)

@@ -1,0 +1,13 @@
+let v = ["4", "9", "2"]
+let total = 0
+trust $ {nameof(total)}=\$(( {nameof(v)}[0] + {nameof(v)}[1] * {nameof(v)}[2] )) $
+echo("total={total}")
+trust $ \{ (( {nameof(v)}[2] < {nameof(v)}[0] )); } $
+if status() == 0 {
+    echo("small third")
+}
+trust $ {nameof(v)}[1]=\$(( {nameof(v)}[1] - 5 )) $
+trust $ echo "now \$\{{nameof(v)}[1]}" $
+trust $ (( {nameof(v)}[0]++ )) $
+trust $ echo "v0=\$\{{nameof(v)}[0]}" $
+exit(status())

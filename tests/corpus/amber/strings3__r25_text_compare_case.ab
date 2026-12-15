@@ -1,0 +1,3 @@
+for s in ["Yes", "yes", "NO", "no", "maybe"] {
+    trust $ case "\$\{{nameof(s)},,}" in yes|y) echo "\${nameof(s)}: affirm" ;; no|n) echo "\${nameof(s)}: deny" ;; *) echo "\${nameof(s)}: unknown" ;; esac $
+}

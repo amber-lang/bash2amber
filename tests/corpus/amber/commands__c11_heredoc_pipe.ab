@@ -1,0 +1,4 @@
+trust $ cat <<<"banana
+apple
+cherry" | tr a-z A-Z | sort $
+exit(status())

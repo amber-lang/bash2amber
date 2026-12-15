@@ -1,0 +1,4 @@
+echo((1 < 2 then 1 else 0) < 3 then 1 else 0)
+echo((3 > 2 then 1 else 0) > 1 then 1 else 0)
+echo((1 == 1 then 1 else 0) == 1 then 1 else 0)
+echo(2 + 3 == 5 and 4 != 4 or 7 >= 7 then 1 else 0)

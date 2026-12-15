@@ -1,0 +1,8 @@
+let n = 0
+trust $ [ \$(({nameof(n)}++)) -eq 0 ] $
+if status() == 0 {
+    echo("was zero")
+}
+echo("n={n}")
+trust $ [ \$(({nameof(n)} += 2)) -eq 3 ] && echo "three n=\${nameof(n)}" $
+exit(status())

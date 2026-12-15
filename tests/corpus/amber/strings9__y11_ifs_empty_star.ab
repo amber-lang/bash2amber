@@ -1,0 +1,6 @@
+trust $ set -- a b c $
+trust $ IFS= $
+trust $ echo "\$*" $
+trust $ IFS=' ' $
+trust $ echo "\$*" $
+exit(status())

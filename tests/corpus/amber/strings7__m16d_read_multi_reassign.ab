@@ -1,0 +1,4 @@
+let b = ""
+trust $ read -r a {nameof(b)} <<< "x y" $
+b = "new {b}"
+echo("[{b}]")

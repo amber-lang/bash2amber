@@ -1,0 +1,4 @@
+trust $ pad() \{ local s=\$1 n=\$2; printf '%s%s' "\$s" "\$(printf '%*s' \$((n - \$\{#s})) '')"; } $
+trust $ echo "[\$(pad ab 5)]" $
+trust $ echo "[\$(pad toolongvalue 3)]" $
+exit(status())

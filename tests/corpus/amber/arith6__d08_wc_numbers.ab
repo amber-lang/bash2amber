@@ -1,0 +1,12 @@
+let f = trust $ mktemp $
+trust $ for i in \$(seq 1 12); do echo "line \$i words here"; done > "\${nameof(f)}" $
+let lines_var = trust $ wc -l < "\${nameof(f)}" $
+let words = trust $ wc -w < "\${nameof(f)}" $
+let half = (lines_var as Int) / 2
+echo("lines={lines_var} words={words} half={half}")
+if (words as Int) > (lines_var as Int) * 3 {
+    echo("dense")
+} else {
+    echo("sparse")
+}
+trust rm(f, false, true)

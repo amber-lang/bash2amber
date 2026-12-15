@@ -1,0 +1,20 @@
+trust $ export APP_HOME=/opt/app $
+trust $ export APP_LOG_LEVEL= $
+trust $ export APP_PORT=8080 $
+trust $ unset APP_TOKEN $
+trust $ required=(APP_HOME APP_PORT APP_TOKEN) $
+trust $ optional=(APP_LOG_LEVEL APP_REGION) $
+trust $ missing=0 $
+trust $ check_var() \{ local name=\$1 kind=\$2; local value=\$\{!name-}; if [[ -z \$\{value+set} ]]; then status="UNSET"; else if [[ -z \$value ]]; then status="EMPTY"; else status="ok"; fi; fi; printf '%-14s %-9s %-6s %s\\n' "\$name" "\$kind" "\$status" "\$\{value:-<none>}"; [[ \$kind == required && \$status != ok ]] && missing=\$((missing + 1)); } $
+echo("== variables ==")
+trust $ for v in "\$\{required[@]}"; do check_var "\$v" required; done $
+trust $ for v in "\$\{optional[@]}"; do check_var "\$v" optional; done $
+echo("== tools ==")
+trust $ for tool in sh cat definitely_not_a_tool; do if command -v "\$tool" >/dev/null 2>&1; then echo "found: \$tool"; else echo "missing: \$tool"; (( missing++ )); fi; done $
+echo("== summary ==")
+trust $ \{ (( missing )); } $
+if status() == 0 {
+    trust $ echo "\$missing problem(s) found" $
+    exit(1)
+}
+echo("all good")

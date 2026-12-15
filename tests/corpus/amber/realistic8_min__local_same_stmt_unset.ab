@@ -1,0 +1,7 @@
+fun f() {
+    let b = 0
+    trust $ local {nameof(b)}=\$a $
+    let a = 1
+    echo("b=[{b}]")
+}
+f()

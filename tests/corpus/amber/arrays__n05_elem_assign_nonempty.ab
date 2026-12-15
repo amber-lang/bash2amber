@@ -1,0 +1,4 @@
+let arr = ["x", "y", "z"]
+arr[1] = "Q"
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())

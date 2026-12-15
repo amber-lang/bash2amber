@@ -1,0 +1,6 @@
+while true {
+    trust $ \{ true; [ 1 -eq 0 ]; } $
+    if status() != 0 { break }
+    echo("x")
+}
+echo("ok")

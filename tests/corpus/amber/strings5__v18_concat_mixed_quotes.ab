@@ -1,0 +1,7 @@
+let a = "foo"
+let s = ""
+trust $ {nameof(s)}='single'"double \${nameof(a)}"\\ esc\$'\\x41'"\$(echo cmd)" $
+echo(s)
+let t = "prefix-{a}-post"
+echo(t)
+echo("{a}{a}$a")

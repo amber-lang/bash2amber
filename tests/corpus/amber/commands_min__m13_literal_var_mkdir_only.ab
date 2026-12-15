@@ -1,0 +1,4 @@
+let d = "/tmp/zz_r1_lit2"
+trust $ mkdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust rm(d, true, true)

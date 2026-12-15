@@ -1,0 +1,6 @@
+let s = "  too    many   spaces  here "
+trust $ echo "[\$(printf '%s' "\${nameof(s)}" | tr -s ' ')]" $
+trust $ printf 'aabbccdd\\n' | tr -s 'a-c' $
+trust $ printf 'hello world\\n' | tr 'a-z' 'A-Z' | tr -d 'O' $
+trust $ printf 'x\\t\\ty\\n' | tr -s '\\t' ' ' $
+exit(status())

@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+trust $ \{ echo alpha; echo beta; echo gamma; } > "\${nameof(d)}/group.txt" $
+trust $ \{ read -r x; read -r y; } < "\${nameof(d)}/group.txt" $
+trust $ echo "x=\$x y=\$y" $
+trust $ \{ echo to-stderr; } 1>&2 2>/dev/null $
+echo("done")
+trust rm(d, true, true)

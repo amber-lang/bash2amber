@@ -1,0 +1,2 @@
+trust $ echo out 2>&1 | cat $
+exit(status())

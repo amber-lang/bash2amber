@@ -1,0 +1,10 @@
+trust $ MY_ALPHA=1 $
+trust $ MY_BETA=2 $
+trust $ OTHER=3 $
+trust $ echo "\$\{!MY_*}" $
+trust $ arr=(one "two words") $
+trust $ echo "\$\{arr[*]@Q}" $
+trust $ v="hello" $
+trust $ echo "\$\{v@U} \$\{v@u} \$\{v^}" $
+trust $ declare -p v | sed 's/declare -- //' $
+exit(status())

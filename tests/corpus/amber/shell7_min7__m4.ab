@@ -1,0 +1,2 @@
+trust $ echo "a=\$(echo xyz | sed "s/x/Q/")" $
+exit(status())

@@ -1,0 +1,9 @@
+fun first_and_rest(arg1: Text) {
+    let first = ""
+    let rest = ""
+    trust $ read -r {nameof(first)} {nameof(rest)} <<< "\$1" $
+    trust $ printf 'first=[%s] rest=[%s]\\n' "\${nameof(first)}" "\${nameof(rest)}" $
+}
+first_and_rest("  one   two  three ")
+first_and_rest("")
+first_and_rest("solo")

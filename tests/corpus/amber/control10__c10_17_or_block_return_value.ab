@@ -1,0 +1,10 @@
+trust $ get() \{ case \$1 in a) echo 1 ;; b) return 2 ;; esac; } $
+let val = ""
+trust $ {nameof(val)}=\$(get a) || {nameof(val)}=default $
+echo("val={val}")
+trust $ {nameof(val)}=\$(get b) || {nameof(val)}=default $
+echo("val={val}")
+val = trust $ get z $
+echo("z=[{val}] rc={status()}")
+let x = trust $ get b; echo "rc=\$?" $
+echo("x={x}")

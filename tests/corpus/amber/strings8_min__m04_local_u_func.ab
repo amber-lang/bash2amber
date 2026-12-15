@@ -1,0 +1,5 @@
+fun f(arg1: Text) {
+    trust $ local -u w="\$1" $
+    trust $ echo "\$w" $
+}
+f("abc")

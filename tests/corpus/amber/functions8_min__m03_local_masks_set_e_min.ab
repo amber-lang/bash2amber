@@ -1,0 +1,6 @@
+fun f() {
+    let x = trust $ false $
+    echo("x=[{x}]")
+}
+f()
+echo("after")

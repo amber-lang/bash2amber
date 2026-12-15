@@ -1,0 +1,9 @@
+let v = "apple"
+if {
+    v == "banana" {
+        echo("B")
+    }
+    else {
+        echo("default {v}")
+    }
+}

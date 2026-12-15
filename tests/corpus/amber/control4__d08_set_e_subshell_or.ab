@@ -1,0 +1,5 @@
+let r = $ \{ echo a; false; echo b; } ; echo c $ failed(code) { exit(code) }
+echo("r=[{r}]")
+$ set -e; \{ ( set -e; false; echo "inner-unreached" ) || echo "sub-or"; }; set +e $ failed(code) { exit(code) }
+trust $ \{ ( false; echo "not reached in subshell" ) || echo "group-or \$?"; } $
+echo("end")

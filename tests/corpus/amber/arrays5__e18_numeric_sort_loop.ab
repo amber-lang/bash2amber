@@ -1,0 +1,19 @@
+let a = ["42", "7", "19", "3", "88"]
+let n = "{len(a)}"
+let t = ""
+let i = 0
+while i < (n as Int) {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(a)}[{nameof(j)}] > {nameof(a)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(t)}=\$\{{nameof(a)}[{nameof(j)}]} $
+            trust $ {nameof(a)}[{nameof(j)}]=\$\{{nameof(a)}[{nameof(j)}+1]} $
+            a[j + 1] = t
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(a)}[@]}" $
+exit(status())

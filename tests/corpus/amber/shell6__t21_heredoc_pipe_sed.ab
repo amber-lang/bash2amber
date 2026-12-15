@@ -1,0 +1,7 @@
+let name = "report"
+let count = 3
+trust $ cat <<<"name: \${nameof(name)}
+count:   \${nameof(count)}
+total: \$(( {nameof(count)} * 2 ))" | sed 's/^/> /' | tr -s ' ' $
+trust $ sed -e "s/\${nameof(name)}/R/" <<<"\${nameof(name)} is \${nameof(name)}" $
+exit(status())

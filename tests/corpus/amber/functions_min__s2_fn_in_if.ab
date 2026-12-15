@@ -1,0 +1,9 @@
+fun f(): Null? {
+    fail 3
+}
+trust f()
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no {status()}")
+}

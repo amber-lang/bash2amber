@@ -1,0 +1,7 @@
+trust $ declare -A m $
+let k = "my key"
+trust $ m["\${nameof(k)}"]=1 $
+trust $ m[other]=2 $
+trust $ echo "\$\{m[\${nameof(k)}]}" $
+trust $ echo "\$\{#m[@]}" $
+exit(status())

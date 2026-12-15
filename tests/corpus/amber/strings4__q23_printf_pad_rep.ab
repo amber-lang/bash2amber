@@ -1,0 +1,5 @@
+let w = 12
+trust $ printf '%*s\\n' "\${nameof(w)}" "right" $
+trust $ printf '%-*s|\\n' 8 "left" $
+trust $ printf '%s\\n' "\$(printf '=%.0s' \{1..10})" $
+exit(status())

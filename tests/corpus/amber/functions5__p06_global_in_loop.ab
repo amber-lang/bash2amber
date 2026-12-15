@@ -1,0 +1,18 @@
+let total = 0
+let count = 0
+let last = ""
+fun bump(arg1: Int) {
+    total = total + arg1
+    count = count + 1
+    last = "item{arg1}"
+}
+let n = 0
+for n_item in [3, 4, 5] {
+    n = n_item
+    bump(n)
+    echo("after {n}: total={total} count={count} last={last}")
+}
+for n_2 in [10, 20] {
+    bump(n_2)
+}
+echo("final {total} {count} {last}")

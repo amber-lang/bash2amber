@@ -1,0 +1,11 @@
+trust $ fizzbuzz() \{ local i; for (( i = 1; i <= \$1; i++ )); do if (( i % 15 == 0 )); then echo "FizzBuzz"; else if (( i % 3 == 0 )); then echo "Fizz"; else if (( i % 5 == 0 )); then echo "Buzz"; else echo "\$i"; fi; fi; fi; done; } $
+trust $ is_prime() \{ local n=\$1 d; (( n < 2 )) && return 1; for (( d = 2; d * d <= n; d++ )); do (( n % d == 0 )) && return 1; done; return 0; } $
+trust $ fib() \{ local a=0 b=1 t n=\$1; for (( ; n > 0; n-- )); do t=\$((a + b)); a=\$b; b=\$t; done; echo "\$a"; } $
+trust $ fizzbuzz 15 | tr '\\n' ' ' $
+echo("")
+let primes = ""
+trust $ for n in \$(seq 1 30); do if is_prime "\$n"; then {nameof(primes)}+="\$n "; fi; done $
+trust $ echo "primes: \$\{{nameof(primes)}% }" $
+trust $ echo "fib(20)=\$(fib 20)" $
+trust $ printf 'fib(10)=%d\\n' "\$(fib 10)" $
+exit(status())

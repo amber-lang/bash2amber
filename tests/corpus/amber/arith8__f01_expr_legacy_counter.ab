@@ -1,0 +1,12 @@
+let i = "0"
+let total = "0"
+while true {
+    trust $ [ "\${nameof(i)}" -lt 6 ] $
+    if status() != 0 { break }
+    i = trust $ expr \${nameof(i)} + 1 $
+    trust $ [ \$(expr \${nameof(i)} % 2) -eq 0 ] $
+    if status() == 0 {
+        total = trust $ expr \${nameof(total)} + \${nameof(i)} \\* 3 $
+    }
+}
+echo("i={i} total={total}")

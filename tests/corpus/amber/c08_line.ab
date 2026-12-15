@@ -1,0 +1,5 @@
+let line = "42 apples"
+let count = ""
+trust $ {nameof(count)}=\$\{{nameof(line)}%% *} $
+trust $ echo "count=\${nameof(count)}" \$\{{nameof(line)}#* } $
+exit(status())

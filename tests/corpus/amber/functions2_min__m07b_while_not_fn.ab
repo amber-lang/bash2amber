@@ -1,0 +1,10 @@
+fun f(): Null? {
+    fail 1
+}
+while true {
+    trust f()
+    if status() == 0 { break }
+    echo("in loop")
+    trust $ break $
+}
+echo("end")

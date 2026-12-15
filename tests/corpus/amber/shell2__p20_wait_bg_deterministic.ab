@@ -1,0 +1,10 @@
+trust $ \{ ( sleep 0.1; echo "job1 done" ) & } $
+let pid1 = ""
+trust $ {nameof(pid1)}=\$! $
+trust $ \{ ( exit 3 ) & } $
+let pid2 = ""
+trust $ {nameof(pid2)}=\$! $
+trust $ wait "\${nameof(pid2)}" $
+echo("rc2={status()}")
+trust $ wait "\${nameof(pid1)}" $
+echo("rc1={status()}")

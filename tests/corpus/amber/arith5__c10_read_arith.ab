@@ -1,0 +1,14 @@
+let a = ""
+let b = ""
+let c = ""
+trust $ read {nameof(a)} {nameof(b)} {nameof(c)} <<< "6 7 8" $
+echo("product: {(a as Int) * (b as Int) * (c as Int)}")
+let x = ""
+let y = ""
+trust $ read -r {nameof(x)} {nameof(y)} <<< "10 3" $
+trust $ echo "div=\$(( {nameof(x)} / {nameof(y)} )) mod=\$(( {nameof(x)} % {nameof(y)} )) pow=\$(( {nameof(y)} ** 3 ))" $
+let total = 0
+trust $ while read -r n; do {nameof(total)}=\$(( {nameof(total)} + n )); done <<<"5
+15
+-2" $
+echo("total={total}")

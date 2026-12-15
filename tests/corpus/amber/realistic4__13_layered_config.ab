@@ -1,0 +1,24 @@
+let APP_HOST = "localhost"
+let APP_PORT = "8080"
+let APP_DEBUG = ""
+let APP_TAGS = [Text]
+trust $ apply_file() \{ local line key val; while IFS='=' read -r key val; do case \$key in host) {nameof(APP_HOST)}=\$val ;; port) {nameof(APP_PORT)}=\$val ;; debug) {nameof(APP_DEBUG)}=\$val ;; tag) {nameof(APP_TAGS)}+=("\$val") ;; *) echo "ignored key '\$key'" ;; esac; done; } $
+trust $ apply_file <<<'host=example.org
+tag=alpha
+tag=beta
+verbose=1' $
+trust $ : "\$\{{nameof(APP_PORT)}:=9000}" $
+trust $ : "\$\{APP_LOG:=/var/log/app.log}" $
+trust $ echo "host=\${nameof(APP_HOST)} port=\${nameof(APP_PORT)} log=\$APP_LOG" $
+trust $ echo "debug=\$\{{nameof(APP_DEBUG)}:+on}\$\{{nameof(APP_DEBUG)}:-off}" $
+trust $ echo "tags=\$\{#{nameof(APP_TAGS)}[@]} first=\$\{{nameof(APP_TAGS)}[0]:-none} last=\$\{{nameof(APP_TAGS)}[-1]}" $
+let FOO = "1"
+trust $ unset BAR $
+trust $ echo "foo-set=\$\{{nameof(FOO)}:+yes} bar-set=\$\{BAR:+yes} bar-default=\$\{BAR-unset}" $
+for t in APP_TAGS {
+    trust $ printf 'tag:%s ' "\${nameof(t)}" $
+}
+echo("")
+if APP_DEBUG == "" {
+    echo("debug disabled")
+}

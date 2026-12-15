@@ -1,0 +1,6 @@
+let s = ""
+trust $ {nameof(s)}=\$'été' $
+echo(len(s))
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ echo -e 'A\\x42\\103' $
+exit(status())

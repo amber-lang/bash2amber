@@ -1,0 +1,5 @@
+trust $ fill() \{ printf -v "\$1" '%s-%s' "\$2" "\$\{3:-none}"; } $
+trust $ fill out1 x $
+trust $ fill out2 y "two parts" $
+trust $ echo "\$out1 / \$out2" $
+exit(status())

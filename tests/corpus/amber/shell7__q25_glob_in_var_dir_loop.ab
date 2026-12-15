@@ -1,0 +1,11 @@
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/my docs" $
+trust $ printf 'a' > "\${nameof(d)}/my docs/one.txt" $
+trust $ printf 'bb' > "\${nameof(d)}/my docs/two.txt" $
+trust $ printf 'x' > "\${nameof(d)}/my docs/skip.md" $
+let dir = "{d}/my docs"
+let n = 0
+let size = 0
+trust $ for f in "\${nameof(dir)}"/*.txt; do {nameof(n)}=\$(({nameof(n)} + 1)); {nameof(size)}=\$(({nameof(size)} + \$(wc -c < "\$f"))); echo "file \$\{f##*/}"; done $
+echo("n={n} size={size}")
+trust rm(d, true, true)

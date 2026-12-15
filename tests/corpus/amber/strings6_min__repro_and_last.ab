@@ -1,0 +1,3 @@
+let s = "abc"
+trust $ [[ \${nameof(s)} == z ]] && echo "yes" $
+exit(status())

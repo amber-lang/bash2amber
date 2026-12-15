@@ -1,0 +1,8 @@
+trust $ declare -i acc $
+trust $ acc=0 $
+trust $ for w in 3 5 7; do acc+=w; done $
+trust $ echo "acc=\$acc" $
+trust $ declare -ia vals=(1 2 3) $
+trust $ vals[1]+=40 $
+trust $ echo "\$\{vals[1]} \$\{vals[@]}" $
+exit(status())

@@ -1,0 +1,7 @@
+trust $ noisy() \{ echo "to out"; echo "to err" >&2; return 0; } $
+trust $ noisy 2>/dev/null $
+echo("---")
+let out = trust $ noisy 2>&1 $
+echo("captured=[{out}]")
+trust $ noisy >/dev/null $
+exit(status())

@@ -1,0 +1,10 @@
+let ctr = trust $ mktemp $
+trust $ echo 0 > "\${nameof(ctr)}" $
+trust $ next() \{ local v; v=\$(cat "\${nameof(ctr)}"); echo \$(( v + 1 )) > "\${nameof(ctr)}"; echo "\$v"; } $
+while true {
+    trust $ \{ (( \$(next) < 4 )); } $
+    if status() != 0 { break }
+    echo("iter")
+}
+trust $ echo "final \$(cat "\${nameof(ctr)}")" $
+trust rm(ctr, false, true)

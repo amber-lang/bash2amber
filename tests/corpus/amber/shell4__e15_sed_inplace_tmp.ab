@@ -1,0 +1,7 @@
+trust $ printf 'debug=1\\nname=old\\n' > conf.ini $
+let tmp = trust $ mktemp $
+trust $ sed 's/old/new/' conf.ini > "\${nameof(tmp)}" && mv "\${nameof(tmp)}" conf.ini $
+trust $ sed -i.bak 's/debug=1/debug=0/' conf.ini $
+trust $ cat conf.ini $
+trust $ ls conf.ini.bak >/dev/null && echo "backup ok" $
+exit(status())

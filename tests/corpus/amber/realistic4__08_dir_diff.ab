@@ -1,0 +1,27 @@
+trust $ tmp=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$tmp"' EXIT $
+let left = ""
+trust $ {nameof(left)}="\$tmp/left" $
+let right = ""
+trust $ {nameof(right)}="\$tmp/right" $
+trust $ mkdir -p "\${nameof(left)}/sub" "\${nameof(right)}/sub" "\${nameof(right)}/only_right" $
+trust $ echo "alpha" > "\${nameof(left)}/a.txt" $
+trust $ echo "alpha" > "\${nameof(right)}/a.txt" $
+trust $ echo "beta" > "\${nameof(left)}/b.txt" $
+trust $ echo "BETA" > "\${nameof(right)}/b.txt" $
+trust $ echo "gamma" > "\${nameof(left)}/sub/c.txt" $
+trust $ echo "only" > "\${nameof(left)}/d.txt" $
+trust $ echo "x" > "\${nameof(right)}/sub/e.txt" $
+trust $ list_tree() \{ ( cd "\$1" && find . -type f | sed 's|^\\./||' | sort ); } $
+trust $ list_tree "\${nameof(left)}" > "\$tmp/l.lst" $
+trust $ list_tree "\${nameof(right)}" > "\$tmp/r.lst" $
+trust $ echo "left files: \$(wc -l < "\$tmp/l.lst" | tr -d ' ')" $
+trust $ echo "right files: \$(wc -l < "\$tmp/r.lst" | tr -d ' ')" $
+let status_var = 0
+trust $ while read -r f; do if [ ! -e "\${nameof(right)}/\$f" ]; then echo "only in left: \$f"; {nameof(status_var)}=1; else if ! cmp -s "\${nameof(left)}/\$f" "\${nameof(right)}/\$f"; then echo "differs: \$f"; {nameof(status_var)}=1; fi; fi; done < "\$tmp/l.lst" $
+trust $ comm -13 "\$tmp/l.lst" "\$tmp/r.lst" | while read -r f; do echo "only in right: \$f"; done $
+trust $ [[ -d \${nameof(right)}/only_right ]] $
+if status() == 0 {
+    trust $ echo "empty dir on right: \$(find "\${nameof(right)}/only_right" -mindepth 1 | wc -l) entries" $
+}
+exit(status_var)

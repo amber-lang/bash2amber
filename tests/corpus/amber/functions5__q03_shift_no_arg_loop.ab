@@ -1,0 +1,5 @@
+let n = ""
+trust $ sum() \{ local t=0; for {nameof(n)} in "\$@"; do t=\$((t + {nameof(n)})); done; echo "\$t"; } $
+trust $ sum 1 2 3 $
+trust $ sum $
+exit(status())

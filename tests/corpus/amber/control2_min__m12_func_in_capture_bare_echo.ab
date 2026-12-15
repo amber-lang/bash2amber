@@ -1,0 +1,3 @@
+trust $ f() \{ echo x; } $
+let r = trust $ f a $
+echo("[{r}]")

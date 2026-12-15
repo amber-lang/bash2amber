@@ -1,0 +1,12 @@
+let items = [Text]
+trust $ fill() \{ {nameof(items)}=(); local n; for n in "\$@"; do {nameof(items)}+=("item-\$n"); done; } $
+fun consume() {
+    let i = 0
+    for x in items {
+        echo("{i}: {x}")
+        i = i + 1
+    }
+}
+trust $ fill 3 1 4 $
+consume()
+echo("count={len(items)}")

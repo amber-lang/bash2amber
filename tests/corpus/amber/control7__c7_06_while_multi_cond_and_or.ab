@@ -1,0 +1,16 @@
+let i = 0
+let j = 10
+let stop = ""
+let force = 1
+while (((i < 5) and (stop == "")) or ("{force}" == "1")) and (j > 7) {
+    i = i + 1
+    j = j - 1
+    if i == 3 {
+        stop = "yes"
+    }
+    echo("i={i} j={j} stop={stop}")
+    if i > 6 {
+        trust $ break $
+    }
+}
+echo("end i={i} j={j}")

@@ -1,0 +1,5 @@
+trust $ echo "to-stderr" > /dev/stderr $
+echo("to-stdout")
+trust $ echo "via-fd2" >/dev/fd/2 $
+trust $ printf 'fd3\\n' 3>&1 >&2 1>&3 | cat $
+exit(status())

@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a b\\nc\\n' | xargs -n1 sh -c 'printf "<%s>\\n" "\$0"' $
+trust $ printf '1 2 3 4\\n' | xargs -n 2 echo pair: $
+trust $ printf 'x\\n' | xargs -t echo 2>/dev/null $
+trust cd("/")
+trust rm(d, true, true)

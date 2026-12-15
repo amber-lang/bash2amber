@@ -1,0 +1,23 @@
+let text = "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs!
+How vexingly quick daft zebras jump."
+let hist = [Text]
+let longest = "0"
+let words = 0
+trust $ for w in \$(echo "\${nameof(text)}" | tr -cs 'A-Za-z' '\\n'); do n=\$\{#w}; {nameof(hist)}[\$n]=\$(( \$\{{nameof(hist)}[\$n]:-0} + 1 )); (( n > {nameof(longest)} )) && {nameof(longest)}=\$n; {nameof(words)}=\$(({nameof(words)} + 1)); done $
+let len_var = 1
+while len_var <= (longest as Int) {
+    let count = ""
+    trust $ {nameof(count)}=\$\{{nameof(hist)}[{nameof(len_var)}]:-0} $
+    let bar = ""
+    let i = 0
+    while i < (count as Int) {
+        bar = bar + "#"
+        i = i + 1
+    }
+    trust $ printf '%2d | %-8s %d\\n' "\${nameof(len_var)}" "\${nameof(bar)}" "\${nameof(count)}" $
+    len_var = len_var + 1
+}
+echo("words: {words}, longest: {longest}")
+let lines_var = trust $ printf '%s\\n' "\${nameof(text)}" | wc -l $
+trust $ echo "lines: \$\{{nameof(lines_var)}// /}" $
+exit(status())

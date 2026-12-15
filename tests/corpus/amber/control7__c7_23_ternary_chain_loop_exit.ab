@@ -1,0 +1,8 @@
+trust $ grade() \{ local s=\$1; [ "\$s" -ge 90 ] && \{ echo A; return; }; [ "\$s" -ge 80 ] && \{ echo B; return; }; [ "\$s" -ge 70 ] || \{ echo F; return 1; }; echo C; } $
+let bad = 0
+let g = ""
+for s in [95, 85, 72, 40] {
+    trust $ {nameof(g)}=\$(grade "\${nameof(s)}") || {nameof(bad)}=\$(({nameof(bad)} + 1)) $
+    echo("{s} -> {g}")
+}
+exit(bad)

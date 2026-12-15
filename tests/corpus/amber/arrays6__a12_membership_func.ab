@@ -1,0 +1,10 @@
+trust $ contains() \{ local needle=\$1 e; shift; for e in "\$@"; do [[ \$e == "\$needle" ]] && return 0; done; return 1; } $
+let allowed = ["read", "write", "exec mode"]
+for want in ["write", "exec mode", "delete"] {
+    trust $ contains "\${nameof(want)}" "\$\{{nameof(allowed)}[@]}" $
+    if status() == 0 {
+        echo("{want}: allowed")
+    } else {
+        echo("{want}: denied ({status()})")
+    }
+}

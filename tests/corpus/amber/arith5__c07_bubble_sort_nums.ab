@@ -1,0 +1,21 @@
+let nums = ["42", "-3", "17", "8", "0", "17", "-10"]
+let n = "{len(nums)}"
+let swaps = 0
+let tmp = ""
+let i = 0
+while i < (n as Int) - 1 {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(nums)}[{nameof(j)}] > {nameof(nums)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(tmp)}=\$\{{nameof(nums)}[{nameof(j)}]} $
+            trust $ {nameof(nums)}[{nameof(j)}]=\$\{{nameof(nums)}[{nameof(j)}+1]} $
+            nums[j + 1] = tmp
+            swaps = swaps + 1
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "sorted: \$\{{nameof(nums)}[*]}" $
+echo("swaps: {swaps}")

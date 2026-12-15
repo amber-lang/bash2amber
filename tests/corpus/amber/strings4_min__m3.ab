@@ -1,0 +1,6 @@
+fun f(arg1: Text) {
+    let parts = [Int]
+    trust $ IFS=":" read -ra {nameof(parts)} <<< "\$1" $
+    echo(len(parts))
+}
+f("a:b:c")

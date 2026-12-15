@@ -1,0 +1,3 @@
+trust $ a=(x y) $
+trust $ [[ -v a ]] && echo set1 $
+exit(status())

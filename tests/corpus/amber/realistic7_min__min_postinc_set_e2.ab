@@ -1,0 +1,5 @@
+let count = 0
+for f in ["a", "b"] {
+    $ (( {nameof(count)}++ )) $ failed(code) { exit(code) }
+}
+echo("count={count}")

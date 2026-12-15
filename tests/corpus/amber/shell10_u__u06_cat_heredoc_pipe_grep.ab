@@ -1,0 +1,4 @@
+trust $ cat <<<"apple
+banana
+cherry" | grep -n 'b' | sed 's/^/> /' $
+exit(status())

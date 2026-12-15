@@ -1,0 +1,57 @@
+let maze = ["S.#.....", ".##.###.", "....#...", "##.##.#.", "...#..#E"]
+let rows = "{len(maze)}"
+let cols = ""
+trust $ {nameof(cols)}=\$\{#{nameof(maze)}[0]} $
+trust $ cell() \{ echo "\$\{{nameof(maze)}[\$1]:\$2:1}"; } $
+trust $ find_char() \{ local ch=\$1 r c; for (( r = 0; r < {nameof(rows)}; r++ )); do for (( c = 0; c < {nameof(cols)}; c++ )); do if [[ \$(cell "\$r" "\$c") == "\$ch" ]]; then echo "\$r \$c"; return 0; fi; done; done; return 1; } $
+let sr = ""
+let sc = ""
+trust $ read -r {nameof(sr)} {nameof(sc)} < <(find_char S) $
+let er = ""
+let ec = ""
+trust $ read -r {nameof(er)} {nameof(ec)} < <(find_char E) $
+trust $ declare -A dist $
+let queue = ["{sr},{sc}"]
+trust $ dist["\${nameof(sr)},\${nameof(sc)}"]=0 $
+let head = 0
+let dirs = ["-1 0", "1 0", "0 -1", "0 1"]
+let nr = 0
+let nc = 0
+let key = ""
+while true {
+    trust $ \{ (( {nameof(head)} < \$\{#{nameof(queue)}[@]} )); } $
+    if status() != 0 { break }
+    let cur = ""
+    trust $ {nameof(cur)}=\$\{{nameof(queue)}[{nameof(head)}]} $
+    head = head + 1
+    let r = ""
+    trust $ {nameof(r)}=\$\{{nameof(cur)}%,*} $
+    let c = ""
+    trust $ {nameof(c)}=\$\{{nameof(cur)}#*,} $
+    if (r as Int) == (er as Int) and (c as Int) == (ec as Int) {
+        trust $ break $
+    }
+    for d in dirs {
+        let dr = ""
+        let dc = ""
+        trust $ read -r {nameof(dr)} {nameof(dc)} <<< "\${nameof(d)}" $
+        nr = (r as Int) + (dr as Int)
+        nc = (c as Int) + (dc as Int)
+        if nr < 0 or nr >= (rows as Int) or nc < 0 or nc >= (cols as Int) {
+            trust $ continue $
+        }
+        trust $ [[ \$(cell "\${nameof(nr)}" "\${nameof(nc)}") == "#" ]] && continue $
+        key = "{nr},{nc}"
+        trust $ [[ -n \$\{dist[\${nameof(key)}]:-} ]] && continue $
+        trust $ dist[\${nameof(key)}]=\$(( dist[\${nameof(cur)}] + 1 )) $
+        queue += [key]
+    }
+}
+trust $ [[ -n \$\{dist["\${nameof(er)},\${nameof(ec)}"]:-} ]] $
+if status() == 0 {
+    trust $ echo "shortest path: \$\{dist["\${nameof(er)},\${nameof(ec)}"]} steps" $
+} else {
+    echo("no path")
+}
+trust $ echo "visited: \$\{#dist[@]} cells" $
+exit(status())

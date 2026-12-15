@@ -1,0 +1,9 @@
+let a = ["1", "2", "3", "4"]
+let i = 0
+trust $ for (( {nameof(i)} = 0; {nameof(i)} < \$\{#{nameof(a)}[@]}; {nameof(i)}++ )); do {nameof(a)}[{nameof(i)}]=\$(({nameof(a)}[{nameof(i)}] * {nameof(a)}[{nameof(i)}])); done $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+let j = 1
+trust $ {nameof(a)}[{nameof(j)}+1]=\$(( {nameof(a)}[{nameof(j)}] + {nameof(a)}[{nameof(j)}+2] )) $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ for (( {nameof(i)} = \$\{#{nameof(a)}[@]} - 1; {nameof(i)} >= 0; {nameof(i)} -= 2 )); do printf '%s ' "\$\{{nameof(a)}[{nameof(i)}]}"; done $
+echo("")

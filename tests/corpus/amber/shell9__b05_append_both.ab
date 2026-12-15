@@ -1,0 +1,9 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo first &> all.log $
+trust $ echo second &>> all.log $
+trust $ ls /no/such_dir_q &>> all.log $
+trust $ echo "lines=\$(wc -l < all.log | tr -d ' ')" $
+trust $ grep -c second all.log $
+trust cd("/")
+trust rm(d, true, true)

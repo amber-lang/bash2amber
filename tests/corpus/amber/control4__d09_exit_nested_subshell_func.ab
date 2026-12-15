@@ -1,0 +1,8 @@
+trust $ inner() \{ exit 12; } $
+trust $ middle() \{ ( inner ); echo "middle after subshell rc=\$?"; return 3; } $
+trust $ outer() \{ middle; echo "outer rc=\$?"; } $
+trust $ outer $
+echo("main rc={status()}")
+let out = trust $ inner; echo "still here" $
+echo("out=[{out}]")
+exit(1)

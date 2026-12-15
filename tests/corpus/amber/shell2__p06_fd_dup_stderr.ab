@@ -1,0 +1,5 @@
+trust $ f() \{ echo "out"; echo "err" >&2; } $
+trust $ f 2>&1 | sort $
+trust $ f >both.txt 2>&1 $
+trust $ wc -l < both.txt $
+exit(status())

@@ -1,0 +1,9 @@
+let width = 4
+fun show(x: Int) {
+    trust $ cat <<<"x=\${nameof(x)}
+double=\$(({nameof(x)} * 2))
+square=\$(({nameof(x)} ** 2 + {nameof(width)}))
+half=\$(( {nameof(x)} / 2 ))" $
+}
+show(7)
+show(10)

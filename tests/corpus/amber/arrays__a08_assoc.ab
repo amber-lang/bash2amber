@@ -1,0 +1,13 @@
+trust $ declare -A color $
+trust $ color[apple]=red $
+trust $ color[banana]=yellow $
+trust $ color["green pepper"]=green $
+trust $ echo "\$\{color[apple]}" $
+trust $ echo "\$\{color[green pepper]}" $
+for k in ["apple", "banana"] {
+    trust $ echo "\${nameof(k)} -> \$\{color[\${nameof(k)}]}" $
+}
+trust $ echo "size: \$\{#color[@]}" $
+trust $ unset color[banana] $
+trust $ echo "keys: \$\{!color[*]}" | tr ' ' '\\n' | sort $
+exit(status())

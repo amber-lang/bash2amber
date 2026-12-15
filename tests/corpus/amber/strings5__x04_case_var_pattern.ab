@@ -1,0 +1,4 @@
+let pat = "foo*"
+for s in ["foobar", "bar", "foo*"] {
+    trust $ case \${nameof(s)} in "\${nameof(pat)}") echo "literal:\${nameof(s)}" ;; \${nameof(pat)}) echo "glob:\${nameof(s)}" ;; esac $
+}

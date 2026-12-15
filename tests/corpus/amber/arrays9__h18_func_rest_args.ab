@@ -1,0 +1,3 @@
+trust $ f() \{ local rest=("\$\{@:2}"); echo "\$\{#rest[@]} \$\{rest[*]}"; } $
+trust $ f a b c d $
+exit(status())

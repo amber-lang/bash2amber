@@ -1,0 +1,7 @@
+let arr = ["one", "two", "three"]
+trust $ echo "\$\{{nameof(arr)}[-1]} \$\{{nameof(arr)}[-3]}" $
+let i = -2
+trust $ echo "\$\{{nameof(arr)}[{nameof(i)}]}" $
+trust $ {nameof(arr)}[-1]=THREE $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())

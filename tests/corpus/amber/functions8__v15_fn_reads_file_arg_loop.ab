@@ -1,0 +1,10 @@
+trust $ printf 'alpha 1\\nbeta 2\\n' > data.txt $
+fun sum_file(arg1: Text) {
+    let name = ""
+    let val = ""
+    let total = 0
+    trust $ while read -r {nameof(name)} {nameof(val)}; do echo "row \${nameof(name)}"; {nameof(total)}=\$(({nameof(total)} + {nameof(val)})); done < "\$1" $
+    echo("total={total}")
+}
+sum_file("data.txt")
+trust rm("data.txt", false, true)

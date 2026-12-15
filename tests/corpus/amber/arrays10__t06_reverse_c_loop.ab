@@ -1,0 +1,5 @@
+let src = ["a", "b", "c", "d"]
+let rev = [Text]
+trust $ for (( i=\$\{#{nameof(src)}[@]}-1; i>=0; i-- )); do {nameof(rev)}+=("\$\{{nameof(src)}[i]}"); done $
+trust $ printf '%s\\n' "\$\{{nameof(rev)}[@]}" $
+exit(status())

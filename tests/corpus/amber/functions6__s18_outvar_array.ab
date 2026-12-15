@@ -1,0 +1,7 @@
+fun split_into(arg1: Text, arg2: Text) {
+    trust $ local IFS=, $
+    trust $ read -ra "\$1" <<< "\$2" $
+}
+split_into("parts", "a,b,c")
+trust $ echo "\$\{#parts[@]} \$\{parts[1]}" $
+exit(status())

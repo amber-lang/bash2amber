@@ -1,0 +1,3 @@
+let x = 1
+trust $ [ "\${nameof(x)}" -eq 2 ] && echo no $
+exit(status())

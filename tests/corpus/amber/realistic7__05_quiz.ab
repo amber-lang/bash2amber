@@ -1,0 +1,29 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+let questions = ["Capital of France?|paris", "2 + 2?|4", "Color of grass?|green", "Largest planet?|jupiter"]
+let responses = trust $ cat <<<'Paris
+5
+  GREEN  
+Jupiter' $
+let score = 0
+let total = "{len(questions)}"
+let idx = 0
+trust $ while IFS= read -r reply; do (( {nameof(idx)} >= {nameof(total)} )) && break; IFS='|' read -r prompt answer <<< "\$\{{nameof(questions)}[{nameof(idx)}]}"; reply=\$\{reply//[[:space:]]/}; reply=\$\{reply,,}; if [[ \$reply == "\$answer" ]]; then (( {nameof(score)}++ )); result=correct; else result="wrong (expected \$answer)"; fi; printf 'Q%d %-22s -> %s\\n' \$(({nameof(idx)} + 1)) "\$prompt" "\$result"; {nameof(idx)}=\$(({nameof(idx)} + 1)); done <<< "\${nameof(responses)}" $
+echo("score: {score}/{total}")
+let pct = 100 * score / (total as Int)
+if {
+    "{pct}" == "100" {
+        echo("perfect")
+    }
+    bash_glob_match("{pct}", "[5-9]?") {
+        echo("passed")
+    }
+    else {
+        echo("failed at {pct}%")
+    }
+}
+trust $ [[ \${nameof(score)} -eq \${nameof(total)} ]] $
+echo("exit check: {status()}")

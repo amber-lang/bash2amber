@@ -1,0 +1,34 @@
+$ declare -A HOSTS=(
+    [staging]="deploy@stg.example.test"
+    [prod]="deploy@prod.example.test"
+) $ failed(code) { exit(code) }
+$ declare -A PORTS=([staging]=2222 [prod]=22) $ failed(code) { exit(code) }
+let APPLY = "false"
+let ENV = "staging"
+$ VERSION="" $ failed(code) { exit(code) }
+while true {
+    trust $ [[ \$# -gt 0 ]] $
+    if status() != 0 { break }
+    $ set -e; case "\$1" in --apply) {nameof(APPLY)}=true ;; --env=*) {nameof(ENV)}="\$\{1#*=}" ;; --version) shift; VERSION=\$1 ;; -*) echo "unknown option: \$1" >&2; exit 2 ;; *) break ;; esac; set +e $ failed(code) { exit(code) }
+    $ shift $ failed(code) { exit(code) }
+}
+trust $ [[ -z \$\{HOSTS[\${nameof(ENV)}]:-} ]] $
+if status() == 0 {
+    $ echo "error: unknown env '\${nameof(ENV)}'" >&2 $ failed(code) { exit(code) }
+    exit(1)
+}
+$ : "\$\{VERSION:?--version is required}" $ failed(code) { exit(code) }
+trust $ run() \{ printf '+ %q ' "\$@"; echo; if \${nameof(APPLY)}; then "\$@"; fi; } $
+let target = ""
+$ {nameof(target)}=\$\{HOSTS[\${nameof(ENV)}]} $ failed(code) { exit(code) }
+let port = ""
+$ {nameof(port)}=\$\{PORTS[\${nameof(ENV)}]} $ failed(code) { exit(code) }
+let artifact = ""
+$ {nameof(artifact)}="app-\$VERSION.tar.gz" $ failed(code) { exit(code) }
+let remote_dir = ""
+$ {nameof(remote_dir)}="/srv/app/releases/\$VERSION" $ failed(code) { exit(code) }
+$ set -e; run tar -czf "\${nameof(artifact)}" --files-from /dev/null; set +e $ failed(code) { exit(code) }
+$ set -e; run scp -P "\${nameof(port)}" "\${nameof(artifact)}" "\${nameof(target)}:/tmp/\${nameof(artifact)}"; set +e $ failed(code) { exit(code) }
+$ set -e; run ssh -p "\${nameof(port)}" "\${nameof(target)}" "mkdir -p '\${nameof(remote_dir)}' && tar -xzf /tmp/\${nameof(artifact)} -C '\${nameof(remote_dir)}'"; set +e $ failed(code) { exit(code) }
+$ set -e; run ssh -p "\${nameof(port)}" "\${nameof(target)}" "ln -sfn '\${nameof(remote_dir)}' /srv/app/current"; set +e $ failed(code) { exit(code) }
+$ echo "env=\${nameof(ENV)} version=\$VERSION apply=\${nameof(APPLY)}" $ failed(code) { exit(code) }

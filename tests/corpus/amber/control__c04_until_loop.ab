@@ -1,0 +1,6 @@
+let count = 3
+while not (count == 0) {
+    echo("count: {count}")
+    count = count - 1
+}
+echo("done")

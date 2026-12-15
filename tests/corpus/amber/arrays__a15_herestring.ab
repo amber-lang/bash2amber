@@ -1,0 +1,6 @@
+let input = "one two three"
+trust $ while read -r w; do echo "word: \$w"; done <<< "\${nameof(input)}" $
+let count = trust $ wc -w <<< "\${nameof(input)}" $
+echo("wc={count}")
+trust $ cat <<< "done here" $
+exit(status())

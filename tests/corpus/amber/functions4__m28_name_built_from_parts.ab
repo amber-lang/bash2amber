@@ -1,0 +1,4 @@
+trust $ cmd_add() \{ echo "added"; } $
+let p = "cmd"
+trust $ "\$\{{nameof(p)}}_add" $
+exit(status())

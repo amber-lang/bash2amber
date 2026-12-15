@@ -1,0 +1,6 @@
+let s = "foo bar foo baz"
+trust $ echo "\$\{{nameof(s)}/foo/X}" $
+trust $ echo "\$\{{nameof(s)}//foo/X}" $
+trust $ echo "\$\{{nameof(s)}/#foo/Y}" $
+trust $ echo "\$\{{nameof(s)}/%baz/Z}" $
+exit(status())

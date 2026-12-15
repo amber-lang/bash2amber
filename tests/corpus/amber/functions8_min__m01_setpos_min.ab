@@ -1,0 +1,3 @@
+trust $ f() \{ set -- x y; echo "\$1"; } $
+trust $ f a $
+exit(status())

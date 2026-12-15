@@ -1,0 +1,10 @@
+let verbose = 0
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case "\$1" in -v) {nameof(verbose)}=1 ;; --) shift; break ;; -*) echo "unknown \$1" ;; *) echo "arg \$1" ;; esac $
+    trust $ shift $
+}
+trust $ echo "verbose=\${nameof(verbose)} rest=\$#" $
+trust $ for r in "\$@"; do echo "r:\$r"; done $
+exit(status())

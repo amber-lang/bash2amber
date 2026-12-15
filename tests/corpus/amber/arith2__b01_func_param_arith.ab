@@ -1,0 +1,7 @@
+trust $ add_scaled() \{ local a=\$1 b=\$2; echo \$(( a * 10 + b )); } $
+trust $ add_scaled 3 4 $
+let x = 0
+trust $ {nameof(x)}=\$(add_scaled 5 6) $
+echo(x + 1)
+trust $ echo "\$(( \$(add_scaled 1 2) + 1 ))" $
+exit(status())

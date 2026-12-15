@@ -1,0 +1,6 @@
+let x = "inner \"q\" and $lit"
+trust $ echo "outer: \$(echo "\${nameof(x)}" | sed 's/inner/INNER/')" $
+let y = trust $ printf '%s' "a'b" $
+echo(y)
+trust $ echo "\$(echo "nested \$(echo "deep \${nameof(x)}")")" $
+exit(status())

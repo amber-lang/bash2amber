@@ -1,0 +1,9 @@
+let titles = ["war and peace", "dune", "the hobbit"]
+let t = ""
+for t_item in titles {
+    t = t_item
+    trust $ printf '%s\\n' "\${nameof(t)}" $
+}
+trust $ echo "\$\{#{nameof(titles)}[0]} chars in first; \$\{#{nameof(titles)}[@]} titles" $
+trust $ for {nameof(t)} in \$\{{nameof(titles)}[*]}; do echo "word: \${nameof(t)}"; done | head -4 $
+exit(status())

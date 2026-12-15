@@ -1,0 +1,4 @@
+trust $ printf '%b' 'one\\ntwo\\c' $
+trust $ printf 'after\\n' $
+trust $ printf '%b\\n' 'a\\0101b' $
+exit(status())

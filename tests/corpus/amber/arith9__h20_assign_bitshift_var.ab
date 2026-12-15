@@ -1,0 +1,6 @@
+let bits = 3
+let mask = 0
+trust $ {nameof(mask)}=\$(( (1 << {nameof(bits)}) - 1 )) $
+let val = 0
+trust $ {nameof(val)}=\$(( 45 & {nameof(mask)} )) $
+echo("mask={mask} val={val}")

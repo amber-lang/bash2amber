@@ -1,0 +1,11 @@
+if not (false) {
+    echo("a")
+}
+echo(true then "b" else "c")
+echo(false then "d" else "e")
+trust $ true || echo "f" && echo "g" $
+trust $ false || false && echo "h" $
+echo("status={status()}")
+if not (not (true)) {
+    echo("i")
+}

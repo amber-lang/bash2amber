@@ -1,0 +1,3 @@
+let a = 3
+trust $ [[ ( \${nameof(a)} -eq 3 ) && \${nameof(a)} -gt 2 ]] $
+echo("x={status()}")

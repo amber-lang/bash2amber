@@ -1,0 +1,9 @@
+let files = [Text]
+trust $ {nameof(files)}=(\$(printf '%s\\n' "one two" "three" | tr ' ' '\\n')) $
+echo("n={len(files)}")
+trust $ echo "\$\{{nameof(files)}[1]}" $
+trust $ IFS=\$'\\n' $
+let lines_var = [Text]
+trust $ {nameof(lines_var)}=(\$(printf '%s\\n' "a b" "c d")) $
+trust $ echo "n=\$\{#{nameof(lines_var)}[@]} [\$\{{nameof(lines_var)}[0]}]" $
+exit(status())

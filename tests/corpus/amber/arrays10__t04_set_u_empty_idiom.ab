@@ -1,0 +1,7 @@
+trust $ set -u $
+let args = [Text]
+let a = ""
+trust $ for {nameof(a)} in \$\{{nameof(args)}[@]+"\$\{{nameof(args)}[@]}"}; do echo "arg: \${nameof(a)}"; done $
+args += ["x", "y"]
+trust $ for {nameof(a)} in \$\{{nameof(args)}[@]+"\$\{{nameof(args)}[@]}"}; do echo "arg: \${nameof(a)}"; done $
+echo("n={len(args)}")

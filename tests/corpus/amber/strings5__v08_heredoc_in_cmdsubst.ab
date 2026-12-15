@@ -1,0 +1,10 @@
+let name = "box"
+let block = ""
+trust $ {nameof(block)}="\$(cat <<EOF2
+Name: \${nameof(name)}
+  indented \\\$literal
+EOF2
+)" $
+echo(block)
+trust $ echo "lines=\$(printf '%s\\n' "\${nameof(block)}" | wc -l)" $
+exit(status())

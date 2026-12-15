@@ -1,0 +1,10 @@
+fun reverse_words(arg1: Text) {
+    let words = [Text]
+    trust $ local {nameof(words)}=(\$1) $
+    let i = ""
+    let res = ""
+    trust $ for (( {nameof(i)}=\$\{#{nameof(words)}[@]}-1; {nameof(i)}>=0; {nameof(i)}-- )); do {nameof(res)}+="\$\{{nameof(words)}[{nameof(i)}]}"; (( {nameof(i)} > 0 )) && {nameof(res)}+=" "; done $
+    echo(res)
+}
+reverse_words("one two three four")
+reverse_words("single")

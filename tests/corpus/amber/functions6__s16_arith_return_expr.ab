@@ -1,0 +1,9 @@
+fun score(arg1: Int, arg2: Int): Null? {
+    let a = arg1
+    let b = arg2
+    fail (a + b) % 256
+}
+trust score(100, 200)
+echo("rc={status()}")
+trust score(1, 2)
+echo("rc={status()}")

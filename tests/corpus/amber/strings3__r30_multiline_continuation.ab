@@ -1,0 +1,6 @@
+let msg = "first part second part"
+echo(msg)
+let s = "no \\
+continuation"
+echo(s)
+echo("a b c")

@@ -1,0 +1,7 @@
+let s = "hello world"
+trust $ echo "\$\{{nameof(s)}^}" $
+trust $ echo "\$\{{nameof(s)}^^}" $
+let t = "HELLO"
+trust $ echo "\$\{{nameof(t)},}" $
+trust $ echo "\$\{{nameof(t)},,}" $
+exit(status())

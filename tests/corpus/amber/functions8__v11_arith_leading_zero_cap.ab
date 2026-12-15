@@ -1,0 +1,10 @@
+fun read_num(): Text {
+    return "009"
+}
+fun next_val(): Int {
+    let n = ""
+    n = read_num()
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = next_val()
+echo("v={v}")

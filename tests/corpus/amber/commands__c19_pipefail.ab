@@ -1,0 +1,6 @@
+trust $ set -o pipefail $
+trust $ echo "x" | grep -q nomatch | cat $
+echo("rc={status()}")
+trust $ set +o pipefail $
+trust $ echo "x" | grep -q nomatch | cat $
+echo("rc2={status()}")

@@ -1,0 +1,3 @@
+for v in ["apple", "banana", "cherry"] {
+    trust $ case \${nameof(v)} in a*) echo "A:\${nameof(v)}" ;;& *an*) echo "AN:\${nameof(v)}" ;;& c*) echo "C:\${nameof(v)}" ;; *) echo "other" ;; esac $
+}

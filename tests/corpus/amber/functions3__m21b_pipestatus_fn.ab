@@ -1,0 +1,3 @@
+trust $ f() \{ return 4; } $
+trust $ \{ f | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+exit(status())

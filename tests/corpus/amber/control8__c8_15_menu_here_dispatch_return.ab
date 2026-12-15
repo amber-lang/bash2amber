@@ -1,0 +1,25 @@
+fun handle(arg1: Text): Null? {
+    if {
+        arg1 == "start" or arg1 == "go" {
+            echo("starting")
+            return null
+        }
+        arg1 == "stop" {
+            echo("stopping")
+            fail 3
+        }
+        else {
+            echo("bad {arg1}")
+            fail 1
+        }
+    }
+}
+for opt in ["start", "stop", "zap"] {
+    trust handle(opt)
+    if status() != 0 {
+        echo("status for {opt} was {status()}")
+    }
+}
+trust handle("stop")
+let rc = status()
+echo("rc={rc}")

@@ -1,0 +1,2 @@
+trust $ \{ false | cat; echo "ps=\$\{PIPESTATUS[0]}"; } $
+exit(status())

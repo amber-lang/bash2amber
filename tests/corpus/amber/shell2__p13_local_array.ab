@@ -1,0 +1,7 @@
+fun fill() {
+    let items = ["x", "y", "z"]
+    items += ["w"]
+    trust $ echo "\$\{#{nameof(items)}[@]} \$\{{nameof(items)}[*]}" $
+}
+fill()
+fill()

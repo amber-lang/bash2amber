@@ -1,0 +1,10 @@
+trust $ set -o noclobber $
+trust $ echo first > nc.txt $
+trust $ echo second > nc.txt 2>/dev/null $
+echo("rc={status()}")
+trust $ echo third >| nc.txt $
+trust $ cat nc.txt $
+trust $ set +o noclobber $
+trust $ echo fourth > nc.txt $
+trust $ cat nc.txt $
+exit(status())

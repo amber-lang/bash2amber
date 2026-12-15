@@ -1,0 +1,10 @@
+let i = 0
+let stop = ""
+while not (((i >= 10) or (stop != "")) and (i > 0)) {
+    i = i + 1
+    if i == 4 {
+        stop = "yes"
+    }
+    echo("i={i}")
+}
+echo("final i={i} stop={stop}")

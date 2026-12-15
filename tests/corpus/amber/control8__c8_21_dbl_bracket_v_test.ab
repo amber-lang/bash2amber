@@ -1,0 +1,15 @@
+trust $ set -u $
+trust $ declared=1 $
+trust $ [[ -v declared ]] $
+if status() == 0 {
+    echo("declared set")
+}
+trust $ [[ ! -v undeclared_zz ]] $
+if status() == 0 {
+    echo("undeclared unset")
+}
+let x = ""
+trust $ [[ -z \$\{{nameof(x)}:-} ]] $
+if status() == 0 {
+    echo("x empty")
+}

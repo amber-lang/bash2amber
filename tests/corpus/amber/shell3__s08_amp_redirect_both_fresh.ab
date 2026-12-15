@@ -1,0 +1,6 @@
+trust $ f() \{ echo "to stdout"; echo "to stderr" >&2; } $
+trust $ f &> combined.txt $
+echo("content:")
+trust $ cat combined.txt $
+trust $ f 2>/dev/null $
+echo("exit={status()}")

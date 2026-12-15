@@ -1,0 +1,8 @@
+fun show(arg1: Text, arg2: Text) {
+    trust $ printf '%s\\n' "\$1" "\$2" $
+}
+let a = "$HOME \{x} \\back \"q\" *star*"
+show(a, "tab	here")
+let b = "new
+line"
+show(b, "end")

@@ -1,0 +1,7 @@
+trust $ printf 'beta\\nalpha\\ngamma\\n' > list.txt $
+let items = [Text]
+trust $ mapfile -t -C 'echo' -c 1 {nameof(items)} < list.txt 2>/dev/null $
+trust $ mapfile -t {nameof(items)} < list.txt $
+echo("count={len(items)}")
+trust $ printf '%s;' "\$\{{nameof(items)}[@]}" $
+echo("")

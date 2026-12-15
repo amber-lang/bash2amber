@@ -1,0 +1,5 @@
+let d = "/tmp/zz_r1_lit"
+trust $ mkdir "\${nameof(d)}" $
+trust $ ls -d "\${nameof(d)}" $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")

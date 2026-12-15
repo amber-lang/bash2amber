@@ -1,0 +1,8 @@
+trust $ echo \{a,b,c}\{1,2} $
+trust $ echo \{1..5} $
+trust $ echo \{05..10..2} $
+trust $ echo pre\{x,y}post $
+trust $ for f in file\{1..3}.txt; do echo "\$f"; done $
+trust $ mkdir -p dir/\{alpha,beta}/sub $
+trust $ ls dir $
+exit(status())

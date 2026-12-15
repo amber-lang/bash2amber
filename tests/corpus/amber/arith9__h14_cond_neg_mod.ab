@@ -1,0 +1,7 @@
+let n = -4
+if n % 2 == 0 {
+    echo("even")
+}
+if n < 0 and -n > 3 {
+    echo("neg big")
+}

@@ -1,0 +1,12 @@
+fun fmt(): Text {
+    let s = "item"
+    let n = 0
+    while n < 3 {
+        s = "{s}-{n}"
+        n = n + 1
+    }
+    return s
+}
+echo(fmt())
+let x = fmt()
+echo("got: {x}")

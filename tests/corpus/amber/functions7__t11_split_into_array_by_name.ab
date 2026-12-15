@@ -1,0 +1,8 @@
+fun split_csv(arg1: Text, arg2: Text) {
+    trust $ local -n _out=\$2 $
+    trust $ IFS=, read -r -a _out <<< "\$1" $
+}
+split_csv("alpha,beta,,gamma", "parts")
+trust $ echo "n=\$\{#parts[@]}" $
+trust $ for p in "\$\{parts[@]}"; do echo "[\$p]"; done $
+exit(status())

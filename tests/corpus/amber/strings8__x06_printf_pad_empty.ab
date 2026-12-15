@@ -1,0 +1,8 @@
+let n = 0
+while n < 4 {
+    trust $ printf '%*s%s\\n' \$((4 - {nameof(n)})) "" "*" $
+    trust $ printf "%-6s|\\n" "row\${nameof(n)}" $
+    n = n + 1
+}
+trust $ printf '%5s|%-5s|\\n' ab cd $
+exit(status())

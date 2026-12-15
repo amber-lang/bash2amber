@@ -1,0 +1,3 @@
+trust $ set -- -e $
+trust $ echo "\$#: \$1" $
+exit(status())

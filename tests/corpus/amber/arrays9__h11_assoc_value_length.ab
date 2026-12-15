@@ -1,0 +1,5 @@
+trust $ declare -A m=([name]="hello world") $
+trust $ echo "\$\{#m[name]}" $
+trust $ echo "\$\{m[missing]:-none}" $
+trust $ echo "\$\{#m[@]}" $
+exit(status())

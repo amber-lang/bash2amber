@@ -1,0 +1,4 @@
+trust $ greet() \{ echo "hi"; } $
+trust $ greet $
+trust $ export -f greet $
+exit(status())

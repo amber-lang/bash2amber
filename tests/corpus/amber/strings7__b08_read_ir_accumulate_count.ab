@@ -1,0 +1,7 @@
+let data = "one
+two two
+three three three"
+let n = 0
+let joined = ""
+trust $ while IFS= read -r ln; do {nameof(n)}=\$(({nameof(n)}+1)); {nameof(joined)}="\${nameof(joined)}|\$ln"; done <<<"\${nameof(data)}" $
+echo("{n}: {joined}")

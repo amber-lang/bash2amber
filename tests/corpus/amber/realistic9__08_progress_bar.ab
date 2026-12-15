@@ -1,0 +1,20 @@
+let WIDTH = 20
+let done_n = 0
+let total = 0
+let filled = 0
+let empty = 0
+let pad = ""
+let gap = ""
+trust $ bar() \{ {nameof(done_n)}=\$1; {nameof(total)}=\$2; {nameof(filled)}=\$(( {nameof(done_n)} * {nameof(WIDTH)} / {nameof(total)} )); {nameof(empty)}=\$(( {nameof(WIDTH)} - {nameof(filled)} )); {nameof(pad)}=\$(printf '%*s' "\${nameof(filled)}" ''); {nameof(gap)}=\$(printf '%*s' "\${nameof(empty)}" ''); printf '[%s%s] %3d%%\\n' "\$(echo "\${nameof(pad)}" | tr ' ' '#')" "\${nameof(gap)}" \$(( {nameof(done_n)} * 100 / {nameof(total)} )); } $
+let steps = "fetch unpack configure build test install"
+total = 0
+let s = ""
+trust $ for {nameof(s)} in \${nameof(steps)}; do {nameof(total)}=\$(({nameof(total)} + 1)); done $
+let n = 0
+trust $ for {nameof(s)} in \${nameof(steps)}; do {nameof(n)}=\$(({nameof(n)} + 1)); bar "\${nameof(n)}" "\${nameof(total)}"; printf '  step %d/%d: %s\\n' "\${nameof(n)}" "\${nameof(total)}" "\${nameof(s)}"; done $
+let ruler = trust $ printf '%*s' 10 '' $
+trust $ printf 'ruler:%s|\\n' "\$\{{nameof(ruler)}// /-}" $
+trust $ printf 'padded:[%-8s][%8s]\\n' ab cd $
+let title = "report"
+trust $ printf '%s\\n' "\$\{{nameof(title)}^}" "\$\{{nameof(title)}^^}" $
+exit(status())

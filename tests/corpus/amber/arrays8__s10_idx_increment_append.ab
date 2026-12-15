@@ -1,0 +1,11 @@
+let out = [Text]
+let idx = 0
+fun put(arg1: Text) {
+    trust $ {nameof(out)}[{nameof(idx)}++]="\$1" $
+}
+put("red")
+put("green")
+put("blue")
+echo("idx={idx} n={len(out)}")
+trust $ printf '%s|' "\$\{{nameof(out)}[@]}" $
+echo("")

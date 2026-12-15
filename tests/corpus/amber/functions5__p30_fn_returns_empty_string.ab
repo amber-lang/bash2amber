@@ -1,0 +1,11 @@
+trust $ maybe() \{ if [ "\$1" = yes ]; then echo "value"; fi; } $
+let r = trust $ maybe no $
+if r == "" {
+    echo("empty result")
+}
+trust $ [ -n "\$(maybe yes)" ] $
+if status() == 0 {
+    echo("nonempty result")
+}
+trust $ for t in \$(maybe no) \$(maybe yes); do echo "tok=\$t"; done $
+exit(status())

@@ -1,0 +1,7 @@
+let s = "hello vowels here"
+trust $ echo "\$\{{nameof(s)}//[aeiou]/}" $
+trust $ echo "\$\{{nameof(s)}//l*/L}" $
+let t = "a.b.c"
+trust $ echo "\$\{{nameof(t)}//./-}" $
+trust $ echo "\$\{{nameof(t)}/./_}" $
+exit(status())

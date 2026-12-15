@@ -1,0 +1,9 @@
+let a = "hello"
+let b = "{a} world"
+let c = b
+let d = "[{c}]"
+let e = ""
+trust $ {nameof(e)}=\$\{{nameof(d)}//o/0} $
+echo(e)
+trust $ printf '%s\\n' "\${nameof(c)}" "\${nameof(d)}" $
+exit(status())

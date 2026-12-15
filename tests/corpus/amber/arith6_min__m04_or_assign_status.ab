@@ -1,0 +1,3 @@
+let x = 3
+trust $ (( {nameof(x)} |= 1 )) $
+exit(status())

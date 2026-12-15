@@ -1,0 +1,6 @@
+let n = 0
+trust $ {nameof(n)}=\$((2**20)) $
+trust $ echo "\${nameof(n)} has \$\{#{nameof(n)}} digits" $
+let m = n * 1000
+trust $ echo "len=\$\{#{nameof(m)}} val=\${nameof(m)}" $
+exit(status())

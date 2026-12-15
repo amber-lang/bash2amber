@@ -1,0 +1,6 @@
+let parts = [Text]
+trust $ read -r -a {nameof(parts)} <<< "  alpha   beta	gamma  " $
+echo("n={len(parts)}")
+for p in parts {
+    echo("<{p}>")
+}

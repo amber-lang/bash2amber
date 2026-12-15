@@ -1,0 +1,31 @@
+trust $ declare -A CONF $
+let SECTIONS = [Text]
+trust $ trim() \{ local s="\$1"; s="\$\{s#"\$\{s%%[![:space:]]*}"}"; s="\$\{s%"\$\{s##*[![:space:]]}"}"; printf '%s' "\$s"; } $
+trust $ parse_ini() \{ local current=""; local line key value; local lineno=0; while IFS= read -r line; do lineno=\$((lineno + 1)); line=\$(trim "\$line"); case "\$line" in ""|\\#*|\\;*) continue ;; \\[*\\]) current="\$\{line#[}"; current="\$\{current%]}"; {nameof(SECTIONS)}+=("\$current") ;; *=*) if [ -z "\$current" ]; then echo "line \$lineno: key outside section" >&2; return 3; fi; key="\$(trim "\$\{line%%=*}")"; value="\$(trim "\$\{line#*=}")"; CONF["\$current.\$key"]="\$value" ;; *) echo "line \$lineno: syntax error: \$line" >&2; return 4 ;; esac; done; } $
+trust $ get_val() \{ local k="\$1"; local default="\$2"; if [[ -v CONF[\$k] ]]; then echo "\$\{CONF[\$k]}"; else echo "\$default"; fi; } $
+trust $ parse_ini <<<'; global comment
+[server]
+host = example.local
+port = 8080
+  debug=  true  
+
+# another comment
+[paths]
+root = /srv/www
+logs=/var/log/app
+[empty]' $
+let status_var = status()
+echo("parse status: {status_var}")
+trust $ echo "sections: \$\{{nameof(SECTIONS)}[*]}" $
+trust $ echo "host=\$(get_val server.host none)" $
+trust $ echo "port=\$(get_val server.port none)" $
+trust $ echo "debug=\$(get_val server.debug none)" $
+trust $ echo "logs=\$(get_val paths.logs none)" $
+trust $ echo "missing=\$(get_val server.missing fallback)" $
+trust $ for k in "\$\{!CONF[@]}"; do echo "\$k"; done | sort $
+trust $ parse_ini <<<'[ok]
+a = 1
+orphan line without equals' $
+echo("second status: {status()}")
+trust $ parse_ini <<<'k = v' $
+echo("third status: {status()}")

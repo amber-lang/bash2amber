@@ -1,0 +1,7 @@
+let name = "World"
+let arr = ["x", "y", "z"]
+trust $ declare -A m=([k]=val) $
+trust $ set -- one two $
+trust $ echo "hi \${nameof(name)}! \$\{{nameof(name)}:-d} \$\{#{nameof(name)}} \$\{{nameof(arr)}[1]} \$\{{nameof(arr)}[@]} \$\{m[k]} \$1 \$# \$\{{nameof(name)}^^}" $
+trust $ echo "end: \$\{{nameof(name)}%ld} \$\{{nameof(name)}/Wor/Ba} \$\{undefined-fallback} \$((2+3)) \$(echo sub)" $
+exit(status())

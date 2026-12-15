@@ -1,0 +1,12 @@
+trust $ greet() \{ echo "hello \$1"; } $
+trust $ greet one $
+trust $ unset -f greet $
+trust $ greet two 2>/dev/null $
+if status() == 0 {
+    echo("still there")
+} else {
+    echo("gone")
+}
+trust $ greet() \{ echo "redefined \$1"; } $
+trust $ greet three $
+exit(status())

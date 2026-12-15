@@ -1,0 +1,6 @@
+let base = 2
+let p = 0
+trust $ {nameof(p)}=\$(( {nameof(base)} ** 10 )) $
+let q = 0
+trust $ {nameof(q)}=\$(( {nameof(base)} ** -0 )) $
+echo("{p} {q}")

@@ -1,0 +1,4 @@
+let d = trust $ mktemp -d $
+trust $ rmdir "\${nameof(d)}" $
+echo("rc={status()}")
+trust rm(d, true, true)

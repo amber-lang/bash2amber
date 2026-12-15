@@ -1,0 +1,6 @@
+let arr = ["$x", "\{a,b}", "back\\slash", "\"dq\"", "*", "sp ace"]
+for item in arr {
+    echo("[{item}]")
+}
+trust $ echo "\$\{#{nameof(arr)}[2]} \$\{{nameof(arr)}[4]}" $
+exit(status())

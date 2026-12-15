@@ -1,0 +1,8 @@
+let fmt = "%s=%s\\n"
+let pairs = ["a 1", "bb 22", "ccc 333"]
+for p in pairs {
+    trust $ set -- \${nameof(p)} $
+    trust $ printf "\${nameof(fmt)}" "\$1" "\$2" $
+}
+trust $ printf "\${nameof(fmt)}" "k" "v with % sign" $
+exit(status())

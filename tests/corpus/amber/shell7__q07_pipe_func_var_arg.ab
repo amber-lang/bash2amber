@@ -1,0 +1,8 @@
+trust $ filter() \{ local pat=\$1; grep -- "\$pat" | sed 's/^/> /'; } $
+let text = ""
+trust $ {nameof(text)}=\$'alpha\\nbeta\\ngamma' $
+let out = trust $ printf '%s\\n' "\${nameof(text)}" | filter a $
+echo(out)
+let pat = "^b"
+trust $ printf '%s\\n' "\${nameof(text)}" | filter "\${nameof(pat)}" $
+exit(status())

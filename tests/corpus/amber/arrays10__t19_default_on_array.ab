@@ -1,0 +1,7 @@
+let empty = [Text]
+let full = ["q"]
+trust $ echo "[\$\{{nameof(empty)}[@]:-none}]" $
+trust $ echo "[\$\{{nameof(full)}[@]:-none}]" $
+trust $ echo "[\$\{{nameof(empty)}[0]-unset}]" $
+trust $ echo "[\$\{{nameof(empty)}[*]:+has}]" $
+exit(status())

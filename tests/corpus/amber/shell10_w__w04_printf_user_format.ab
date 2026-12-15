@@ -1,0 +1,5 @@
+let fmt = "%s=%d\\n"
+trust $ printf "\${nameof(fmt)}" width 80 $
+trust $ printf "\${nameof(fmt)}" height 24 $
+trust $ printf '%s\\n' "\${nameof(fmt)}" $
+exit(status())

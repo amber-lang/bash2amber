@@ -1,0 +1,6 @@
+fun f() {
+    $ [ 0 -gt 2 ] $ failed(code) { exit(code) }
+    echo("inside")
+}
+f()
+echo("unreached")

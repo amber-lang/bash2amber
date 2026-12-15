@@ -1,0 +1,6 @@
+let queue = ["job1", "job2"]
+if len(queue) > 1 {
+    echo("busy: {len(queue)}")
+}
+trust $ [[ -n \$\{{nameof(queue)}[0]} ]] && echo "first=\$\{{nameof(queue)}[0]}" $
+exit(status())

@@ -1,0 +1,6 @@
+let text = ""
+trust $ {nameof(text)}=\$'one\\ntwo\\nthree\\nfour\\nfive' $
+trust $ sed -n '2,4p' <<< "\${nameof(text)}" $
+echo("---")
+trust $ sed 's/^/> /' <<< "\${nameof(text)}" | tail -n 2 $
+exit(status())

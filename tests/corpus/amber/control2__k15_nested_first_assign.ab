@@ -1,0 +1,20 @@
+let flag = "yes"
+let inner = ""
+let later = ""
+let deep = ""
+if flag == "yes" {
+    for i in [1, 2] {
+        if i == 2 {
+            inner = "from-loop-{i}"
+        }
+    }
+    while true {
+        trust $ [ -z "\$\{{nameof(later)}:-}" ] $
+        if status() != 0 { break }
+        later = "set"
+        deep = "1"
+    }
+}
+trust $ echo "inner=\$\{{nameof(inner)}:-unset}" $
+trust $ echo "later=\$\{{nameof(later)}:-unset} deep=\$\{{nameof(deep)}:-unset}" $
+exit(status())

@@ -1,0 +1,10 @@
+let tmp = trust $ mktemp -d $
+trust $ printf '%s\\n' 4 8 15 16 23 42 > "\${nameof(tmp)}/nums.txt" $
+let total = 0
+let count = 0
+for line in trust lines("{tmp}/nums.txt") {
+    total = total + (line as Int)
+    count = count + 1
+}
+echo("total={total} count={count} avg={total / count}")
+trust rm(tmp, true, true)

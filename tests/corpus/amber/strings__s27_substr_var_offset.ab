@@ -1,0 +1,6 @@
+let s = "0123456789"
+let n = 3
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}}" $
+trust $ echo "\$\{{nameof(s)}:{nameof(n)}:{nameof(n)}}" $
+trust $ echo "\$\{{nameof(s)}:\${nameof(n)}-1:2}" $
+exit(status())

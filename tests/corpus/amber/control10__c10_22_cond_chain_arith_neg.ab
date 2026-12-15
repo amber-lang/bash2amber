@@ -1,0 +1,16 @@
+let a = 3
+let b = 7
+if ((a > b) or (b - a == 4)) and ("{a}" == "3") {
+    echo("yes1")
+}
+if (not (a == b)) and (not ("{a}" == "{b}")) {
+    echo("yes2")
+}
+if not (a > 10) {
+    echo("a small")
+}
+if b % 2 != 0 {
+    echo("b odd")
+}
+trust $ (( {nameof(a)} == 3 )) && (( {nameof(b)} == 7 )) && echo "both" $
+exit(status())

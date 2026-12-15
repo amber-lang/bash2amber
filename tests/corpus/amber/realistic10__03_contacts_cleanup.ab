@@ -1,0 +1,15 @@
+let input = trust $ cat <<<'  Alice   Smith ,ALICE@Example.COM,  555-0101
+bob jones,bob@example,555 0202
+,nobody@example.com,
+Carol White,carol@example.org,(555) 030-3
+dave,DAVE.L+work@mail.example.co.uk,5550404
+Erin Q,erin@example.net' $
+let email_re = "^[a-z0-9._+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]\{2,}$"
+let valid = 0
+let invalid = 0
+let out = [Text]
+trust $ trim() \{ local s=\$1; s=\$\{s#"\$\{s%%[![:space:]]*}"}; s=\$\{s%"\$\{s##*[![:space:]]}"}; printf '%s' "\$s"; } $
+trust $ while IFS=, read -r name email phone; do name=\$(trim "\$name"); read -ra parts <<< "\$name"; name="\$\{parts[*]}"; email=\$(trim "\$email"); email=\$\{email,,}; digits=\$\{phone//[^0-9]/}; if [[ -z \$name ]]; then echo "skip: no name for \$email" >&2; (( {nameof(invalid)}++ )); continue; fi; if [[ ! \$email =~ \${nameof(email_re)} ]]; then echo "bad email for '\$name': '\$email'" >&2; (( {nameof(invalid)}++ )); continue; fi; if (( \$\{#digits} == 7 )); then digits="555-\$\{digits:0:3}-\$\{digits:3}"; else if [[ -z \$digits ]]; then digits="n/a"; fi; fi; {nameof(out)}+=("\$name <\$email> \$digits"); (( {nameof(valid)}++ )); done <<< "\${nameof(input)}" $
+trust $ printf '%s\\n' "\$\{{nameof(out)}[@]}" $
+echo("valid={valid} invalid={invalid}")
+exit(invalid > 0 then 1 else 0)

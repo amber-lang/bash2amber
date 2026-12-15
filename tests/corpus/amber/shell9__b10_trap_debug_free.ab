@@ -1,0 +1,9 @@
+trust $ tmp=\$(mktemp) $
+trust $ trap 'rm -f "\$tmp"; echo "cleanup \$?"' EXIT $
+trust $ echo data > "\$tmp" $
+trust $ exec 4< "\$tmp" $
+let got = ""
+trust $ read -r -u 4 {nameof(got)} $
+echo("got={got}")
+trust $ exec 4<&- $
+exit(4)

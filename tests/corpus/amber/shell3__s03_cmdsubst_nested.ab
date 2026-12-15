@@ -1,0 +1,5 @@
+let x = trust $ echo "outer [\$(echo "inner \$(printf '%s' deep)")]" $
+echo(x)
+let y = ""
+trust $ {nameof(y)}=`echo "a \\`echo b\\` c"` $
+echo(y)

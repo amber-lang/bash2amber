@@ -1,0 +1,10 @@
+let data = ["a", "b", "c", "d", "e", "f", "g", "h"]
+let from_var = 2
+let len_var = 0
+trust $ {nameof(len_var)}=\$(( \$\{#{nameof(data)}[@]} - 4 )) $
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(from_var)}:{nameof(len_var)}}" $
+trust $ echo "\$\{{nameof(data)}[@]: -3:2}" $
+let n = 0
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(n)}:1}" $
+trust $ echo "\$\{{nameof(data)}[@]:{nameof(from_var)}+3}" $
+exit(status())

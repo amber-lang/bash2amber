@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ cat > "\${nameof(d)}/lib.sh" <<<'greet() \{ echo "hello \$1"; }' $
+trust $ source "\${nameof(d)}/lib.sh" $
+trust $ greet world $
+trust $ . "\${nameof(d)}/lib.sh" && greet again $
+exit(status())

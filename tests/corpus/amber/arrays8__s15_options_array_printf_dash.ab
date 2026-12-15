@@ -1,0 +1,10 @@
+let fmt = ["-d"]
+let width = 5
+fmt += ["-w", "{width}"]
+let flags = [Text]
+if width > 3 {
+    flags += ["-l"]
+}
+trust $ printf '%s\\n' "\$\{{nameof(fmt)}[@]}" "\$\{{nameof(flags)}[@]}" $
+trust $ printf '[%s]\\n' "\$\{#{nameof(flags)}[@]}" $
+exit(status())

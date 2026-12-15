@@ -1,0 +1,4 @@
+trust $ printf '%b\\n' 'a\\tb\\\\n' $
+trust $ printf '%q\\n' "hello world" $
+trust $ printf '%s|%s\\n' "\$(printf '%q' 'it works')" done $
+exit(status())

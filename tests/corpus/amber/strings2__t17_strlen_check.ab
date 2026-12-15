@@ -1,0 +1,15 @@
+fun check(s: Text) {
+    if s == "" {
+        echo("empty")
+    } else {
+        if len(s) > 5 {
+            echo("long:{len(s)}")
+        } else {
+            echo("short:{len(s)}")
+        }
+    }
+}
+check("")
+check("abc")
+check("abcdefgh")
+check("  ")

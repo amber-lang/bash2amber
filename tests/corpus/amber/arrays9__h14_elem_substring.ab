@@ -1,0 +1,3 @@
+let arr = ["hello", "world"]
+trust $ echo "\$\{{nameof(arr)}[0]:1:3}" "\$\{{nameof(arr)}[1]: -2}" $
+exit(status())

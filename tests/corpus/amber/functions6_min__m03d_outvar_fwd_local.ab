@@ -1,0 +1,11 @@
+fun set_it(arg1: Text, arg2: Text) {
+    trust $ printf -v "\$2" '%s' "val" $
+}
+fun relay(arg1: Text, arg2: Text) {
+    trust $ local tmp $
+    set_it("x", "tmp")
+    trust $ printf -v "\$2" '<%s>' "\$tmp" $
+}
+relay("", "out")
+trust $ echo "[\$out]" $
+exit(status())

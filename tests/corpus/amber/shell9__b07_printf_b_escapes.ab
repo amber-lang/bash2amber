@@ -1,0 +1,7 @@
+trust $ printf '%b|%s\\n' 'a\\tb\\nc' 'raw\\tx' $
+trust $ printf '%b' 'no-newline' $
+echo("")
+let v = "\\x41\\x42"
+trust $ printf '%b\\n' "\${nameof(v)}" $
+trust $ printf '%q\\n' "it's here" 'a\$b' '' $
+exit(status())

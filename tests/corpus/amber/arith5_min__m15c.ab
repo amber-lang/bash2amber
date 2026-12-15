@@ -1,0 +1,9 @@
+let j = 0
+for i in 0..3 {
+    j = 0
+    while j < 3 {
+        trust $ : $
+        j = j + 1
+    }
+}
+echo("j={j}")

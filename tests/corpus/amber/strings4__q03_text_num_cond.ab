@@ -1,0 +1,20 @@
+fun check(v: Int) {
+    if "{v}" == "10" {
+        echo("str-ten")
+    }
+    trust $ [ "\${nameof(v)}" -eq 10 ] 2>/dev/null $
+    if status() == 0 {
+        echo("num-ten")
+    }
+    trust $ [[ "\${nameof(v)}" > "9" ]] $
+    if status() == 0 {
+        echo("gt9-lex")
+    } else {
+        echo("le9-lex")
+    }
+    if v > 9 {
+        echo("gt9-num")
+    }
+}
+check(10)
+check(9)

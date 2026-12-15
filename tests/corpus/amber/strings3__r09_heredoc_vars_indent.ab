@@ -1,0 +1,6 @@
+let user = "bob"
+let n = 3
+trust $ cat <<<"Hello \${nameof(user)}
+Count: \${nameof(n)}
+Path: \$HOME_NOT_SET_X" $
+echo("done")

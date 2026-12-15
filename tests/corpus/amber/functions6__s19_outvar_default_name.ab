@@ -1,0 +1,6 @@
+trust $ get_val() \{ local __out=\$\{1:-RESULT}; printf -v "\$__out" '%s' "computed"; } $
+trust $ get_val $
+trust $ echo "RESULT=\$RESULT" $
+trust $ get_val MYVAR $
+trust $ echo "MYVAR=\$MYVAR" $
+exit(status())

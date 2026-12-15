@@ -1,0 +1,10 @@
+trust $ set -- a b c d $
+while true {
+    trust $ [ \$# -gt 0 ] $
+    if status() != 0 { break }
+    trust $ case \$1 in b) shift; echo "skipped-after-b \$1" ;; d) break ;; esac $
+    trust $ echo "arg \$1 rest=\$#" $
+    trust $ shift $
+}
+trust $ echo "left: \$*" $
+exit(status())

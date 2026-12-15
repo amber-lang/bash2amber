@@ -1,0 +1,6 @@
+let line = "red,green,,blue"
+let colors = ""
+trust $ IFS=, read -ra {nameof(colors)} <<< "\${nameof(line)}" $
+trust $ echo "n=\$\{#{nameof(colors)}[@]}" $
+trust $ for c in "\$\{{nameof(colors)}[@]}"; do echo "[\$c]"; done $
+exit(status())

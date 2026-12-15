@@ -1,0 +1,9 @@
+let v = ""
+trust $ max_of() \{ local m=\$1; shift; for {nameof(v)} in "\$@"; do (( {nameof(v)} > m )) && m=\${nameof(v)}; done; echo \$m; } $
+trust $ max_of 3 9 -2 7 $
+trust $ max_of -5 -9 -2 $
+let a = 12
+let b = 30
+let big = a > b then a else b
+echo("big={big}")
+echo("min={a < b then a else b}")

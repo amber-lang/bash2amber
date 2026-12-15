@@ -1,0 +1,9 @@
+let hits = 37
+let total = 120
+let pct100 = hits * 10000 / total
+trust $ printf 'hits: %d of %d\\n' "\${nameof(hits)}" "\${nameof(total)}" $
+trust $ printf 'pct: %d.%02d%%\\n' \$(( {nameof(pct100)} / 100 )) \$(( {nameof(pct100)} % 100 )) $
+trust $ printf 'rounded: %d%%\\n' \$(( ({nameof(hits)} * 100 + {nameof(total)} / 2) / {nameof(total)} )) $
+let bar = hits * 20 / total
+trust $ printf '[%-20s]\\n' "\$(printf '#%.0s' \$(seq 1 \${nameof(bar)}))" $
+exit(status())

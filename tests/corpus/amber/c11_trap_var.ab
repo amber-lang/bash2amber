@@ -1,0 +1,3 @@
+trust $ work=abc $
+trust $ trap 'echo "bye \$work"' EXIT $
+echo("main")

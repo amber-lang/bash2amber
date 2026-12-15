@@ -1,0 +1,9 @@
+fun show_menu() {
+    echo("1) list")
+    echo("2) quit")
+}
+trust $ while read -r choice; do case "\$choice" in 1) echo "listing" ;; 2) echo "bye"; break ;; *) echo "invalid: \$choice" ;; esac; done <<<"1
+x
+2
+1" $
+show_menu()

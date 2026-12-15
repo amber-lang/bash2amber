@@ -1,0 +1,10 @@
+let row = ""
+trust $ printf -v {nameof(row)} '%-6s|%4d' name 42 $
+echo("[{row}]")
+let dyn = ""
+trust $ printf -v "{nameof(dyn)}" '%s' "dynamic" $
+echo(dyn)
+let arr = [Text]
+trust $ printf -v {nameof(arr)}[0] '%s' zero $
+trust $ echo "\$\{{nameof(arr)}[0]}" $
+exit(status())

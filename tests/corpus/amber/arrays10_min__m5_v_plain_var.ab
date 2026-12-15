@@ -1,0 +1,3 @@
+trust $ x=1 $
+trust $ [[ -v x ]] && echo xset $
+exit(status())

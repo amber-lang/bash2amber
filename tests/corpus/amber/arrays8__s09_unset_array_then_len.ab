@@ -1,0 +1,7 @@
+let temp = ["a", "b", "c"]
+trust $ unset {nameof(temp)} $
+echo("len={len(temp)}")
+temp[3] = "d"
+trust $ echo "keys=\$\{!{nameof(temp)}[*]} len=\$\{#{nameof(temp)}[@]}" $
+let fresh = [Text]
+echo("fresh={len(fresh)}")

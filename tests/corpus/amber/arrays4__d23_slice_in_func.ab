@@ -1,0 +1,6 @@
+trust $ tail_of() \{ local -a a=("\$@"); echo "\$\{a[@]:2}"; } $
+let data = ["p", "q", "r", "s", "t"]
+trust $ tail_of "\$\{{nameof(data)}[@]}" $
+trust $ tail_of "\$\{{nameof(data)}[@]:3}" $
+trust $ echo "\$\{{nameof(data)}[@]: -2}" $
+exit(status())

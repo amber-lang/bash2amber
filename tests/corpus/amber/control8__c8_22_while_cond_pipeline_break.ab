@@ -1,0 +1,12 @@
+let i = 0
+while true {
+    trust $ printf '%s\\n' "\${nameof(i)}" | grep -q '^[0-3]\$' $
+    if status() != 0 { break }
+    i = i + 1
+    if i == 2 {
+        echo("skip two")
+        trust $ continue $
+    }
+    echo("i={i}")
+}
+echo("end i={i}")

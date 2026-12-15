@@ -1,0 +1,8 @@
+let s = "a\\nb"
+echo(s)
+trust $ echo -e "\${nameof(s)}" $
+trust $ echo -e 'x\\ty' $
+trust $ echo -n "no-nl" $
+echo("|")
+trust $ echo -- "-dash" $
+exit(status())

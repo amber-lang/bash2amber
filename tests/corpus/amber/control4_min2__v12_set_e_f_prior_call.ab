@@ -1,0 +1,7 @@
+fun check(arg1: Int) {
+    $ [ "\$1" -gt 2 ] $ failed(code) { exit(code) }
+    echo("check {arg1} passed")
+}
+check(5)
+check(0)
+echo("unreached")

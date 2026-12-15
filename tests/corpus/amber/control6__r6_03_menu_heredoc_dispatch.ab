@@ -1,0 +1,10 @@
+let total = 0
+trust $ while read -r cmd arg; do case "\$cmd" in add) {nameof(total)}=\$(({nameof(total)} + arg)); echo "added \$arg" ;; sub) {nameof(total)}=\$(({nameof(total)} - arg)) ;; show) echo "total=\${nameof(total)}" ;; quit) echo "bye"; break ;; "") continue ;; *) echo "unknown: \$cmd" ;; esac; done <<<"add 5
+add 10
+
+sub 3
+show
+bogus
+quit
+add 100" $
+echo("after loop total={total}")

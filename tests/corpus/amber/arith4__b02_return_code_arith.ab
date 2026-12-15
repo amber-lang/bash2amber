@@ -1,0 +1,9 @@
+fun f(arg1: Int): Null? {
+    fail arg1 + 4
+}
+trust f(1)
+echo("code={status()}")
+trust $ echo "next=\$(( {0} * 10 ))" $
+trust f(10)
+let x = status()
+echo("x={x}")

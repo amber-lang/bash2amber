@@ -1,0 +1,6 @@
+let n = 0
+while not (n >= 5) {
+    trust $ printf '%d ' "\${nameof(n)}" $
+    n = n + 1
+}
+echo("end={n}")

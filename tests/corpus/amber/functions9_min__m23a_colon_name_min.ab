@@ -1,0 +1,3 @@
+trust $ util::join() \{ echo "\$*"; } $
+trust $ util::join a b $
+exit(status())

@@ -1,0 +1,8 @@
+let counter = 0
+fun bump() {
+    counter = counter + 1
+}
+bump()
+bump()
+bump()
+echo("counter={counter}")

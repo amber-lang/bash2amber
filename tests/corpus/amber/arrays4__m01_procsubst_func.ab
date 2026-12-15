@@ -1,0 +1,5 @@
+trust $ gen() \{ echo one; echo two; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+trust $ echo "got \$\{#{nameof(got)}[@]}: \$\{{nameof(got)}[*]}" $
+exit(status())

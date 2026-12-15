@@ -1,0 +1,5 @@
+trust $ kind() \{ case "\$1" in *.txt) echo text ;; [0-9]*) echo num ;; *) echo other ;; esac; } $
+let r = trust $ kind a.txt $
+echo("got {r}")
+trust $ echo "got \$(kind 5x)" $
+exit(status())

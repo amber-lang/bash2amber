@@ -1,0 +1,6 @@
+trust $ ls /definitely/not/here 2>/dev/null $
+echo("status={status()}")
+trust $ ls /definitely/not/here 2> err.log || true $
+trust $ cat err.log > /dev/null $
+trust $ echo "logged=\$(wc -c < err.log | tr -d ' ')" $
+trust rm("err.log", false, true)

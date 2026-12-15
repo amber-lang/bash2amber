@@ -1,0 +1,9 @@
+trust $ classify() \{ local n=\$1; echo \$(( n < 0 ? -1 : n == 0 ? 0 : 1 )); } $
+let v = 0
+for v_item in [-5, 0, 12] {
+    v = v_item
+    trust $ echo "\${nameof(v)}:\$(classify \${nameof(v)})" $
+}
+trust $ clamp() \{ local {nameof(v)}=\$1 lo=\$2 hi=\$3; (( {nameof(v)} < lo )) && {nameof(v)}=\$lo; (( {nameof(v)} > hi )) && {nameof(v)}=\$hi; echo "\${nameof(v)}"; } $
+trust $ echo "\$(clamp 15 0 10) \$(clamp -3 0 10) \$(clamp 4 0 10)" $
+exit(status())

@@ -1,0 +1,23 @@
+let TODO_FILE = trust $ mktemp $
+fun add_item(text: Text) {
+    let id = ""
+    trust $ {nameof(id)}=\$(( \$(wc -l < "\${nameof(TODO_FILE)}") + 1 )) $
+    trust $ echo "\${nameof(id)}|open|\${nameof(text)}" >> "\${nameof(TODO_FILE)}" $
+    echo("added #{id}")
+}
+fun complete_item(id: Int) {
+    trust $ sed -i.bak "s/^\${nameof(id)}|open|/\${nameof(id)}|done|/" "\${nameof(TODO_FILE)}" $
+    trust rm("{TODO_FILE}.bak", false, true)
+    echo("completed #{id}")
+}
+fun list_items() {
+    let line = ""
+    trust $ while IFS='|' read -r id status text; do mark=" "; [[ \$status == done ]] && mark="x"; printf '[%s] %s. %s\\n' "\$mark" "\$id" "\$text"; done < "\${nameof(TODO_FILE)}" $
+}
+add_item("buy milk")
+add_item("write report")
+add_item("call mom")
+complete_item(2)
+list_items()
+trust $ echo "open count: \$(grep -c '|open|' "\${nameof(TODO_FILE)}")" $
+trust rm(TODO_FILE, false, true)

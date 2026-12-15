@@ -1,0 +1,5 @@
+trust $ unset v $
+trust $ echo "\$\{v:-\$(echo fallback text)}" $
+let w = ""
+trust $ echo "\$\{{nameof(w)}:-"quoted \$(printf '%s' 'x')"}" $
+exit(status())

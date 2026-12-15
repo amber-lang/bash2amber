@@ -1,0 +1,6 @@
+let a = ""
+let b = ""
+let c = "deep"
+trust $ echo "\$\{{nameof(a)}:-\$\{{nameof(b)}:-\${nameof(c)}}}" $
+trust $ echo "\$\{{nameof(a)}:-\$\{{nameof(b)}:-}}end" $
+exit(status())

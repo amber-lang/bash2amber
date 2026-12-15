@@ -1,0 +1,6 @@
+let v = "a   b    c"
+trust $ echo \${nameof(v)} $
+echo(v)
+trust $ set -- \${nameof(v)} $
+trust $ echo "\$#" $
+exit(status())

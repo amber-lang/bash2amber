@@ -1,0 +1,10 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ echo "alpha" > present.txt $
+trust $ grep -q alpha present.txt && echo "found alpha" || echo "no alpha" $
+trust $ grep -q omega present.txt && echo "found omega" || echo "no omega" $
+trust $ cp nosuch.txt copy.txt 2>/dev/null && echo "copied" || echo "copy failed" $
+trust $ mkdir sub && cd sub && echo "in sub" || echo "mkdir failed" $
+trust $ pwd | grep -c sub $
+trust cd("/")
+trust rm(d, true, true)

@@ -1,0 +1,9 @@
+fun f(arg1: Text) {
+    trust $ local IFS=":" $
+    let parts = [Text]
+    trust $ read -ra {nameof(parts)} <<< "\$1" $
+    for p in parts {
+        echo("<{p}>")
+    }
+}
+f("a:b:c")

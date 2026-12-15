@@ -1,0 +1,6 @@
+let found = ""
+let k = ""
+trust $ for {nameof(k)} in \{10..1}; do if [ \$((100 % {nameof(k)})) -eq 0 ] && [ "\${nameof(k)}" -lt 8 ]; then {nameof(found)}=\${nameof(k)}; break; fi; done $
+echo("found={found} k={k}")
+trust $ [ -n "\${nameof(found)}" ] $
+echo("status={status()}")

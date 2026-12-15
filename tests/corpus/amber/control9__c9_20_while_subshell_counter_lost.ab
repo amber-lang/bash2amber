@@ -1,0 +1,5 @@
+let total = 0
+trust $ printf '1\\n2\\n3\\n' | while read -r v; do {nameof(total)}=\$(({nameof(total)}+v)); done $
+echo("total={total}")
+trust $ (( {nameof(total)} == 0 )) && echo "zero" $
+exit(status())

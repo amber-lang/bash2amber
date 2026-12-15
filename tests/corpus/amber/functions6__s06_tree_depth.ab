@@ -1,0 +1,9 @@
+trust $ declare -A kids $
+trust $ kids[root]="a b" $
+trust $ kids[a]="c" $
+trust $ kids[b]="" $
+trust $ kids[c]="d" $
+trust $ kids[d]="" $
+trust $ depth() \{ local node=\$1 max=0 child d; for child in \$\{kids[\$node]}; do d=\$(depth "\$child"); (( d > max )) && max=\$d; done; return \$(( max + 1 )); } $
+trust $ depth root $
+echo("depth={status()}")

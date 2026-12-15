@@ -1,0 +1,21 @@
+trust $ set -uo pipefail $
+$ log=\$(mktemp) $ failed(code) { exit(code) }
+$ trap 'rm -f "\$log"' EXIT $ failed(code) { exit(code) }
+$ cat >"\$log" <<<'10.0.0.1 - - [12/Mar/2024:08:01:12 +0000] "GET /index.html HTTP/1.1" 200 512
+10.0.0.2 - - [12/Mar/2024:08:17:44 +0000] "GET /api/items HTTP/1.1" 500 37
+10.0.0.1 - - [12/Mar/2024:09:03:01 +0000] "POST /api/items HTTP/1.1" 201 99
+10.0.0.3 - - [12/Mar/2024:09:45:59 +0000] "GET /missing HTTP/1.1" 404 0
+10.0.0.2 - - [12/Mar/2024:09:46:00 +0000] "GET /index.html HTTP/1.1" 304 0
+10.0.0.4 - - [12/Mar/2024:11:12:00 +0000] "GET /api/items HTTP/1.1" 200 2048
+malformed line here
+10.0.0.4 - - [12/Mar/2024:11:59:59 +0000] "DELETE /api/items/3 HTTP/1.1" 503 12' $ failed(code) { exit(code) }
+$ declare -A hits errs $ failed(code) { exit(code) }
+let total = 0
+$ set -e; while read -r ip _ _ stamp _ method path _ status bytes; do [[ \$stamp =~ :([0-9]\{2}): ]] || continue; hour=\$\{BASH_REMATCH[1]}; {nameof(total)}=\$(({nameof(total)} + 1)); hits[\$hour]=\$(( \$\{hits[\$hour]:-0} + 1 )); case "\$status" in 5??|4??) errs[\$hour]=\$(( \$\{errs[\$hour]:-0} + 1 )) ;; esac; done < "\$log"; set +e $ failed(code) { exit(code) }
+echo("total requests: {total}")
+let h = ""
+$ set -e; for {nameof(h)} in \$(printf '%s\\n' "\$\{!hits[@]}" | sort -n); do printf 'hour %s: %2d hits, %d errors\\n' "\${nameof(h)}" "\$\{hits[\${nameof(h)}]}" "\$\{errs[\${nameof(h)}]:-0}"; done; set +e $ failed(code) { exit(code) }
+let busiest = ""
+let max = "-1"
+$ set -e; for {nameof(h)} in "\$\{!hits[@]}"; do if (( hits[\${nameof(h)}] > {nameof(max)} )); then {nameof(max)}=\$\{hits[\${nameof(h)}]}; {nameof(busiest)}=\${nameof(h)}; fi; done; set +e $ failed(code) { exit(code) }
+echo("busiest hour: {busiest} ({max})")

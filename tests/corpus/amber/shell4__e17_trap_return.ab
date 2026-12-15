@@ -1,0 +1,8 @@
+fun helper() {
+    trust $ trap 'echo "return trap fired"' RETURN $
+    echo("in helper")
+}
+helper()
+echo("after helper")
+trust $ trap - RETURN $
+echo("done")

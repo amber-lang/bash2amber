@@ -1,0 +1,9 @@
+let x = 0
+trust $ {nameof(x)}=\$(( a = 3, b = 4, a * b )) $
+trust $ echo "x=\${nameof(x)} a=\$a b=\$b" $
+let m = 0
+trust $ {nameof(m)}=\$(( a > b ? a : b )) $
+echo("max={m}")
+trust $ (( c = a + b, d = c * 2 )) $
+trust $ echo "c=\$c d=\$d" $
+exit(status())

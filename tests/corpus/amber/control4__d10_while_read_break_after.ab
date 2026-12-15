@@ -1,0 +1,7 @@
+trust $ printf '%s\\n' alpha beta STOP gamma delta > words.txt $
+let count = 0
+trust $ while IFS= read -r w; do {nameof(count)}=\$(({nameof(count)}+1)); if [ "\$w" = STOP ]; then break; fi; echo "word:\$w"; done < words.txt $
+trust $ echo "count=\${nameof(count)} last=\$w" $
+trust $ while read -r w; do [ "\$w" = beta ] && break; done < words.txt $
+trust $ echo "after second: \$w" $
+exit(status())

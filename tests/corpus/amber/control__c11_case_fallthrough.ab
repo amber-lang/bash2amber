@@ -1,0 +1,5 @@
+let x = "b"
+trust $ case \${nameof(x)} in a) echo "A" ;; b) echo "B" ;& c) echo "C (fell through)" ;; d) echo "D" ;; esac $
+let y = "apple"
+trust $ case \${nameof(y)} in a*) echo "starts with a" ;;& *le) echo "ends with le" ;;& *) echo "default-ish" ;; esac $
+exit(status())

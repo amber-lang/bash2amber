@@ -1,0 +1,4 @@
+trust $ fact() \{ if [ "\$1" -le 1 ]; then echo 1; return; fi; local prev; prev=\$(fact \$(( \$1 - 1 ))); echo \$(( \$1 * prev )); } $
+trust $ echo "5! = \$(fact 5)" $
+trust $ echo "6! = \$(fact 6)" $
+exit(status())

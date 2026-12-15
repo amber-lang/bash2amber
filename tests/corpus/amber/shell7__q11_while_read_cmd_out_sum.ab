@@ -1,0 +1,12 @@
+let sum = 0
+let count = 0
+trust $ printf '%s\\n' 4 10 7 | while read -r v; do {nameof(sum)}=\$(({nameof(sum)} + v)); {nameof(count)}=\$(({nameof(count)} + 1)); done $
+echo("sum={sum} count={count}")
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'a 1\\nb 22\\nc 333\\n' > data.txt $
+let bytes = 0
+trust $ while read -r name size; do {nameof(bytes)}=\$(({nameof(bytes)} + size)); echo "\$name:\$size"; done < data.txt $
+echo("bytes={bytes}")
+trust cd("/")
+trust rm(d, true, true)

@@ -1,0 +1,6 @@
+let a = ""
+let b = ""
+trust $ read -r {nameof(a)} {nameof(b)} <<< "hello world" $
+echo("{b} {a}")
+trust $ tr 'o' '0' <<< "foo boo" $
+exit(status())

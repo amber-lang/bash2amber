@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ printf 'a\\tb\\nccc\\td\\n' > "\${nameof(d)}/t" $
+trust $ nl -ba "\${nameof(d)}/t" | sed 's/^ *//' $
+trust $ cat -n "\${nameof(d)}/t" | head -1 | tr -s ' ' $
+trust $ printf 'x\\ty\\n' | expand -t 4 | od -An -c | tr -s ' ' $
+exit(status())

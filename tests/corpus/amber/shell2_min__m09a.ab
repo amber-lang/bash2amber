@@ -1,0 +1,2 @@
+trust $ find . -type f -exec wc -c \{} \\; $
+exit(status())

@@ -1,0 +1,3 @@
+let tmp = ""
+trust $ printf -v {nameof(tmp)} '<%s>' "x" $
+echo(tmp)

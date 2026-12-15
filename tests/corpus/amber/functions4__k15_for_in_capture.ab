@@ -1,0 +1,4 @@
+trust $ list_files() \{ echo "red green"; echo "blue"; } $
+trust $ for color in \$(list_files); do echo "color:\$color"; done $
+trust $ for word in \$(list_files | tr ' ' '\\n' | sort -r); do printf '<%s>' "\$word"; done $
+echo("")

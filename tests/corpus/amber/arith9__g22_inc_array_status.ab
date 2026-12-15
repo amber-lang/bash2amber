@@ -1,0 +1,11 @@
+let hits = [Int]
+hits[0] = 0
+hits[2] = 5
+let idx = 2
+trust $ (( {nameof(hits)}[{nameof(idx)}]++ )) $
+trust $ (( {nameof(hits)}[1] += {nameof(hits)}[2] * 2 )) $
+trust $ echo "\$\{{nameof(hits)}[*]}" $
+echo("st={0}")
+trust $ (( {nameof(hits)}[7] = 3 )) $
+trust $ echo "\$\{#{nameof(hits)}[@]} \$\{{nameof(hits)}[7]}" $
+exit(status())

@@ -1,0 +1,4 @@
+let d = "a b"
+trust $ set -- \${nameof(d)} $
+trust $ echo "\$#" $
+exit(status())

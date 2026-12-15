@@ -1,0 +1,4 @@
+trust $ test_a() \{ :; } $
+trust $ test_b() \{ :; } $
+trust $ compgen -A function | grep '^test_' $
+exit(status())

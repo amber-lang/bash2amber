@@ -1,0 +1,31 @@
+fun bsearch(arg1: Int): Null? {
+    let arr = [2, 3, 5, 7, 11, 13, 17, 19, 23]
+    let target = arg1
+    let lo = 0
+    let hi = 0
+    trust $ local {nameof(hi)}=\$(( \$\{#{nameof(arr)}[@]} - 1 )) $
+    let mid = ""
+    while lo <= hi {
+        mid = "{(lo + hi) / 2}"
+        trust $ \{ (( {nameof(arr)}[{nameof(mid)}] == {nameof(target)} )); } $
+        if status() == 0 {
+            echo("found at {mid}")
+            return null
+        } else {
+            trust $ \{ (( {nameof(arr)}[{nameof(mid)}] < {nameof(target)} )); } $
+            if status() == 0 {
+                lo = (mid as Int) + 1
+            } else {
+                hi = (mid as Int) - 1
+            }
+        }
+    }
+    echo("not found (lo={lo})")
+    fail 1
+}
+trust bsearch(13)
+echo("rc={status()}")
+trust bsearch(4)
+echo("rc={status()}")
+trust bsearch(23)
+echo("rc={status()}")

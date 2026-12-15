@@ -1,0 +1,13 @@
+trust $ host_name() \{ echo "node-7"; } $
+trust $ uptime_label() \{ echo "up"; } $
+fun report() {
+    let host = ""
+    trust $ local {nameof(host)}="\$(host_name)" $
+    let label = ""
+    trust $ local {nameof(label)}="\$(uptime_label)" $
+    let both = ""
+    trust $ local {nameof(both)}="\$(host_name)/\$(uptime_label)" $
+    echo("{host}|{label}|{both}")
+}
+report()
+report()

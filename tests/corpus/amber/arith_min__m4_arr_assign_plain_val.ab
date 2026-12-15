@@ -1,0 +1,5 @@
+let arr = ["10", "20", "30"]
+let x = 7
+arr[1] = "{x}"
+trust $ echo "\$\{{nameof(arr)}[1]}" $
+exit(status())

@@ -1,0 +1,5 @@
+fun show(arg1: Text, arg2: Int) {
+    trust $ cat <<<"name: \$1
+count: \$2" $
+}
+show("alpha", 3)

@@ -1,0 +1,9 @@
+for i in 0..5 {
+    echo("i={i}")
+}
+let j = 10
+while j > 0 {
+    trust $ printf '%d ' "\${nameof(j)}" $
+    j = j - 3
+}
+echo("")

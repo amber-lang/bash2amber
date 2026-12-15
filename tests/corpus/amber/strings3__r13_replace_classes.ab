@@ -1,0 +1,6 @@
+let s = "hello world 123"
+trust $ echo "\$\{{nameof(s)}//[aeiou]/}" $
+trust $ echo "\$\{{nameof(s)}//[0-9]/#}" $
+trust $ echo "\$\{{nameof(s)}//o/0}" $
+trust $ echo "\$\{{nameof(s)}/l*/L}" $
+exit(status())

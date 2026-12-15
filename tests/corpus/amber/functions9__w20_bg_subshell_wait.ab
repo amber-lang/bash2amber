@@ -1,0 +1,6 @@
+trust $ worker() \{ echo "worker \$1 done"; } $
+trust $ \{ ( worker 1 > o1.txt ) & } $
+trust $ \{ ( worker 2 > o2.txt ) & } $
+trust $ wait $
+trust $ cat o1.txt o2.txt $
+echo("all done")

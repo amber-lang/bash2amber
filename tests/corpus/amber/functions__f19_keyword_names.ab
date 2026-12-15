@@ -1,0 +1,11 @@
+fun len_fn(arg1: Text) {
+    trust $ echo "len of \$1 is \$\{#1}" $
+}
+fun status_fn(arg1: Text) {
+    echo("status: {arg1}")
+}
+trust $ echo_it() \{ echo "\$*"; } $
+len_fn("hello")
+status_fn("ok")
+trust $ echo_it a b c $
+exit(status())

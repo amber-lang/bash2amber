@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ exec > "\${nameof(d)}/run.log" 2>&1 $
+echo("stdout line")
+trust $ echo "stderr line" >&2 $
+trust $ ls /definitely/not/here 2>/dev/null $
+trust $ exec >/dev/tty 2>/dev/null || true $
+trust $ cat "\${nameof(d)}/run.log" | sed 's/^/log: /' $
+exit(status())

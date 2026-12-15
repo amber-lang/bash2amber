@@ -1,0 +1,6 @@
+fun f() {
+    let items = ["one", "two"]
+    items += ["three"]
+    echo(len(items))
+}
+f()

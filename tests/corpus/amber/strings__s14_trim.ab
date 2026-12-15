@@ -1,0 +1,7 @@
+let f = "/home/user/archive.tar.gz"
+trust $ echo "\$\{{nameof(f)}%.*}" $
+trust $ echo "\$\{{nameof(f)}%%.*}" $
+trust $ echo "\$\{{nameof(f)}##*/}" $
+trust $ echo "\$\{{nameof(f)}#*/}" $
+trust $ echo "\$\{{nameof(f)}%/*}" $
+exit(status())

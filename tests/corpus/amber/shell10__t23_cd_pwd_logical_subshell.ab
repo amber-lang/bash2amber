@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+trust $ mkdir -p "\${nameof(d)}/a/b" $
+trust $ ( cd "\${nameof(d)}/a" && cd b && basename "\$PWD" ) $
+trust $ basename "\$PWD" | grep -c . $
+trust $ cd "\${nameof(d)}/a" || exit 1 $
+trust $ basename "\$(pwd)" $
+exit(status())

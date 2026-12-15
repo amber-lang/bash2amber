@@ -1,0 +1,19 @@
+let arr = ["42", "7", "19", "3", "88", "1"]
+let n = "{len(arr)}"
+let tmp = ""
+let i = 0
+while i < (n as Int) - 1 {
+    let j = 0
+    while j < (n as Int) - i - 1 {
+        trust $ \{ (( {nameof(arr)}[{nameof(j)}] > {nameof(arr)}[{nameof(j)}+1] )); } $
+        if status() == 0 {
+            trust $ {nameof(tmp)}=\$\{{nameof(arr)}[{nameof(j)}]} $
+            trust $ {nameof(arr)}[{nameof(j)}]=\$\{{nameof(arr)}[{nameof(j)}+1]} $
+            arr[j + 1] = tmp
+        }
+        j = j + 1
+    }
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(arr)}[@]}" $
+exit(status())

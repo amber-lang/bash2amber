@@ -1,0 +1,6 @@
+let name = "World"
+let count = 3
+trust $ cat <<<"Hello, \${nameof(name)}!
+Count: \${nameof(count)}
+Literal: \\\$name" $
+exit(status())

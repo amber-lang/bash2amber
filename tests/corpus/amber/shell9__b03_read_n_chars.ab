@@ -1,0 +1,6 @@
+let first = ""
+trust $ read -r -n 3 {nameof(first)} <<< "abcdef" $
+echo("first={first}")
+let two = ""
+trust $ IFS= read -r -n 2 {nameof(two)} <<< "xy" $
+echo("two={two}")

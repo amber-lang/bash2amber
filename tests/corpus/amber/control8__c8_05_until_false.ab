@@ -1,0 +1,15 @@
+let i = 0
+while not (false) {
+    i = i + 1
+    if {
+        "{i}" == "2" {
+            trust $ continue $
+        }
+        "{i}" == "4" {
+            echo("four")
+            trust $ break $
+        }
+    }
+    echo("i={i}")
+}
+echo("after {i}")

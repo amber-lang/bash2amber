@@ -1,0 +1,9 @@
+trust $ printf 'abcdefghij' > blob.bin $
+let size = trust $ wc -c < blob.bin $
+trust $ {nameof(size)}=\$\{{nameof(size)}// /} $
+echo("size={size}")
+if (size as Int) > 5 {
+    echo("large")
+}
+trust $ printf '%s\\n' \$(({nameof(size)} * 1024)) $
+exit(status())

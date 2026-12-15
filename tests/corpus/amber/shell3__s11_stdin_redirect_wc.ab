@@ -1,0 +1,7 @@
+trust $ printf 'one two\\nthree\\n' > words.txt $
+trust $ wc -w < words.txt $
+let count = trust $ wc -l <words.txt $
+echo("lines={count}")
+let first = ""
+trust $ read -r {nameof(first)} < words.txt $
+echo("first=[{first}]")

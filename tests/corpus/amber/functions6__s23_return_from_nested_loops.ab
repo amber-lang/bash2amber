@@ -1,0 +1,21 @@
+fun find_pair(arg1: Int): Null? {
+    let target = arg1
+    let i = ""
+    let j = ""
+    for i_2 in 1..=5 {
+        j = "{i_2}"
+        while (j as Int) <= 5 {
+            if i_2 * (j as Int) == target {
+                echo("{i_2} {j}")
+                return null
+            }
+            j = "{(j as Int) + 1}"
+        }
+    }
+    fail 1
+}
+trust find_pair(12)
+trust find_pair(49)
+if status() != 0 {
+    echo("none")
+}

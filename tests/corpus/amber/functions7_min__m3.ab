@@ -1,0 +1,3 @@
+trust $ k() \{ case "\$1" in *.sh) echo script ;; *) echo unknown ;; esac; } $
+trust $ echo "\$(k a)" $
+exit(status())

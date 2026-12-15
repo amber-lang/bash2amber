@@ -1,0 +1,7 @@
+if true {
+    trust $ helper() \{ echo "fast"; } $
+} else {
+    trust $ helper() \{ echo "slow"; } $
+}
+trust $ helper $
+exit(status())

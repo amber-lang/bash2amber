@@ -1,0 +1,3 @@
+let arr = ["x", "y", "z"]
+trust $ unset '{nameof(arr)}[1]' $
+echo(len(arr))

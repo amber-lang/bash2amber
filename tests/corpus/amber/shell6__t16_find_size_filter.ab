@@ -1,0 +1,11 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ head -c 5 /dev/zero | tr '\\0' x > small.dat $
+trust $ head -c 50 /dev/zero | tr '\\0' x > big.dat $
+trust $ mkdir nested $
+trust $ head -c 20 /dev/zero | tr '\\0' y > nested/mid.dat $
+trust $ find . -type f -size +10c | sort $
+trust $ find . -type f -size -10c -name '*.dat' | sort $
+trust $ find . -type f -name '*.dat' -exec wc -c \{} + | sort -k2 | head -n 3 $
+trust cd("/")
+trust rm(d, true, true)

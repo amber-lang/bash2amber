@@ -1,0 +1,11 @@
+let i = 0
+while true {
+    i = i + 1
+    for k in ["x", "y"] {
+        if i >= 2 {
+            trust $ break 2 $
+        }
+        echo("{i} {k}")
+    }
+}
+echo("i={i}")

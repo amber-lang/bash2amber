@@ -1,0 +1,5 @@
+let raw = ""
+trust $ {nameof(raw)}=\$'line one\\r\\nline two\\r\\n' $
+let clean = trust $ printf '%s' "\${nameof(raw)}" | tr -d '\\r' $
+trust $ printf '%s\\n' "\${nameof(clean)}" | while read -r l; do echo "<\$l>"; done $
+echo(len(clean))

@@ -1,0 +1,6 @@
+let arr = ["a"]
+trust $ {nameof(arr)}+=([5]=f) $
+echo(len(arr))
+trust $ echo "\$\{!{nameof(arr)}[@]}" $
+trust $ echo "\$\{{nameof(arr)}[5]}" $
+exit(status())

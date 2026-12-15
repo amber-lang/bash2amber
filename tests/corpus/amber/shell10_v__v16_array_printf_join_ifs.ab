@@ -1,0 +1,4 @@
+let parts = ["x", "y", "z"]
+trust $ ( IFS=,; echo "\$\{{nameof(parts)}[*]}" ) $
+let joined = trust $ IFS=-; printf '%s' "\$\{{nameof(parts)}[*]}" $
+echo(joined)

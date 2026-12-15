@@ -1,0 +1,7 @@
+let s = "tab	and \"q\""
+echo(len(s))
+let n = "{len(s)}"
+trust $ echo "n=\${nameof(n)} last=\$\{{nameof(s)}:{nameof(n)}-1}" $
+let e = ""
+trust $ echo "\$\{#{nameof(e)}} [\$\{{nameof(e)}:0:3}]" $
+exit(status())

@@ -1,0 +1,13 @@
+trust $ json_escape() \{ local s=\$1; s=\$\{s//\\\\/\\\\\\\\}; s=\$\{s//\\"/\\\\\\"}; s=\$\{s//\$'\\t'/\\\\t}; printf '%s' "\$s"; } $
+trust $ is_number() \{ [[ \$1 =~ ^-?[0-9]+(\\.[0-9]+)?\$ ]]; } $
+let input = trust $ cat <<<'name = "widget"
+count=42
+ratio = 0.75
+path=C:\\tmp\\new
+note = hello "quoted" world
+enabled=true' $
+echo("\{")
+let total = 0
+trust $ while IFS= read -r line; do [[ -z \$line || \$line == \\#* ]] && continue; key=\$\{line%%=*}; val=\$\{line#*=}; key=\$\{key//[[:space:]]/}; val=\$\{val#"\$\{val%%[![:space:]]*}"}; val=\$\{val%"\$\{val##*[![:space:]]}"}; {nameof(total)}=\$(({nameof(total)} + 1)); if is_number "\$val"; then out=\$val; else if [[ \$val == true || \$val == false ]]; then out=\$val; else val=\$\{val#\\"}; val=\$\{val%\\"}; out="\\"\$(json_escape "\$val")\\""; fi; fi; printf '  "%s": %s,\\n' "\$key" "\$out"; done <<< "\${nameof(input)}" $
+echo("  \"_count\": {total}")
+echo("}")

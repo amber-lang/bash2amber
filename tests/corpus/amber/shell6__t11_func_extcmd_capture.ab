@@ -1,0 +1,16 @@
+trust $ size_of() \{ wc -c < "\$1" | tr -d ' '; } $
+trust $ count_matches() \{ local f=\$1 p=\$2; grep -c -- "\$p" "\$f"; } $
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf 'hello\\nworld\\nhello again\\n' > words.txt $
+let s = trust $ size_of words.txt $
+let m = trust $ count_matches words.txt hello $
+echo("size={s} matches={m}")
+trust $ m2=\$(count_matches words.txt nope) $
+if status() == 0 {
+    echo("found")
+} else {
+    echo("none rc={status()}")
+}
+trust cd("/")
+trust rm(d, true, true)

@@ -1,0 +1,5 @@
+trust $ greet_en() \{ echo "hello"; } $
+trust $ greet_fr() \{ echo "bonjour"; } $
+for lang in ["en", "fr"] {
+    trust $ "greet_\${nameof(lang)}" $
+}

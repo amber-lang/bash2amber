@@ -1,0 +1,3 @@
+trust $ VERSION="" $
+trust $ : "\$\{VERSION:?--version is required}" $
+exit(status())

@@ -1,0 +1,11 @@
+let s = "hello"
+let out = ""
+while s != "" {
+    trust $ {nameof(out)}="\$\{{nameof(s)}: -1}\${nameof(out)}" $
+    trust $ {nameof(s)}=\$\{{nameof(s)}%?} $
+    if len(s) == 2 {
+        echo("half")
+        trust $ continue $
+    }
+}
+echo(out)

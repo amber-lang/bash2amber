@@ -1,0 +1,16 @@
+trust $ check() \{ false; echo "inside check after false"; } $
+trust $ check $
+if status() == 0 {
+    echo("check passed")
+} else {
+    echo("check failed")
+}
+if not (false) {
+    echo("or branch")
+}
+if false {
+    echo("never")
+}
+echo("still running")
+trust $ \{ ( false; echo "subshell continued" ) || echo "subshell failed"; } $
+echo("end")

@@ -1,0 +1,7 @@
+let n = 0
+while n < 3 {
+    n = n + 1
+    echo("n={n}")
+}
+trust $ [ "\${nameof(n)}" -eq 99 ] $
+exit(status())

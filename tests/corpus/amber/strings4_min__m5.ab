@@ -1,0 +1,6 @@
+fun f(arg1: Text) {
+    trust $ local IFS=":" $
+    let p = ""
+    trust $ for {nameof(p)} in \$1; do echo "<\${nameof(p)}>"; done $
+}
+f("a:b:c")

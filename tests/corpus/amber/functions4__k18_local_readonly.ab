@@ -1,0 +1,11 @@
+fun show_const() {
+    trust $ local -r limit=5 $
+    trust $ echo "limit=\$limit" $
+    trust $ ( limit=9 ) 2>/dev/null $
+    echo("after subshell try: {status()}")
+    trust $ local -r -a fruits=(apple pear) $
+    trust $ echo "fruits=\$\{fruits[*]} n=\$\{#fruits[@]}" $
+}
+show_const()
+trust $ echo "outside limit='\$\{limit-unset}'" $
+exit(status())

@@ -1,0 +1,8 @@
+let text = "Programming in Bash is Fun, isn't it?"
+let count = 0
+let vowels = "aeiouAEIOU"
+trust $ for (( i=0; i<\$\{#{nameof(text)}}; i++ )); do ch=\$\{{nameof(text)}:i:1}; case "\${nameof(vowels)}" in *"\$ch"*) (( {nameof(count)}++ )) ;; esac; done $
+echo("vowels: {count}")
+let stripped = ""
+trust $ {nameof(stripped)}=\$\{{nameof(text)}//[^aeiouAEIOU]/} $
+echo("stripped: {stripped} {len(stripped)}")

@@ -1,0 +1,11 @@
+let a = 3
+let b = 10
+trust $ expr \${nameof(a)} \\< \${nameof(b)} $
+echo("lt={status()}")
+trust $ expr \${nameof(a)} = \${nameof(b)} $
+echo("eq={status()}")
+trust $ expr \${nameof(a)} \\* \${nameof(b)} $
+trust $ expr \${nameof(b)} / \${nameof(a)} $
+trust $ expr \${nameof(b)} % \${nameof(a)} $
+trust $ expr length "hello world" $
+exit(status())

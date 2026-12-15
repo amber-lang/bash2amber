@@ -1,0 +1,6 @@
+let count = 0
+trust $ while read -r cmd; do {nameof(count)}=\$(({nameof(count)}+1)); case "\$cmd" in stop) echo "stopping at \${nameof(count)}"; break ;; *) echo "run: \$cmd" ;; esac; done <<<'ls-like
+ping
+stop
+never' $
+echo("lines={count}")

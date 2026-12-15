@@ -1,0 +1,5 @@
+let grid = [Text]
+let r = 1
+grid[r * 4] = "7"
+trust $ echo "\$\{{nameof(grid)}[1]}" $
+exit(status())

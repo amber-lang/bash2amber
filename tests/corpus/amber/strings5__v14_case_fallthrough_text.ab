@@ -1,0 +1,11 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun classify(arg1: Text) {
+    trust $ case "\$1" in [0-9]*) echo "starts-digit" ;; *[[:upper:]]*) echo "has-upper" ;; "") echo "empty" ;; *\\ *) echo "has-space" ;; *) echo "other:\$1" ;; esac $
+}
+for v in ["9lives", "ABC", "", "a b", "plain"] {
+    classify(v)
+}

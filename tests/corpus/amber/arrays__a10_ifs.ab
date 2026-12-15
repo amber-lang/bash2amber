@@ -1,0 +1,10 @@
+let data = "alice:30:paris;bob:25:london;carol:41:rome"
+let OLDIFS = ""
+trust $ {nameof(OLDIFS)}="\$IFS" $
+trust $ IFS=';' $
+trust $ for rec in \${nameof(data)}; do echo "record: \$rec"; done $
+trust $ IFS=':' $
+trust $ set -- alice:30:paris $
+trust $ echo "fields: \$# -> \$1 | \$2 | \$3" $
+trust $ IFS="\${nameof(OLDIFS)}" $
+echo("restored")

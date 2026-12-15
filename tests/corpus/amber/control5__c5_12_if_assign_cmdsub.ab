@@ -1,0 +1,18 @@
+trust $ out=\$(printf 'line1\\nline2\\n' | wc -l) $
+if status() == 0 {
+    trust $ echo "lines:\$out" $
+}
+trust $ val=\$(false) $
+if status() == 0 {
+    echo("bad")
+} else {
+    trust $ echo "failed val=[\$val]" $
+}
+trust $ name=\$(echo bob) && [ "\$name" = bob ] $
+if status() == 0 {
+    trust $ echo "name=\$name" $
+}
+trust $ res=\$(ls /nonexistent_zz 2>/dev/null) $
+if status() != 0 {
+    trust $ echo "res=[\$res]" $
+}

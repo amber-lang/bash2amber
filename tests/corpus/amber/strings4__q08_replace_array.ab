@@ -1,0 +1,6 @@
+let files = ["a.txt", "b.log", "c.txt"]
+trust $ echo "\$\{{nameof(files)}[@]/txt/md}" $
+trust $ echo "\$\{{nameof(files)}[@]//./_}" $
+trust $ echo "\$\{{nameof(files)}[@]/#/dir/}" $
+trust $ echo "\$\{{nameof(files)}[@]/%/.bak}" $
+exit(status())

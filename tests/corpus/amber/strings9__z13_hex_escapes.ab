@@ -1,0 +1,5 @@
+let s = ""
+trust $ {nameof(s)}=\$'\\x41\\x42\\x43' $
+echo(s)
+trust $ printf '%s\\n' \$'\\x7e' \$'a\\x20b' $
+echo("len={len(s)}")

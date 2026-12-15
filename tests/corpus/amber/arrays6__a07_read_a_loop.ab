@@ -1,0 +1,7 @@
+let data = "1,2,3
+4,5
+6"
+let total = 0
+let lines_var = 0
+trust $ while IFS=, read -r -a fields; do {nameof(lines_var)}=\$(({nameof(lines_var)} + 1)); echo "line \${nameof(lines_var)} has \$\{#fields[@]} fields"; for f in "\$\{fields[@]}"; do {nameof(total)}=\$(({nameof(total)} + f)); done; done <<< "\${nameof(data)}" $
+echo("total={total} lines={lines_var}")

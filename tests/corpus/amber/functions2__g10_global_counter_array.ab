@@ -1,0 +1,14 @@
+let count = 0
+let items = [Text]
+fun add_item(arg1: Text) {
+    items += [arg1]
+    count = count + 1
+}
+add_item("apple")
+add_item("red pear")
+add_item("cherry")
+echo("count={count}")
+echo("n={len(items)}")
+for it in items {
+    echo("- {it}")
+}

@@ -1,0 +1,4 @@
+trust $ echo "hello from tee" | tee >(tr a-z A-Z) > out_plain.txt $
+trust sleep(0.2)
+trust $ cat out_plain.txt $
+exit(status())

@@ -1,0 +1,28 @@
+let width = 28
+let text = "The quick brown fox jumps over the lazy dog. Bash arrays make it easy to juggle words, but splitting on spaces needs care with   extra   spaces."
+trust $ wrap() \{ local {nameof(width)}=\$1; shift; local line="" word; local -a words; read -r -a words <<< "\$*"; for word in "\$\{words[@]}"; do if [ -z "\$line" ]; then line=\$word; else if [ \$(( \$\{#line} + 1 + \$\{#word} )) -le "\${nameof(width)}" ]; then line="\$line \$word"; else printf '%s\\n' "\$line"; line=\$word; fi; fi; done; [ -n "\$line" ] && printf '%s\\n' "\$line"; } $
+fun justify(arg1: Text, arg2: Int) {
+    let line = arg1
+    let w = arg2
+    let parts = [Int]
+    trust $ IFS=' ' read -r -a {nameof(parts)} <<< "\${nameof(line)}" $
+    let gaps = 0
+    trust $ local {nameof(gaps)}=\$(( \$\{#{nameof(parts)}[@]} - 1 )) $
+    if gaps <= 0 {
+        trust $ printf '%s\\n' "\${nameof(line)}" $
+        return null
+    }
+    let extra = 0
+    trust $ local {nameof(extra)}=\$(( {nameof(w)} - \$\{#{nameof(line)}} )) $
+    let out = ""
+    let i = ""
+    let pad = ""
+    trust $ for (( {nameof(i)} = 0; {nameof(i)} < \$\{#{nameof(parts)}[@]}; {nameof(i)}++ )); do {nameof(out)}+=\$\{{nameof(parts)}[{nameof(i)}]}; if [ "\${nameof(i)}" -lt "\${nameof(gaps)}" ]; then {nameof(pad)}=\$(( {nameof(extra)} / {nameof(gaps)} + ({nameof(i)} < {nameof(extra)} % {nameof(gaps)} ? 1 : 0) )); {nameof(out)}+=\$(printf '%*s' \$(({nameof(pad)} + 1)) ''); fi; done $
+    trust $ printf '|%s|\\n' "\${nameof(out)}" $
+}
+let lines_var = [Text]
+trust $ mapfile -t {nameof(lines_var)} < <(wrap "\${nameof(width)}" "\${nameof(text)}") $
+for l in lines_var {
+    justify(l, width)
+}
+echo("lines: {len(lines_var)}")

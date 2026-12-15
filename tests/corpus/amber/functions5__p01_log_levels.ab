@@ -1,0 +1,12 @@
+let LOG_LEVEL = 2
+fun declare_levels() {
+    trust $ : $
+}
+trust $ log() \{ local lvl=\$1; shift; local num=0; case \$lvl in DEBUG) num=0 ;; INFO) num=1 ;; WARN) num=2 ;; ERROR) num=3 ;; esac; if (( num >= {nameof(LOG_LEVEL)} )); then printf '[%-5s] %s\\n' "\$lvl" "\$*"; fi; } $
+trust $ log DEBUG "hidden" $
+trust $ log INFO "also hidden" $
+trust $ log WARN "shown \${nameof(LOG_LEVEL)}" $
+trust $ log ERROR "boom: \$(echo nested)" $
+LOG_LEVEL = 0
+trust $ log DEBUG "now visible" $
+exit(status())

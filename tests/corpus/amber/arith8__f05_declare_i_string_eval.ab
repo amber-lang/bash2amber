@@ -1,0 +1,10 @@
+trust $ declare -i n $
+trust $ n="3+4" $
+trust $ echo "\$n" $
+trust $ n+=5 $
+trust $ echo "\$n" $
+trust $ declare -i m=n*2 $
+trust $ echo "\$m" $
+trust $ m=m/3 $
+trust $ echo "\$m" $
+exit(status())

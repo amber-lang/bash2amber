@@ -1,0 +1,3 @@
+trust $ echo x >| f.txt $
+trust $ cat f.txt $
+exit(status())

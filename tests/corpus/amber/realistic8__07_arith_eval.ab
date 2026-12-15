@@ -1,0 +1,55 @@
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+trust $ set -u $
+let tokens = [Text]
+let pos = 0
+let RESULT = ""
+fun tokenize(arg1: Text): Null? {
+    let s = arg1
+    let c = ""
+    let num = ""
+    tokens = [Text]
+    while s != "" {
+        trust $ {nameof(c)}=\$\{{nameof(s)}:0:1} $
+        if {
+            c == " " {
+                trust $ {nameof(s)}=\$\{{nameof(s)}:1} $
+            }
+            bash_glob_match(c, "[0-9]") {
+                trust $ {nameof(num)}=\$\{{nameof(s)}%%[!0-9]*} $
+                tokens += [num]
+                trust $ {nameof(s)}=\$\{{nameof(s)}:\$\{#{nameof(num)}}} $
+            }
+            c == "+" or c == "-" or c == "*" or c == "/" or c == "%" or c == "(" or c == ")" {
+                tokens += [c]
+                trust $ {nameof(s)}=\$\{{nameof(s)}:1} $
+            }
+            else {
+                trust $ echo "bad char '\${nameof(c)}'" >&2 $
+                fail 1
+            }
+        }
+    }
+}
+trust $ peek() \{ printf '%s' "\$\{{nameof(tokens)}[{nameof(pos)}]:-EOF}"; } $
+trust $ advance() \{ {nameof(pos)}=\$(({nameof(pos)} + 1)); } $
+trust $ parse_expr() \{ local left right op; parse_term; left=\${nameof(RESULT)}; while [[ \$(peek) == [+-] ]]; do op=\$(peek); advance; parse_term; right=\${nameof(RESULT)}; if [[ \$op == + ]]; then left=\$((left + right)); else left=\$((left - right)); fi; done; {nameof(RESULT)}=\$left; } $
+trust $ parse_term() \{ local left right op; parse_factor; left=\${nameof(RESULT)}; while [[ \$(peek) == [*/%] ]]; do op=\$(peek); advance; parse_factor; right=\${nameof(RESULT)}; case \$op in '*') left=\$((left * right)) ;; '/') (( right == 0 )) && \{ echo "division by zero" >&2; return 1; }; left=\$((left / right)) ;; '%') left=\$((left % right)) ;; esac; done; {nameof(RESULT)}=\$left; } $
+trust $ parse_factor() \{ local t; t=\$(peek); if [[ \$t == '(' ]]; then advance; parse_expr; advance; else if [[ \$t == '-' ]]; then advance; parse_factor; {nameof(RESULT)}=\$((-{nameof(RESULT)})); else {nameof(RESULT)}=\$t; advance; fi; fi; } $
+for expr in ["1 + 2 * 3", "(1 + 2) * 3", "10 / (5 - 5)", "-4 + 10 % 4", "2 * (3 + 4) * 5", "7 / 2 + x"] {
+    trust tokenize(expr)
+    if status() != 0 {
+        echo("{expr} => tokenize error")
+        trust $ continue $
+    }
+    pos = 0
+    trust $ parse_expr 2>/dev/null $
+    if status() == 0 {
+        echo("{expr} => {RESULT}")
+    } else {
+        echo("{expr} => error")
+    }
+}

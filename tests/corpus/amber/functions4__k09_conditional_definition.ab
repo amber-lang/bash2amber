@@ -1,0 +1,13 @@
+trust $ [ "\$\{MODE:-fast}" = fast ] $
+if status() == 0 {
+    trust $ helper() \{ echo "fast helper \$1"; } $
+} else {
+    trust $ helper() \{ echo "slow helper \$1"; } $
+}
+trust $ helper one $
+let MODE = "slow"
+if MODE == "slow" {
+    trust $ helper() \{ echo "slow helper \$1"; } $
+}
+trust $ helper two $
+exit(status())

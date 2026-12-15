@@ -1,0 +1,9 @@
+let names = [Text]
+trust $ mapfile -t {nameof(names)} < <(printf '%s\\n' pear apple pear fig | sort -u) $
+for n in names {
+    trust $ case " \$\{{nameof(names)}[*]} " in *" fig "*) echo "has fig" ;; esac $
+    trust $ break $
+}
+trust $ echo "\$\{{nameof(names)}[*]}" $
+trust $ echo "\$\{#{nameof(names)}[@]} \$\{{nameof(names)}[-1]}" $
+exit(status())

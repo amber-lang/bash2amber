@@ -1,0 +1,6 @@
+trust $ [ "\$1" = fast ] $
+if status() == 0 {
+    trust $ x=1 $
+}
+trust $ echo "x=\$\{x-unset}" $
+exit(status())

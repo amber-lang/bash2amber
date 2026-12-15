@@ -1,0 +1,8 @@
+trust $ log() \{ local level=\$1; shift; printf '[%s] %s\\n' "\$level" "\$*"; } $
+fun step_one(arg1: Int) {
+    trust $ log INFO "starting" $
+    trust $ log WARN "careful \$1" $
+}
+step_one(42)
+trust $ log DEBUG "done" $
+exit(status())

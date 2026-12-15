@@ -1,0 +1,6 @@
+trust $ wrap() \{ echo "[\$1]"; } $
+trust $ inner() \{ echo "in-\$1"; } $
+let out = trust $ wrap "\$(inner x)" $
+echo(out)
+trust $ echo "\$(wrap "\$(wrap "\$(inner deep)")")" $
+exit(status())

@@ -1,0 +1,10 @@
+trust $ printf 'x 1\\ny 22\\nz 333\\n' > nums.txt $
+fun sum_col(arg1: Text, arg2: Int) {
+    let file = arg1
+    let col = arg2
+    let total = 0
+    let val = ""
+    trust $ while read -r -a f; do {nameof(val)}=\$\{f[{nameof(col)}]}; {nameof(total)}=\$(( {nameof(total)} + \$\{#{nameof(val)}} )); done < "\${nameof(file)}" $
+    echo(total)
+}
+sum_col("nums.txt", 1)

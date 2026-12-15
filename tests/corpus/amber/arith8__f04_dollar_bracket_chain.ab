@@ -1,0 +1,7 @@
+let a = 5
+let b = a * 2 + 1
+let c = b - a
+echo("{a} {b} {c} {(a + b) * c}")
+let arr = [1, 2, 3]
+trust $ echo "\$(( {nameof(arr)}[1] + {nameof(arr)}[2] ))" $
+exit(status())

@@ -1,0 +1,12 @@
+let a = "apple"
+let b = "banana"
+let i = 0
+while true {
+    trust $ [[ \${nameof(a)} < \${nameof(b)} && \${nameof(i)} -lt 4 ]] $
+    if status() != 0 { break }
+    echo("{a} < {b}")
+    a = "{a}z"
+    trust $ {nameof(b)}=\$\{{nameof(b)}:0:2} $
+    i = i + 1
+}
+echo("done {a} {b}")

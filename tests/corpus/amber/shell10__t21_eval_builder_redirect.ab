@@ -1,0 +1,7 @@
+trust $ d=\$(mktemp -d) $
+trust $ cmd="echo built > '\$d/b.txt'" $
+trust $ eval "\$cmd" $
+trust $ cat "\$d/b.txt" $
+trust $ run() \{ "\$@" 2>&1; } $
+trust $ run ls /nonexistent_dir_xyz_123 | grep -c 'No such' || true $
+exit(status())

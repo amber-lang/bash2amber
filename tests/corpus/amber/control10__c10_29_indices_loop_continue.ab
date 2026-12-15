@@ -1,0 +1,6 @@
+let names = ["zero", "one", "", "three"]
+let i = ""
+trust $ for {nameof(i)} in "\$\{!{nameof(names)}[@]}"; do if [[ -z \$\{{nameof(names)}[{nameof(i)}]} ]]; then echo "hole at \${nameof(i)}"; continue; fi; echo "\${nameof(i)} -> \$\{{nameof(names)}[\${nameof(i)}]}"; done $
+trust $ unset '{nameof(names)}[1]' $
+trust $ for {nameof(i)} in "\$\{!{nameof(names)}[@]}"; do echo "left \${nameof(i)}"; done $
+exit(status())

@@ -1,0 +1,10 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkfifo pipe1 $
+trust $ \{ ( printf 'through fifo\\n' > pipe1 ) & } $
+let msg = ""
+trust $ read -r {nameof(msg)} < pipe1 $
+trust $ wait $
+echo("msg={msg}")
+trust cd("/")
+trust rm(d, true, true)

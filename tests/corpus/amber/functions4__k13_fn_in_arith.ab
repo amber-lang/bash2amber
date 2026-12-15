@@ -1,0 +1,7 @@
+trust $ square() \{ echo \$(( \$1 * \$1 )); } $
+trust $ offset() \{ echo 10; } $
+let total = 0
+trust $ {nameof(total)}=\$(( \$(square 4) + \$(offset) * 2 )) $
+echo("total={total}")
+trust $ echo \$(( \$(square 3) - \$(square 2) )) $
+exit(status())

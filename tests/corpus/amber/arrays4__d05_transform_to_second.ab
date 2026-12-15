@@ -1,0 +1,8 @@
+let src = ["apple", "Banana", "cherry"]
+let dst = [Text]
+for s in src {
+    trust $ {nameof(dst)}+=("\$\{{nameof(s)}^^}") $
+}
+trust $ echo "\$\{{nameof(dst)}[@]}" $
+trust $ echo "\$\{#{nameof(dst)}[0]} \$\{#{nameof(dst)}[2]}" $
+exit(status())

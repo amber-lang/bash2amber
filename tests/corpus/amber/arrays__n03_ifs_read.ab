@@ -1,0 +1,5 @@
+trust $ IFS=: $
+let d = "a:b"
+let p = [Text]
+trust $ read -r -a {nameof(p)} <<< "\${nameof(d)}" $
+echo(len(p))

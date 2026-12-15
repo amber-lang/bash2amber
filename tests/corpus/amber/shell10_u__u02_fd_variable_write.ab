@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ exec 5>"\${nameof(d)}/v.txt" $
+let fd = 5
+trust $ printf 'via fd var\\n' >&"\${nameof(fd)}" $
+trust $ echo "second" 1>&\${nameof(fd)} $
+trust $ exec 5>&- $
+trust $ cat "\${nameof(d)}/v.txt" $
+exit(status())

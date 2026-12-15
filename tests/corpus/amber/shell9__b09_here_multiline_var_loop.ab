@@ -1,0 +1,6 @@
+let rows = ""
+trust $ {nameof(rows)}=\$'name=ann\\nage=31\\n\\nname=bob\\nage=27' $
+let n = 0
+trust $ while IFS='=' read -r key val; do [[ -z \$key ]] && \{ {nameof(n)}=\$(({nameof(n)}+1)); continue; }; printf '%s:%s;' "\$key" "\$val"; done <<< "\${nameof(rows)}" $
+echo("")
+echo("blank-seen={n}")

@@ -1,0 +1,4 @@
+let list = "delta alpha charlie bravo"
+let sorted_str = ""
+trust $ for w in \$(printf '%s ' \${nameof(list)} | tr ' ' '\\n' | sort); do {nameof(sorted_str)}+="\$\{{nameof(sorted_str)}:+, }\$w"; done $
+echo(sorted_str)

@@ -1,0 +1,4 @@
+let s = "0123456789"
+let n = 3
+trust $ echo \$\{{nameof(s)}:{nameof(n)}} $
+exit(status())

@@ -1,0 +1,28 @@
+fun gcd(arg1: Int, arg2: Int): Text {
+    let a = "{arg1}"
+    let b = "{arg2}"
+    let t = ""
+    while (b as Int) != 0 {
+        t = "{(a as Int) % (b as Int)}"
+        a = b
+        b = t
+    }
+    return a
+}
+fun simplify(arg1: Int, arg2: Int) {
+    let n = arg1
+    let d = arg2
+    let g = ""
+    g = gcd(n, d)
+    n = n / (g as Int)
+    d = d / (g as Int)
+    if d < 0 {
+        n = -n
+        d = -d
+    }
+    echo("{n}/{d}")
+}
+simplify(84, -36)
+simplify(0, 5)
+simplify(13, 1)
+simplify(-10, 4)

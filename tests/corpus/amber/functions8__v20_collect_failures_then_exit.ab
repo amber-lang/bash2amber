@@ -1,0 +1,10 @@
+trust $ step_a() \{ echo "a"; } $
+trust $ step_b() \{ echo "b" >&2; return 1; } $
+trust $ step_c() \{ echo "c"; return 1; } $
+let failures = [Text]
+for step in ["step_a", "step_b", "step_c"] {
+    trust $ "\${nameof(step)}" || {nameof(failures)}+=("\${nameof(step)}") $
+}
+trust $ echo "failed: \$\{{nameof(failures)}[*]:-none}" $
+trust $ (( \$\{#{nameof(failures)}[@]} == 0 )) $
+echo("exit follows")

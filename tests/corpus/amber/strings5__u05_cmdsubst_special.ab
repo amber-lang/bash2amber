@@ -1,0 +1,5 @@
+let v = trust $ printf 'a\\tb\\\\c \$d "e"\\n' $
+echo(v)
+trust $ printf '%s|\\n' "\${nameof(v)}" $
+let n = trust $ echo '*.txt' $
+echo(n)

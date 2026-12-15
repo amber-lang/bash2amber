@@ -1,0 +1,7 @@
+let sentence = "  many   spaces  here  "
+let words = [Text]
+trust $ read -ra {nameof(words)} <<< "\${nameof(sentence)}" $
+trust $ echo "\$\{#{nameof(words)}[@]}: \$\{{nameof(words)}[*]}" $
+trust $ echo "last: \$\{{nameof(words)}[\$\{#{nameof(words)}[@]}-1]}" $
+trust $ echo "first: \$\{{nameof(words)}[0]}" $
+exit(status())

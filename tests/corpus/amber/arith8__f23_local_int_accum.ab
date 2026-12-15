@@ -1,0 +1,5 @@
+trust $ tally() \{ local -i total=0 k; for k in "\$@"; do total+=k; total+=\$(( k * 10 )); done; echo "\$total"; } $
+trust $ t=\$(tally 1 2 3) $
+trust $ echo "t=\$t" $
+trust $ echo "k=\$\{k-unset}" $
+exit(status())

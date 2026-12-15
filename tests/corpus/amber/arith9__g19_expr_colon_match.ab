@@ -1,0 +1,7 @@
+let v = "file123.txt"
+let n = trust $ expr "\${nameof(v)}" : '[a-z]*\\([0-9]*\\)' $
+echo("num={n}")
+trust $ expr "\${nameof(v)}" : '.*\\.txt' $
+echo("st={status()}")
+trust $ expr 12 : '[0-9]*' $
+exit(status())

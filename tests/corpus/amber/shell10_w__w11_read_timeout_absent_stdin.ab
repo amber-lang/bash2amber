@@ -1,0 +1,6 @@
+trust $ read -t 1 -r line $
+if status() == 0 {
+    trust $ echo "got \$line" $
+} else {
+    echo("no input rc={status()}")
+}

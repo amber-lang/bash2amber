@@ -1,0 +1,11 @@
+trust $ \{ ( false; echo "in subshell not reached" ) || echo "subshell failed caught"; } $
+trust $ x=\$(false) || echo "cmdsub caught" $
+echo("ok after")
+fun f(): Null? {
+    fail 3
+}
+trust f()
+if status() != 0 {
+    echo("f returned {status()}")
+}
+echo("done")

@@ -1,0 +1,25 @@
+let lockdir = trust $ mktemp -d $
+let lockfile = "{lockdir}/job.lock"
+trust $ acquire() \{ local owner=\$1; set -o noclobber; if \{ echo "\$owner" > "\${nameof(lockfile)}"; } 2>/dev/null; then set +o noclobber; return 0; fi; set +o noclobber; echo "lock busy, held by \$(cat "\${nameof(lockfile)}")" >&2; return 1; } $
+trust $ release() \{ rm -f "\${nameof(lockfile)}"; echo "released"; } $
+trust $ cleanup() \{ release; rm -rf "\${nameof(lockdir)}"; } $
+trust $ trap cleanup EXIT $
+trust $ acquire "job-A" $
+if status() == 0 {
+    echo("job-A got the lock")
+} else {
+    echo("job-A could not lock")
+}
+trust $ acquire "job-B" $
+if status() == 0 {
+    echo("job-B got the lock")
+} else {
+    echo("job-B could not lock (status {status()})")
+}
+trust $ [ -f "\${nameof(lockfile)}" ] && echo "lock file contains: \$(cat "\${nameof(lockfile)}")" $
+trust $ release $
+trust $ acquire "job-C" $
+if status() == 0 {
+    echo("job-C got the lock after release")
+}
+echo("done")

@@ -1,0 +1,6 @@
+let a = [Text]
+for i in [1, 2] {
+    a[i] = "{i}"
+}
+trust $ echo "\$\{{nameof(a)}[*]}" $
+exit(status())

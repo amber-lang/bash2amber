@@ -1,0 +1,7 @@
+let counts = [0, 0, 0]
+for x in [1, 2, 2, 0, 1, 2, 2] {
+    trust $ (( {nameof(counts)}[{nameof(x)}]++ )) $
+}
+for i in [0, 1, 2] {
+    trust $ echo "\${nameof(i)} -> \$\{{nameof(counts)}[{nameof(i)}]}" $
+}

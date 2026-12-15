@@ -1,0 +1,14 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ mkdir data $
+trust $ head -c 1000 /dev/zero > data/a.bin $
+trust $ head -c 2500 /dev/zero > data/b.bin $
+trust $ head -c 500 /dev/zero > data/c.bin $
+let size = trust $ du -sb data | cut -f1 $
+echo("bytes={size}")
+trust $ [ "\${nameof(size)}" -ge 4000 ] $
+if status() == 0 {
+    echo("big dir")
+}
+trust $ du -sb data/* | sort -n | awk '\{ print \$2, \$1 }' $
+trust rm(d, true, true)

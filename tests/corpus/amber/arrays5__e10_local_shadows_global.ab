@@ -1,0 +1,8 @@
+let items = ["global1", "global2"]
+fun show() {
+    let items_2 = ["local1", "local2", "local3"]
+    trust $ echo "inside: \$\{#{nameof(items_2)}[@]} \$\{{nameof(items_2)}[*]}" $
+}
+show()
+trust $ echo "outside: \$\{#{nameof(items)}[@]} \$\{{nameof(items)}[*]}" $
+exit(status())

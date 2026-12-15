@@ -1,0 +1,4 @@
+trust $ show() \{ echo "count=\$#"; echo "first=\$1 tenth=\$\{10} last=\$\{!#}"; echo "all=\$*"; } $
+trust $ show a b c d e f g h i j k l $
+trust $ show "x y" "" z $
+exit(status())

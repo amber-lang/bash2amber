@@ -1,0 +1,3 @@
+let n = 7
+trust $ [[ {nameof(n)} -eq 7 ]] && echo F $
+exit(status())

@@ -1,0 +1,11 @@
+trust $ command -v ls >/dev/null $
+if status() == 0 {
+    echo("ls found")
+}
+trust $ command -v no_such_cmd_xyz || echo "not found" $
+trust $ type -t echo $
+trust $ type -t if $
+trust $ f() \{ :; } $
+trust $ type -t f $
+trust $ command -v f $
+exit(status())

@@ -1,0 +1,6 @@
+trust $ declare -A calls $
+trust $ score() \{ local -A cache=(); local k; for k in "\$@"; do if [[ -z \$\{cache[\$k]} ]]; then cache[\$k]=\$\{#k}; calls[\$k]=\$(( \$\{calls[\$k]:-0} + 1 )); fi; done; echo "local keys: \$\{#cache[@]}"; } $
+trust $ score ab cde ab $
+trust $ score cde $
+trust $ echo "calls ab=\$\{calls[ab]} cde=\$\{calls[cde]}" $
+exit(status())

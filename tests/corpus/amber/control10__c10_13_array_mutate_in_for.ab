@@ -1,0 +1,17 @@
+let queue = ["one", "two", "three"]
+for item in queue {
+    echo("proc {item}")
+    if item == "two" {
+        queue += ["four"]
+    }
+}
+echo("count={len(queue)}")
+let i = 0
+while true {
+    trust $ \{ (( {nameof(i)} < \$\{#{nameof(queue)}[@]} )); } $
+    if status() != 0 { break }
+    trust $ [[ \$\{{nameof(queue)}[{nameof(i)}]} == three ]] && \{ {nameof(queue)}=("\$\{{nameof(queue)}[@]:0:{nameof(i)}}" "\$\{{nameof(queue)}[@]:{nameof(i)}+1}"); continue; } $
+    i = i + 1
+}
+trust $ echo "\$\{{nameof(queue)}[*]}" $
+exit(status())

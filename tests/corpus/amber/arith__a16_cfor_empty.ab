@@ -1,0 +1,14 @@
+let i = 5
+while i < 3 {
+    echo("never {i}")
+    i = i + 1
+}
+echo("after empty")
+while true {
+    trust $ break $
+}
+let n = 0
+while n < 3 {
+    n = n + 1
+}
+echo("n={n}")

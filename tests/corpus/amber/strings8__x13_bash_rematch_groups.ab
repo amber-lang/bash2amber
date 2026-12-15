@@ -1,0 +1,8 @@
+for line in ["key1=val_a", "bad line", "k2 = v2"] {
+    trust $ [[ \${nameof(line)} =~ ^([a-z0-9]+)[[:space:]]*=[[:space:]]*(.*)\$ ]] $
+    if status() == 0 {
+        trust $ echo "k=\$\{BASH_REMATCH[1]} v=\$\{BASH_REMATCH[2]}" $
+    } else {
+        echo("no match: {line}")
+    }
+}

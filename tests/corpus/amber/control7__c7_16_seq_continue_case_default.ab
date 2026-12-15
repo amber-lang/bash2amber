@@ -1,0 +1,4 @@
+let total = 0
+trust $ for i in \$(seq 0 9); do case \$i in 0|5) continue ;; 7) echo "seven"; break ;; *) {nameof(total)}=\$(({nameof(total)} + i)) ;; esac; echo "i=\$i total=\${nameof(total)}"; done $
+echo("final total={total}")
+exit(total % 256)

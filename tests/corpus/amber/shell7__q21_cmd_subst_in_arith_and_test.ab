@@ -1,0 +1,11 @@
+trust $ [ "\$(printf 'abc' | wc -c)" -gt 2 ] $
+if status() == 0 {
+    echo("long")
+}
+trust $ \{ (( \$(printf '7\\n' | head -1) > 5 )); } $
+if status() == 0 {
+    echo("big")
+}
+let limit = trust $ echo 3 $
+trust $ for i in \$(seq 1 "\${nameof(limit)}"); do echo "i=\$i"; done $
+exit(status())

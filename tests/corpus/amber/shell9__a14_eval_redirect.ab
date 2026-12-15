@@ -1,0 +1,14 @@
+trust $ d=\$(mktemp -d) $
+trust $ cd "\$d" || exit 1 $
+trust $ target="result.log" $
+trust $ cmd="printf 'evaluated\\n' > \$target" $
+trust $ eval "\$cmd" $
+trust $ cat "\$target" $
+trust $ name=greeting $
+trust $ val=hi $
+trust $ eval "\$name=\\\$val-there" $
+trust $ echo "\$greeting" $
+trust $ eval "echo \\\$\{\$name}" $
+trust cd("/")
+trust $ rm -rf "\$d" $
+exit(status())

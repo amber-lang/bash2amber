@@ -1,0 +1,8 @@
+let items = ["apple", "banana", "cherry"]
+trust $ printf '%s\\n' "\$\{{nameof(items)}[@]}" $
+trust $ printf '%s-' "\$\{{nameof(items)}[@]}" $
+echo("")
+trust $ printf '[%s]' "\$\{{nameof(items)}[@]}" "\$\{{nameof(items)}[0]}" $
+echo("")
+trust $ printf '%s %s\\n' "\$\{{nameof(items)}[@]}" $
+exit(status())

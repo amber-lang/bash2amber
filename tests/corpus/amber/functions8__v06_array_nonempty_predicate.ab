@@ -1,0 +1,13 @@
+let ITEMS = [Text]
+trust $ has_items() \{ [ "\$\{#{nameof(ITEMS)}[@]}" -gt 0 ]; } $
+fun report() {
+    trust $ has_items $
+    if status() == 0 {
+        echo("have {len(ITEMS)}")
+    } else {
+        echo("empty")
+    }
+}
+report()
+ITEMS += ["one", "two"]
+report()

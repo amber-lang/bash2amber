@@ -1,0 +1,3 @@
+let data = trust $ printf 'one\\0two words\\0three\\0' $
+trust $ while IFS= read -r -d '' item; do echo "<\$item>"; done < <(printf '%s' "\${nameof(data)}") $
+echo("rc={status()}")

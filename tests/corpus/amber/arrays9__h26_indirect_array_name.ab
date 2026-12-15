@@ -1,0 +1,6 @@
+trust $ arr=(p q r) $
+trust $ ref='arr[@]' $
+trust $ echo "\$\{!ref}" $
+trust $ name=arr $
+trust $ echo "\$\{!name}" $
+exit(status())

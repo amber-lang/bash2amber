@@ -1,0 +1,5 @@
+let r = 2
+trust $ arr[{nameof(r)} * 4]=x $
+trust $ arr[1]=y $
+trust $ echo "\$\{arr[8]} \$\{arr[1]} \$\{#arr[@]}" $
+exit(status())

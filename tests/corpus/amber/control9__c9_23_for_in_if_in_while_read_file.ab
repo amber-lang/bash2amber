@@ -1,0 +1,6 @@
+let f = trust $ mktemp $
+trust $ printf 'a b\\nc d e\\n\\nf\\n' > "\${nameof(f)}" $
+let n = 0
+trust $ while read -r -a words; do {nameof(n)}=\$(({nameof(n)}+1)); if [ \$\{#words[@]} -eq 0 ]; then continue; fi; for w in "\$\{words[@]}"; do if [[ \$w == d ]]; then echo "found d on \${nameof(n)}"; break 2; fi; done; done < "\${nameof(f)}" $
+trust rm(f, false, true)
+echo("n={n}")

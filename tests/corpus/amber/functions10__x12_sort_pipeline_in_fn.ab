@@ -1,0 +1,5 @@
+trust $ sorted_unique() \{ printf '%s\\n' "\$@" | sort -u; } $
+let names = ["pear", "apple", "pear", "banana", "apple"]
+trust $ sorted_unique "\$\{{nameof(names)}[@]}" $
+trust $ echo "count: \$(sorted_unique "\$\{{nameof(names)}[@]}" | wc -l)" $
+exit(status())

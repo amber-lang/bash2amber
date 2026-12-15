@@ -1,0 +1,8 @@
+let CFG_HOME = ""
+trust $ cfg() \{ echo "\$\{{nameof(CFG_HOME)}:-/etc/app}"; } $
+trust $ : "\$\{LABEL:=\$(cfg)-main}" $
+trust $ echo "\$LABEL" $
+trust $ unset LABEL $
+let LABEL = ""
+trust $ {nameof(LABEL)}=\$\{{nameof(LABEL)}:-"none given"} $
+echo("[{LABEL}]")

@@ -1,0 +1,4 @@
+trust $ emit() \{ printf '%s\\n' one two three; } $
+let count = 0
+trust $ emit | while read -r w; do {nameof(count)}=\$(({nameof(count)} + 1)); echo "saw \$w"; done $
+echo("count={count}")

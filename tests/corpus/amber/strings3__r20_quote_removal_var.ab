@@ -1,0 +1,8 @@
+trust $ q='"quoted"' $
+trust $ echo \$q $
+trust $ echo "\$q" $
+trust $ eval "echo \$q" $
+trust $ s="it's" $
+trust $ echo "\$s" $
+trust $ printf '%s\\n' "a'b" 'c"d' $
+exit(status())

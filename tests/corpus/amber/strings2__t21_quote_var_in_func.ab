@@ -1,0 +1,7 @@
+fun wrap(v: Text) {
+    trust $ printf '%s\\n' "\\"\${nameof(v)}\\"" $
+    trust $ printf '%s\\n' ''"\\\\"''"\${nameof(v)}"''"\\\\"'' $
+    echo("'{v}'")
+}
+wrap("a b")
+wrap("x\\y")

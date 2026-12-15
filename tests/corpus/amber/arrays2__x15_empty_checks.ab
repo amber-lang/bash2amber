@@ -1,0 +1,14 @@
+let empty = [Text]
+if len(empty) == 0 {
+    echo("empty array")
+}
+trust $ [[ -z "\$\{{nameof(empty)}[*]}" ]] $
+if status() == 0 {
+    echo("joined empty")
+}
+for x in empty {
+    echo("never {x}")
+}
+empty += ["first"]
+trust $ echo "now \$\{#{nameof(empty)}[@]}: \$\{{nameof(empty)}[0]}" $
+exit(status())

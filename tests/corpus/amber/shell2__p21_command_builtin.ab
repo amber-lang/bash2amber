@@ -1,0 +1,5 @@
+trust $ echo() \{ printf 'wrapped: %s\\n' "\$*"; } $
+echo("one")
+trust $ command echo two $
+trust $ builtin echo three $
+exit(status())

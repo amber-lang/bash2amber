@@ -1,0 +1,4 @@
+trust $ shopt -s extglob $
+trust $ touch x.c x.h $
+trust $ echo @(x.c|x.h) $
+exit(status())

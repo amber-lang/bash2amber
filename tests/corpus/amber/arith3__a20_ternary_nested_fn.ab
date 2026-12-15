@@ -1,0 +1,9 @@
+trust $ sign() \{ local n=\$1; echo \$(( n > 0 ? 1 : n < 0 ? -1 : 0 )); } $
+for v in [4, -9, 0] {
+    trust $ echo "\${nameof(v)}:\$(sign \${nameof(v)})" $
+}
+fun pick(arg1: Int, arg2: Int, arg3: Int) {
+    echo(arg1 != 0 then arg2 else arg3)
+}
+pick(1, 100, 200)
+pick(0, 100, 200)

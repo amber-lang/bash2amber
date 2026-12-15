@@ -1,0 +1,6 @@
+trust $ check() \{ [ "\$1" = ok ]; } $
+trust $ run() \{ check "\$1" || \{ echo "bad: \$1"; return 4; }; echo "good: \$1"; } $
+trust $ run ok $
+echo("s={status()}")
+trust $ run no $
+echo("s={status()}")

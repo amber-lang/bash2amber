@@ -1,0 +1,10 @@
+fun big(): Null? {
+    fail 300
+}
+fun neg(): Null? {
+    fail 255
+}
+trust big()
+echo("big={status()}")
+trust neg()
+echo("neg={status()}")

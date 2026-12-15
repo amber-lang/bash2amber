@@ -1,0 +1,6 @@
+trust $ normalize() \{ local input=\$1; local absolute=0; [[ \$input == /* ]] && absolute=1; local -a stack=(); local IFS=/; local part; for part in \$input; do case \$part in ''|.) continue ;; ..) if (( \$\{#stack[@]} > 0 )) && [[ \$\{stack[-1]} != .. ]]; then unset 'stack[-1]'; else if (( ! absolute )); then stack+=(".."); fi; fi ;; *) stack+=("\$part") ;; esac; done; local out; out=\$(IFS=/; echo "\$\{stack[*]}"); if (( absolute )); then echo "/\$out"; else if [[ -z \$out ]]; then echo "."; else echo "\$out"; fi; fi; } $
+trust $ dirname_of() \{ local p=\$1; p=\$\{p%/}; if [[ \$p != */* ]]; then echo "."; else echo "\$\{p%/*}"; fi; } $
+let tests = ["/usr//local/./bin/../lib/", "a/b/../../../c", "./", "/../../etc/passwd", "foo/bar/baz/.."]
+for t in tests {
+    trust $ printf '%-28s -> %-16s dir=%s\\n' "\${nameof(t)}" "\$(normalize "\${nameof(t)}")" "\$(dirname_of "\${nameof(t)}")" $
+}

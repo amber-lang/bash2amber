@@ -1,0 +1,9 @@
+trust $ readonly OK=0 E_BAD=10 $
+trust $ readonly MAX=3 $
+trust $ f() \{ if [ "\$1" -gt \$MAX ]; then return \$E_BAD; fi; return \$OK; } $
+trust $ f 5 $
+echo("s={status()}")
+trust $ f 1 $
+echo("s={status()}")
+trust $ echo "\$MAX \$E_BAD" $
+exit(status())

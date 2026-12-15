@@ -1,0 +1,23 @@
+trust $ set -u $
+fun process(arg1: Text): Null? {
+    let item = arg1
+    while true {
+        if item == "retry" {
+            echo("retrying")
+            item = "ok"
+            $ continue $ failed(code) { exit(code) }
+        }
+        if item == "ok" {
+            echo("ok done")
+            return null
+        }
+        echo("unreachable")
+        fail 9
+    }
+}
+process("retry") failed(code) { exit(code) }
+process("ok") failed(code) { exit(code) }
+trust process("bad")
+if status() != 0 {
+    echo("bad rc={status()}")
+}

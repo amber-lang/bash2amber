@@ -1,0 +1,3 @@
+trust $ echo a=~/bin $
+trust $ echo x:~/y $
+exit(status())

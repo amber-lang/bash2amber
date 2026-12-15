@@ -1,0 +1,7 @@
+let i = ""
+trust $ for {nameof(i)} in \{1..10..3}; do echo -n "\${nameof(i)} "; done $
+echo("")
+trust $ for c in \{a..e}; do [[ \$c == c ]] && continue; echo -n "\$c"; done $
+echo("")
+trust $ for {nameof(i)} in \{5..1}; do (( {nameof(i)} % 2 == 0 )) || continue; echo "odd-skip \${nameof(i)}"; done $
+exit(status())

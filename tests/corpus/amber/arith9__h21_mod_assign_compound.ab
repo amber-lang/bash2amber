@@ -1,0 +1,7 @@
+let x = 17
+x = x % 5
+let y = x
+trust $ (( {nameof(y)} <<= 3 )) $
+trust $ (( {nameof(y)} |= 1 )) $
+trust $ (( {nameof(y)} &= 0xf )) $
+echo("x={x} y={y}")

@@ -1,0 +1,48 @@
+trust $ ROOT=\$(mktemp -d) $
+trust $ trap 'rm -rf "\$ROOT"' EXIT $
+trust $ cd "\$ROOT" || exit 1 $
+trust $ mkdir -p versions bin $
+fun install_version(v: Text) {
+    trust $ [[ -d versions/\${nameof(v)} ]] $
+    if status() == 0 {
+        echo("already installed: {v}")
+        return null
+    }
+    trust $ mkdir -p "versions/\${nameof(v)}/bin" $
+    trust $ printf '#!/bin/sh\\necho tool %s\\n' "\${nameof(v)}" > "versions/\${nameof(v)}/bin/tool" $
+    trust $ chmod +x "versions/\${nameof(v)}/bin/tool" $
+    echo("installed {v}")
+}
+trust $ use_version() \{ local v=\$1; [[ -d versions/\$v ]] || \{ echo "no such version: \$v" >&2; return 1; }; ln -sfn "../versions/\$v" current; echo "now using \$v"; } $
+fun list_versions() {
+    let d = ""
+    trust $ for {nameof(d)} in versions/*/; do {nameof(d)}=\$\{{nameof(d)}%/}; {nameof(d)}=\$\{{nameof(d)}#versions/}; if [[ -L current && \$(readlink current) == "../versions/\${nameof(d)}" ]]; then echo "* \${nameof(d)}"; else echo "  \${nameof(d)}"; fi; done $
+}
+fun prune(arg1: Int) {
+    let keep = arg1
+    let dirs = [Text]
+    let i = ""
+    trust $ mapfile -t {nameof(dirs)} < <(ls versions | sort -V) $
+    let total = "{len(dirs)}"
+    i = "0"
+    while (i as Int) < (total as Int) - keep {
+        trust $ rm -rf "versions/\$\{{nameof(dirs)}[{nameof(i)}]}" $
+        trust $ echo "pruned \$\{{nameof(dirs)}[{nameof(i)}]}" $
+        i = "{(i as Int) + 1}"
+    }
+}
+install_version("1.2.0")
+install_version("1.10.0")
+install_version("1.9.3")
+install_version("2.0.0")
+install_version("1.2.0")
+trust $ use_version 1.10.0 $
+trust $ use_version 9.9.9 || echo "failed as expected" $
+list_versions()
+prune(2)
+list_versions()
+trust $ [[ -L current ]] $
+if status() == 0 {
+    trust $ ./current/bin/tool $
+    trust $ echo "link target: \$(readlink current)" $
+}

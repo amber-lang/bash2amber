@@ -1,0 +1,6 @@
+fun f(): Int {
+    let n = 9
+    return trust $ echo \$(( 10#\${nameof(n)} )) $ as Int
+}
+let v = f()
+echo("v={v}")

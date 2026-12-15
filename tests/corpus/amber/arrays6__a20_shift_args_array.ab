@@ -1,0 +1,9 @@
+let args = [Text]
+trust $ {nameof(args)}=("\$@") $
+while true {
+    trust $ \{ (( \$\{#{nameof(args)}[@]} > 0 )); } $
+    if status() != 0 { break }
+    trust $ echo "arg: \$\{{nameof(args)}[0]}" $
+    trust $ {nameof(args)}=("\$\{{nameof(args)}[@]:1}") $
+}
+echo("done {len(args)}")

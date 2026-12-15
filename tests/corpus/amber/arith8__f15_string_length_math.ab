@@ -1,0 +1,10 @@
+let s = "abcdefg"
+let n = 0
+trust $ {nameof(n)}=\$(( \$\{#{nameof(s)}} * 2 )) $
+echo(n)
+let m = trust $ expr \$\{#{nameof(s)}} - 3 $
+echo(m)
+trust $ [ \$\{#{nameof(s)}} -gt 5 ] && (( \$\{#{nameof(s)}} % 2 == 1 )) $
+if status() == 0 {
+    echo("odd long")
+}

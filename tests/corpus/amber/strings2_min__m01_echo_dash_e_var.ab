@@ -1,0 +1,3 @@
+let v = "-e"
+trust $ echo "\${nameof(v)}" $
+exit(status())

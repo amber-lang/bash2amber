@@ -1,0 +1,13 @@
+trust $ ! grep -q zzz <<< "abc" $
+echo("neg1={status()}")
+trust $ ! [ 1 -eq 2 ] $
+echo("neg2={status()}")
+trust $ [[ "abc" =~ ^a ]] $
+if status() != 0 {
+    echo("bad")
+} else {
+    echo("good")
+}
+trust $ ! echo x | grep -q y && echo "neg-pipe-ok" $
+trust $ ! false $
+echo("neg3={status()}")

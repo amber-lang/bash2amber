@@ -1,0 +1,13 @@
+let input = ["b", "a", "b", "c", "a", "d"]
+trust $ declare -A seen $
+let unique = [Text]
+for x in input {
+    trust $ [[ -z \$\{seen[\${nameof(x)}]} ]] $
+    if status() == 0 {
+        trust $ seen[\${nameof(x)}]=1 $
+        unique += [x]
+    }
+}
+trust $ echo "unique: \$\{{nameof(unique)}[*]}" $
+trust $ echo "distinct keys: \$\{#seen[@]}" $
+exit(status())

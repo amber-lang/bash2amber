@@ -1,0 +1,7 @@
+let arr = ["one", "two", "three", "four", "five"]
+trust $ printf '%s,' "\$\{{nameof(arr)}[@]:1:2}" $
+echo("")
+trust $ printf '[%s]\\n' "\$\{{nameof(arr)}[@]: -2}" $
+trust $ set -- a b c d $
+trust $ printf '<%s>' "\$\{@:2}" $
+echo("")

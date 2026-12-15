@@ -1,0 +1,5 @@
+let s = "abcdefgh"
+trust $ echo "\$\{{nameof(s)}:0:-3}" $
+trust $ echo "\$\{{nameof(s)}: -4:-1}" $
+trust $ echo "\$\{{nameof(s)}:2:-6}|" $
+exit(status())

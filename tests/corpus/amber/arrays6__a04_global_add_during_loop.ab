@@ -1,0 +1,15 @@
+let queue = ["one", "two"]
+fun add_item(arg1: Text) {
+    queue += [arg1]
+}
+let count = 0
+for item in queue {
+    count = count + 1
+    echo("visit {item}")
+    if item == "one" {
+        add_item("three")
+    }
+}
+echo("count={count} total={len(queue)}")
+trust $ echo "last=\$\{{nameof(queue)}[-1]}" $
+exit(status())

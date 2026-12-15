@@ -1,0 +1,5 @@
+let name = "World"
+trust $ cat <<<'Raw \$name and \$(echo no)' $
+trust $ cat <<<"indented \${nameof(name)}
+second line" $
+exit(status())

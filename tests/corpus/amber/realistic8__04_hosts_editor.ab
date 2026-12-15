@@ -1,0 +1,39 @@
+$ hosts=\$(mktemp) $ failed(code) { exit(code) }
+$ trap 'rm -f "\$hosts"' EXIT $ failed(code) { exit(code) }
+$ printf '%s\\n' "127.0.0.1 localhost" "10.0.0.5 db.local" "10.0.0.6 cache.local" > "\$hosts" $ failed(code) { exit(code) }
+fun set_host(arg1: Text, arg2: Text) {
+    let ip = arg1
+    let name = arg2
+    let tmp = ""
+    tmp = $ mktemp $ failed(code) { exit(code) }
+    $ awk -v name="\${nameof(name)}" '\$2 != name' "\$hosts" > "\${nameof(tmp)}" $ failed(code) { exit(code) }
+    $ printf '%s %s\\n' "\${nameof(ip)}" "\${nameof(name)}" >> "\${nameof(tmp)}" $ failed(code) { exit(code) }
+    $ mv "\${nameof(tmp)}" "\$hosts" $ failed(code) { exit(code) }
+}
+fun remove_host(name: Text) {
+    let before = ""
+    let after = ""
+    before = $ wc -l < "\$hosts" $ failed(code) { exit(code) }
+    $ sed -i.bak "/[[:space:]]\${nameof(name)}\\\$/d" "\$hosts" $ failed(code) { exit(code) }
+    $ rm -f "\$hosts.bak" $ failed(code) { exit(code) }
+    after = $ wc -l < "\$hosts" $ failed(code) { exit(code) }
+    echo("removed {(before as Int) - (after as Int)} line(s) for {name}")
+}
+set_host("10.0.0.7", "db.local")
+set_host("10.0.0.9", "api.local")
+set_host("10.0.0.9", "api.local")
+remove_host("cache.local")
+remove_host("nothere.local")
+echo("--- contents")
+$ cat "\$hosts" $ failed(code) { exit(code) }
+echo("--- lookup")
+let ip = ""
+for h in ["db.local", "api.local", "cache.local"] {
+    trust $ {nameof(ip)}=\$(awk -v n="\${nameof(h)}" '\$2 == n \{print \$1; exit}' "\$hosts") $
+    if status() == 0 {
+        $ echo "\${nameof(h)} -> \$\{{nameof(ip)}:-none}" $ failed(code) { exit(code) }
+    } else {
+        echo("{h} -> missing")
+    }
+}
+$ echo "total: \$(grep -c . "\$hosts")" $ failed(code) { exit(code) }

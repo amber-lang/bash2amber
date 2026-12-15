@@ -1,0 +1,10 @@
+let f = "report-final.pdf"
+let ext = ""
+trust $ {nameof(ext)}=\$\{{nameof(f)}##*.} $
+let base = ""
+trust $ {nameof(base)}=\$\{{nameof(f)}%.*} $
+echo("{base} / {ext}")
+trust $ echo "\$\{{nameof(f)}:(-3)}" $
+trust $ echo "\$\{{nameof(f)}:0:6}" $
+trust $ echo "\$\{{nameof(f)}: -4:2}" $
+exit(status())

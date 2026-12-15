@@ -1,0 +1,27 @@
+import { ends_with } from "std/text"
+
+fun bash_glob_match(text: Text, pattern: Text): Bool {
+    trust $ [[ "{text}" == {pattern} ]] $
+    return status() == 0
+}
+
+fun f(s: Text) {
+    if {
+        ends_with(s, ".txt") or ends_with(s, ".md") {
+            echo("doc: {s}")
+        }
+        bash_glob_match(s, "[0-9]*") {
+            echo("num: {s}")
+        }
+        s == "" {
+            echo("empty")
+        }
+        else {
+            echo("other: {s}")
+        }
+    }
+}
+f("notes.md")
+f("7up")
+f("")
+f("x y")

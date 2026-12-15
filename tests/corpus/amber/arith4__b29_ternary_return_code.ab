@@ -1,0 +1,13 @@
+fun check(arg1: Int): Null? {
+    fail arg1 > 5 then 0 else 1
+}
+for v in [3, 9] {
+    trust check(v)
+    if status() == 0 {
+        echo("{v} ok")
+    } else {
+        echo("{v} small")
+    }
+}
+trust $ echo "rc=\$(( {0} + 10 ))" $
+exit(status())

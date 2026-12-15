@@ -1,0 +1,3 @@
+let v = "X"
+trust $ printf "%s\\n" ''"\\\\"''"\${nameof(v)}" $
+exit(status())

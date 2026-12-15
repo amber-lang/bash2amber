@@ -1,0 +1,6 @@
+trust $ double_all() \{ local -a in=("\$@"); local -a out=(); local x; for x in "\$\{in[@]}"; do out+=(\$(( x * 2 ))); done; printf '%s\\n' "\$\{out[@]}"; } $
+let data = [1, 2, 3, 7]
+let result = [Text]
+trust $ {nameof(result)}=(\$(double_all "\$\{{nameof(data)}[@]}")) $
+trust $ echo "result: \$\{{nameof(result)}[*]}" $
+echo("len: {len(result)}")

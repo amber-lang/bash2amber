@@ -1,0 +1,10 @@
+let lines_var = trust $ printf '%s\\n' "x 1" "y 2" "z 3" $
+let pairs = [Text]
+trust $ while read -r k v; do {nameof(pairs)}+=("\$k=\$v"); done <<< "\${nameof(lines_var)}" $
+for p in pairs {
+    echo(p)
+}
+let nums = [Text]
+trust $ {nameof(nums)}=(\$(printf '%s\\n' "\$\{{nameof(pairs)}[@]}" | cut -d= -f2)) $
+trust $ echo "sum_len=\$\{#{nameof(nums)}[@]} first=\$\{{nameof(nums)}[0]}" $
+exit(status())

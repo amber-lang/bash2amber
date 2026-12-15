@@ -1,0 +1,13 @@
+let v = "hello"
+echo("v={v}")
+v = "12"
+echo((v as Int) + 1)
+v = "{(v as Int) * 2}"
+echo("v={v}")
+if (v as Int) > 20 {
+    echo("big")
+}
+v = "abc"
+echo("v={v}")
+v = "7"
+echo((v as Int) % 4)

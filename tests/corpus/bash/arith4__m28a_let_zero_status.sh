@@ -1,0 +1,3 @@
+#!/bin/bash
+let "x = 0"
+echo "st=$?"

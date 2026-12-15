@@ -1,0 +1,8 @@
+let buf = ""
+fun append(arg1: Text) {
+    trust $ {nameof(buf)}+="\$1"\$'\\n' $
+}
+append("first")
+append("second item")
+trust $ printf '%s' "\${nameof(buf)}" $
+echo("len={len(buf)}")

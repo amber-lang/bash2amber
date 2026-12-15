@@ -1,0 +1,10 @@
+fun show(arg1: Text, arg2: Int) {
+    let name = arg1
+    let n = arg2
+    trust $ cat <<<"Name: \${nameof(name)}
+Count: \${nameof(n)}
+Sum: \$(({nameof(n)} * 2))
+Cmd: \$(echo nested)" $
+}
+show("alice", 4)
+show("bob smith", 10)

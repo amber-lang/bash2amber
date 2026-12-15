@@ -1,0 +1,5 @@
+let x = "global"
+trust $ show() \{ local {nameof(x)}=local; inner; } $
+trust $ inner() \{ echo "\${nameof(x)}"; } $
+trust $ show $
+exit(status())

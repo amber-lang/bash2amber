@@ -1,0 +1,7 @@
+let name = "hello\\nworld"
+trust $ echo "\$\{{nameof(name)}@P}" $
+let x = ""
+trust $ {nameof(x)}=\$'tab\\there' $
+trust $ echo "\$\{{nameof(x)}@E}" $
+trust $ echo "\$\{{nameof(x)}@Q}" $
+exit(status())

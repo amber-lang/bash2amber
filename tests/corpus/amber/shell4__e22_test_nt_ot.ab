@@ -1,0 +1,17 @@
+trust $ echo old > older.txt $
+trust sleep(1)
+trust $ echo new > newer.txt $
+trust $ [ newer.txt -nt older.txt ] $
+if status() == 0 {
+    echo("newer is newer")
+}
+trust $ [ older.txt -ot newer.txt ] $
+if status() == 0 {
+    echo("older is older")
+}
+trust $ [ missing.txt -nt older.txt ] $
+if status() == 0 {
+    echo("bad")
+} else {
+    echo("missing not newer")
+}

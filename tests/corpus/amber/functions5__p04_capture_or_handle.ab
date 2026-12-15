@@ -1,0 +1,10 @@
+trust $ handle() \{ echo "handler got status \$1" >&2; echo "fallback"; } $
+trust $ lookup() \{ case \$1 in alpha) echo "A1" ;; beta) echo "B2" ;; *) return 4 ;; esac; } $
+let out = ""
+for k in ["alpha", "gamma", "beta"] {
+    trust $ {nameof(out)}=\$(lookup "\${nameof(k)}") || {nameof(out)}=\$(handle \$?) $
+    echo("{k} => {out}")
+}
+let val = ""
+trust $ {nameof(val)}=\$(lookup zeta) || echo "failed with \$?" $
+echo("val='{val}'")

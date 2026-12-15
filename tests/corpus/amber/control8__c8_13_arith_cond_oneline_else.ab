@@ -1,0 +1,19 @@
+let x = 7
+if x > 5 {
+    echo("gt5")
+} else {
+    echo("le5")
+}
+if x % 2 != 0 {
+    echo("odd")
+} else {
+    echo("even")
+}
+while x > 0 {
+    x = x - 3
+}
+echo("x={x}")
+while not (x >= 4) {
+    x = x + 2
+}
+echo("x={x}")

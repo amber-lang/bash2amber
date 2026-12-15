@@ -1,0 +1,4 @@
+trust $ run_tool() \{ shift; printf 'arg:[%s]\\n' "\$@"; } $
+trust $ wrapper() \{ run_tool "\$@" -- --literal; } $
+trust $ wrapper -x "a b" c $
+exit(status())

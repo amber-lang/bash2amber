@@ -1,0 +1,7 @@
+trust $ declare -i total=0 $
+trust $ total+=5 $
+trust $ total+=\$((3)) $
+trust $ echo "total=\$total" $
+trust $ total=total*2 $
+trust $ echo "total=\$total" $
+exit(status())

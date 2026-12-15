@@ -1,0 +1,9 @@
+let count = trust $ printf '%s\\n' a b c d | wc -l $
+echo("count={count}")
+let total = (count as Int) * 2 + 1
+echo("total={total}")
+let n = trust $ echo "  42  " | tr -d ' ' $
+echo((n as Int) + 8)
+if (n as Int) > 40 {
+    echo("big")
+}

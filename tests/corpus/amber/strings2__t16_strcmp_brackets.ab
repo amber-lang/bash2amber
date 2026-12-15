@@ -1,0 +1,20 @@
+fun cmp(arg1: Text, arg2: Text) {
+    let a = arg1
+    let b = arg2
+    trust $ [[ "\${nameof(a)}" < "\${nameof(b)}" ]] $
+    if status() == 0 {
+        echo("{a} < {b}")
+    } else {
+        trust $ [[ "\${nameof(a)}" > "\${nameof(b)}" ]] $
+        if status() == 0 {
+            echo("{a} > {b}")
+        } else {
+            echo("{a} == {b}")
+        }
+    }
+}
+cmp("apple", "banana")
+cmp("zebra", "ant")
+cmp("same", "same")
+cmp("", "x")
+cmp("B", "a")

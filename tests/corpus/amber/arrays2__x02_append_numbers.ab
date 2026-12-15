@@ -1,0 +1,12 @@
+let nums = [Text]
+let i = 1
+while i <= 5 {
+    trust $ {nameof(nums)}+=(\$(({nameof(i)} * {nameof(i)}))) $
+    i = i + 1
+}
+let total = 0
+for n in nums {
+    total = total + (n as Int)
+}
+trust $ echo "squares: \$\{{nameof(nums)}[*]}" $
+echo("sum: {total}")

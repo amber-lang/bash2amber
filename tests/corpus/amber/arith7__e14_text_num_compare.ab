@@ -1,0 +1,21 @@
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] $
+if status() == 0 {
+    echo("str: 10 > 9")
+} else {
+    echo("str: 10 <= 9")
+}
+if (a as Int) > (b as Int) {
+    echo("num: 10 > 9")
+} else {
+    echo("num: 10 <= 9")
+}
+let x = "0x1F"
+trust $ echo "hex=\$(( {nameof(x)} ))" 2>/dev/null || echo "no hex" $
+let y = "010"
+trust $ echo "oct=\$(( 10#\${nameof(y)} ))" $
+echo("plain={(y as Int) + 1}")
+let z = " 7 "
+trust $ echo "z=\$(( \$\{{nameof(z)}// /} * 2 ))" $
+exit(status())

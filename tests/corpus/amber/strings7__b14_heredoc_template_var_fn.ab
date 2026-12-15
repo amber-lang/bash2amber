@@ -1,0 +1,6 @@
+trust $ title() \{ printf '%s' "\$\{1^}"; } $
+let name = "widget"
+trust $ cat <<<"Title: \$(title "\${nameof(name)}")
+Count: \$\{#{nameof(name)}}
+Quote: \\"\${nameof(name)}\\" 'literal'" $
+exit(status())

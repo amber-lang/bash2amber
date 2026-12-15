@@ -1,0 +1,2 @@
+let q = trust $ exit 3 $
+echo("d={0}")

@@ -1,0 +1,20 @@
+let n = 0
+let state = "start"
+while not (state == "end") {
+    n = n + 1
+    if state == "start" {
+        state = "mid"
+    } else {
+        if n > 4 {
+            state = "end"
+        } else {
+            if state == "mid" {
+                state = "late"
+            } else {
+                trust $ break $
+            }
+        }
+    }
+    echo("n={n} state={state}")
+}
+echo("final={state} n={n}")

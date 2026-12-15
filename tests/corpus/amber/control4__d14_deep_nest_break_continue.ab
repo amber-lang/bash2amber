@@ -1,0 +1,34 @@
+let c = 0
+for a in [1, 2, 3] {
+    for b in ["x", "y", "z"] {
+        if {
+            b == "y" {
+                for c_2 in [1, 2, 3] {
+                    if "{c_2}" == "2" {
+                        trust $ continue $
+                    }
+                    if "{a}{c_2}" == "33" {
+                        trust $ break 3 $
+                    }
+                    if "{a}" == "2" {
+                        trust $ continue 3 $
+                    }
+                    echo("{a}{b}{c_2}")
+                }
+            }
+            b == "z" {
+                if "{a}" == "1" {
+                    trust $ break $
+                }
+                echo("z{a}")
+            }
+            else {
+                echo("x{a}")
+                trust $ continue $
+            }
+        }
+        echo("post-case {a}{b}")
+    }
+    echo("post-b {a}")
+}
+echo("done")

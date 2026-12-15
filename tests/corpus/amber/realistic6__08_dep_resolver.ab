@@ -1,0 +1,25 @@
+let manifest = "app: web db
+web: http json
+db: json
+http:
+json:
+cli: app log
+log:"
+trust $ declare -A requires $
+let names = [Text]
+trust $ while IFS=: read -r pkg rest; do [ -z "\$pkg" ] && continue; {nameof(names)}+=("\$pkg"); requires[\$pkg]=\$(echo \$rest); done <<< "\${nameof(manifest)}" $
+trust $ declare -A state $
+let out = [Text]
+trust $ visit() \{ local p=\$1 dep; case \$\{state[\$p]:-} in done) return 0 ;; visiting) echo "cycle at \$p" >&2; return 1 ;; esac; state[\$p]=visiting; for dep in \$\{requires[\$p]}; do if [ -z "\$\{requires[\$dep]+x}" ]; then echo "unknown dependency '\$dep' of '\$p'" >&2; return 1; fi; visit "\$dep" || return 1; done; state[\$p]=done; {nameof(out)}+=("\$p"); } $
+let rc = 0
+for n in names {
+    trust $ visit "\${nameof(n)}" || \{ {nameof(rc)}=\$?; break; } $
+}
+trust $ echo "install order: \$\{{nameof(out)}[*]}" $
+echo("count: {len(out)} rc={rc}")
+trust $ requires[json]="app" $
+trust $ state=() $
+out = [Text]
+trust $ visit app $
+echo("after cycle injection rc={status()}")
+exit(rc)

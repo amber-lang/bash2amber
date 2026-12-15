@@ -1,0 +1,8 @@
+let x = 3
+echo(x > 2 then "big" else "small")
+if (x < 2) or (x == 3) {
+    echo("chain ok")
+}
+trust $ \{ (( {nameof(x)}++ )) && echo "post-incr x=\${nameof(x)}"; } $
+trust $ \{ (( {nameof(x)}-- > 100 )) || echo "x=\${nameof(x)}"; } $
+exit(status())

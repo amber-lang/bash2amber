@@ -1,0 +1,11 @@
+let rec = "name:Ann Lee:42::x"
+let f1 = ""
+let f2 = ""
+let f3 = ""
+let f4 = ""
+let f5 = ""
+trust $ IFS=: read -r {nameof(f1)} {nameof(f2)} {nameof(f3)} {nameof(f4)} {nameof(f5)} <<< "\${nameof(rec)}" $
+echo("[{f1}][{f2}][{f3}][{f4}][{f5}]")
+f2 = "changed {f2}"
+trust $ echo "[\${nameof(f2)}] \$\{{nameof(f2)}#changed }" $
+exit(status())

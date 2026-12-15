@@ -1,0 +1,8 @@
+let a = ["one", "two"]
+let b = ["three"]
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]}" "\$\{{nameof(b)}[@]}" four) $
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]//o/0}") $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+trust $ {nameof(a)}=("\$\{{nameof(a)}[@]^^}") $
+trust $ echo "\$\{{nameof(a)}[*]}" $
+exit(status())

@@ -1,0 +1,8 @@
+let total = 0
+trust $ printf '3\\n4\\n5\\n' | while read -r v; do {nameof(total)}=\$(({nameof(total)} + v)); done $
+echo("piped total={total}")
+let found = "none"
+trust $ while read -r v; do if [ "\$v" -eq 4 ]; then {nameof(found)}=\$v; fi; done <<<'3
+4
+5' $
+echo("found={found}")

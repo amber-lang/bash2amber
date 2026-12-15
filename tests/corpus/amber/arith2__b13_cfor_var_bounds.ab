@@ -1,0 +1,14 @@
+let lo = 2
+let hi = lo * 3
+let i = lo
+while i <= hi {
+    trust $ printf '%d ' "\${nameof(i)}" $
+    i = i + 1
+}
+echo("")
+let j = hi * 2
+while j > lo {
+    trust $ printf '%d ' "\${nameof(j)}" $
+    j = j - 2
+}
+echo("")

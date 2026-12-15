@@ -1,0 +1,11 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+for n in ["one", "two", "three", "four"] {
+    trust $ printf '%s\\n' "\${nameof(n)}" "line2" > "\${nameof(n)}.log" $
+}
+trust $ printf 'x' > skip.dat $
+trust $ find . -name '*.log' | sort | xargs wc -l | tail -n 1 $
+trust $ find . -name '*.log' -print0 | sort -z | xargs -0 -n 2 sh -c 'echo "pair: \$1 \$2"' sh $
+trust $ find . -name '*.log' | sort | xargs -I\{} basename \{} .log | tr '\\n' ' ' $
+echo("")
+trust rm(d, true, true)

@@ -1,0 +1,8 @@
+trust $ declare -A stock $
+let item = "apple"
+trust $ stock[\${nameof(item)}]=3 $
+trust $ stock["\${nameof(item)}"]=\$(( \$\{stock[\${nameof(item)}]} + 2 )) $
+trust $ stock[pear]=0 $
+trust $ echo "apple=\$\{stock[apple]} pear=\$\{stock[pear]}" $
+trust $ for k in \$(printf '%s\\n' "\$\{!stock[@]}" | sort); do echo "key \$k"; done $
+exit(status())

@@ -1,0 +1,22 @@
+let commits = "feat(parser): support nested blocks
+fix: handle empty input
+feat!: drop legacy flag syntax
+docs: clarify install steps
+fix(cli): exit 2 on bad option
+chore: bump deps
+perf(lexer): avoid re-scan
+Merge branch dev
+feat(cli): add --json output"
+let version = "2.0.0"
+let features = [Text]
+let fixes = [Text]
+let breaking = [Text]
+let other = 0
+trust $ while IFS= read -r msg; do [[ \$msg == Merge* ]] && continue; if [[ \$msg =~ ^([a-z]+)(\\(([a-z]+)\\))?(!)?:\\ (.*)\$ ]]; then type=\$\{BASH_REMATCH[1]}; scope=\$\{BASH_REMATCH[3]}; bang=\$\{BASH_REMATCH[4]}; subject=\$\{BASH_REMATCH[5]}; line="- \$\{scope:+\$scope: }\$subject"; [[ -n \$bang ]] && {nameof(breaking)}+=("\$line"); case \$type in feat) {nameof(features)}+=("\$line") ;; fix|perf) {nameof(fixes)}+=("\$line") ;; *) (( {nameof(other)}++ )) ;; esac; else (( {nameof(other)}++ )); fi; done <<< "\${nameof(commits)}" $
+trust $ print_section() \{ local title=\$1; shift; (( \$# == 0 )) && return; echo; echo "### \$title"; printf '%s\\n' "\$@"; } $
+echo("# Release {version}")
+trust $ print_section "Breaking changes" "\$\{{nameof(breaking)}[@]}" $
+trust $ print_section "Features" "\$\{{nameof(features)}[@]}" $
+trust $ print_section "Fixes" "\$\{{nameof(fixes)}[@]}" $
+echo("")
+echo("Other commits skipped: {other}")

@@ -1,0 +1,9 @@
+trust $ get_count() \{ printf '%s' "17"; } $
+let n = 0
+trust $ {nameof(n)}=\$(get_count) $
+echo(n + 1)
+if (n >= 10) and (n < 20) {
+    echo("teen-ish")
+}
+trust $ let "{nameof(n)} = {nameof(n)} / 2" && echo "half=\${nameof(n)}" $
+exit(status())

@@ -1,0 +1,6 @@
+echo("one two three")
+echo("one two   three")
+echo("a  b")
+trust $ echo -- dashdash $
+trust $ echo -n -n x $
+echo("")

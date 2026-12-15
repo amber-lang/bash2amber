@@ -1,0 +1,4 @@
+let arr = ["x y", "q\"z"]
+trust $ printf '%s\\n' "\$\{{nameof(arr)}[@]@Q}" $
+trust $ echo "\$\{{nameof(arr)}[0]@a}" $
+exit(status())

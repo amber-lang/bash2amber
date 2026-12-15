@@ -1,0 +1,7 @@
+trust $ echo "\$(( \$(echo 3) * \$(echo 4) + 1 ))" $
+let v = 0
+trust $ {nameof(v)}=\$(( \$(printf '%d' 10) / 3 )) $
+echo("v={v}")
+let total = 0
+trust $ {nameof(total)}=\$(( \$(printf '5\\n6\\n' | wc -l) * 10 )) $
+echo("total={total}")

@@ -1,0 +1,5 @@
+trust $ cmd_add() \{ echo "added"; } $
+fun run_op(arg1: Text) {
+    trust $ "cmd_\$1" $
+}
+run_op("add")

@@ -1,0 +1,12 @@
+let count = 0
+for f in ["a", "b", "c"] {
+    trust $ {nameof(count)}=\$(({nameof(count)}+1)) && echo "item \${nameof(f)} \${nameof(count)}" $
+    if not (f == "b") {
+        echo("not b")
+    }
+}
+echo("still alive")
+if not (false) {
+    echo("or branch")
+}
+echo("end")

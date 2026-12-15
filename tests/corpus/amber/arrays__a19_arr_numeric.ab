@@ -1,0 +1,11 @@
+let squares = [Text]
+for i in 1..=6 {
+    squares[i] = "{i * i}"
+}
+let sum = 0
+for s in squares {
+    sum = sum + (s as Int)
+}
+echo("sum={sum}")
+trust $ echo "elements=\$\{#{nameof(squares)}[@]} first=\$\{{nameof(squares)}[1]} idx=\$\{!{nameof(squares)}[*]}" $
+exit(status())

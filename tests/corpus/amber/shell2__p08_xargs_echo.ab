@@ -1,0 +1,3 @@
+trust $ printf '%s\\n' one two three | xargs echo items: $
+trust $ printf 'a b c' | xargs -n1 echo "[" "]" $
+exit(status())

@@ -1,0 +1,3 @@
+trust $ f() \{ :; } $
+trust $ command -v f $
+echo("rc={status()}")

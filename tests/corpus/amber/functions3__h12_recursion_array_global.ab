@@ -1,0 +1,12 @@
+let result = [Text]
+fun walk(depth: Int) {
+    if depth == 0 {
+        return null
+    }
+    result += ["d{depth}"]
+    walk(depth - 1)
+    result += ["u{depth}"]
+}
+walk(3)
+trust $ echo "\$\{{nameof(result)}[*]}" $
+echo("n={len(result)}")

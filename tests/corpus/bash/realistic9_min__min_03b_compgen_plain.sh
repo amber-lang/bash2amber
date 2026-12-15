@@ -1,0 +1,2 @@
+foo() { :; }
+compgen -A function

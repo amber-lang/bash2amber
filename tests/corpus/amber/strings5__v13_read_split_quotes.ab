@@ -1,0 +1,6 @@
+trust $ line='one "two three" four\\ five' $
+trust $ eval "set -- \$line" $
+trust $ for a in "\$@"; do echo "<\$a>"; done $
+trust $ read -r a b c <<< "\$line" $
+trust $ echo "\$a|\$b|\$c" $
+exit(status())

@@ -1,0 +1,20 @@
+let nums = [2, 4, 4, 4, 5, 5, 7, 9]
+let n = "{len(nums)}"
+let sum = 0
+let x = 0
+for x_item in nums {
+    x = x_item
+    sum = sum + x
+}
+let mean = sum / (n as Int)
+let sq = 0
+for x_2 in nums {
+    let d = x_2 - mean
+    sq = sq + d * d
+}
+let var = sq / (n as Int)
+let sd = 0
+while (sd + 1) * (sd + 1) <= var {
+    sd = sd + 1
+}
+echo("mean={mean} var={var} sd~={sd}")

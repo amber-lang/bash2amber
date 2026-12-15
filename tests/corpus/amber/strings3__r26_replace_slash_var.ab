@@ -1,0 +1,6 @@
+let p = "a/b/c/d"
+trust $ echo "\$\{{nameof(p)}//\\//-}" $
+let pat = "/"
+trust $ echo "\$\{{nameof(p)}//\${nameof(pat)}/_}" $
+trust $ echo "\$\{{nameof(p)}//\\//}" $
+exit(status())

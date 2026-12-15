@@ -1,0 +1,9 @@
+trust $ f=\$(mktemp) $
+trust $ trap 'rm -f "\$f"' EXIT $
+trust $ printf 'first line\\nsecond line\\nthird\\n' > "\$f" $
+trust $ \{ read -r a; read -r b; } < "\$f" $
+trust $ echo "a=\$a b=\$b" $
+trust $ exec 0< "\$f" $
+let c = ""
+trust $ read -r {nameof(c)} $
+echo("c={c}")

@@ -1,0 +1,9 @@
+trust $ pass() \{ return 0; } $
+trust $ fail() \{ return 1; } $
+for t in ["pass", "fail", "pass"] {
+    trust $ \${nameof(t)} && echo "\${nameof(t)} yes" || echo "\${nameof(t)} no" $
+}
+trust $ fail $
+let r = status()
+trust $ pass && fail || echo "rc=\$? r=\${nameof(r)}" $
+exit(status())

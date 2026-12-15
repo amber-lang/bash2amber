@@ -1,0 +1,22 @@
+let a = 10
+let b = 9
+let s = -3
+if a > b {
+    echo("a>b")
+}
+if b >= 9 {
+    echo("b>=9")
+}
+if s < 0 {
+    echo("s<0")
+}
+if not (a != 10) {
+    echo("eq")
+}
+if a <= b {
+    echo("le")
+} else {
+    echo("gt")
+}
+trust $ [ "007" -eq 7 ] && echo "leading zeros equal" $
+exit(status())

@@ -1,0 +1,6 @@
+let up = trust $ echo "mixed Case (text)" | tr '[:lower:]' '[:upper:]' $
+echo(up)
+let x = trust $ echo "a-b_c" | tr -d '_-' $
+echo(x)
+trust $ echo "\$(echo "\${nameof(x)}" | tr 'a-c' 'A-C')" $
+exit(status())

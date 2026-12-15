@@ -1,0 +1,4 @@
+trust $ \{ echo out; echo err >&2; } 2>&1 | sed 's/^/got: /' | sort $
+trust $ ls /nonexistent_zz 2>&1 | cat | wc -l $
+trust $ bash -c 'echo e1 >&2; echo o1' 2>&1 | tr a-z A-Z $
+exit(status())

@@ -1,0 +1,7 @@
+let arr = [3, 14, 15, 92, 6]
+let sum = 0
+for v in arr {
+    sum = sum + v
+}
+trust $ echo "sum=\${nameof(sum)} count=\$\{#{nameof(arr)}[@]} avg=\$(({nameof(sum)} / \$\{#{nameof(arr)}[@]}))" $
+exit(status())

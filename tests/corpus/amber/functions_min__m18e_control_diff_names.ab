@@ -1,0 +1,5 @@
+let v = 5
+fun w() {
+    echo("hi")
+}
+echo(v)

@@ -1,0 +1,5 @@
+let name = "World"
+let out = trust $ cat <<<"Hello, \${nameof(name)}!
+  Indented line" $
+trust $ echo "\${nameof(out)}" | cat -n $
+echo("len={len(out)}")

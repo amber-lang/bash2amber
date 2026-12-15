@@ -1,0 +1,6 @@
+trust $ echo \$(( unset_var + 5 )) $
+trust $ echo \$(( missing * 2 )) $
+trust $ (( undefined_counter++ )) $
+trust $ echo "uc=\$undefined_counter" $
+trust $ echo \$(( \$\{EMPTY_V:-3} + 1 )) $
+exit(status())

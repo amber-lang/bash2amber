@@ -1,0 +1,6 @@
+echo("braces \{ } and \{a,b}")
+echo("bang ! and hash # and tilde ~")
+echo("unicode: héllo wörld ✓ 日本")
+trust $ echo "backtick ` inside" $
+let s = "semi; pipe | amp & gt > lt <"
+echo(s)

@@ -1,0 +1,14 @@
+let x = 12
+let y = 10
+trust $ echo \$(( {nameof(x)} & {nameof(y)} )) $
+trust $ echo \$(( {nameof(x)} | {nameof(y)} )) $
+trust $ echo \$(( {nameof(x)} ^ {nameof(y)} )) $
+trust $ echo \$(( ~{nameof(x)} )) $
+trust $ echo \$(( {nameof(x)} << 3 )) $
+trust $ echo \$(( 1024 >> 4 )) $
+trust $ echo \$(( -16 >> 2 )) $
+let mask = 0
+trust $ {nameof(mask)}=\$(( (1 << 5) - 1 )) $
+echo("mask={mask}")
+trust $ echo \$(( 0xff & 0x0f )) $
+exit(status())

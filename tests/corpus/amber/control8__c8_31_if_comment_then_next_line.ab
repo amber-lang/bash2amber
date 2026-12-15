@@ -1,0 +1,12 @@
+let val = 3
+if val == 3 {
+    echo("three")
+} else {
+    if val == 4 {
+        echo("four")
+    }
+}
+while val > 0 {
+    val = val - 1
+}
+echo("val={val}")

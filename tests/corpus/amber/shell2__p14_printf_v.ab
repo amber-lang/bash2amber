@@ -1,0 +1,6 @@
+let msg = ""
+trust $ printf -v {nameof(msg)} '%s-%03d' code 7 $
+echo(msg)
+let arr_str = ""
+trust $ printf -v {nameof(arr_str)} '%5s|' ab $
+echo("[{arr_str}]")

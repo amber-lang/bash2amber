@@ -1,0 +1,13 @@
+let a = 12
+let b = 5
+trust $ expr \${nameof(a)} + \${nameof(b)} $
+trust $ expr \${nameof(a)} \\* \${nameof(b)} $
+let r = trust $ expr \${nameof(a)} / \${nameof(b)} $
+echo("r={r}")
+trust $ echo "m=\$(expr \${nameof(a)} % \${nameof(b)})" $
+trust $ [ \$(expr \${nameof(a)} - \${nameof(b)}) -eq 7 ] $
+if status() == 0 {
+    echo("seven")
+}
+trust $ expr 3 '>' 2 $
+exit(status())

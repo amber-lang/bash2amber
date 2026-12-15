@@ -1,0 +1,5 @@
+trust $ emit() \{ local prefix=\$1; shift; local item; for item in "\$@"; do printf '%s%s\\n' "\$prefix" "\$item"; done; } $
+let out = trust $ emit "- " "one" "two words" '\$three' $
+echo(out)
+let count = trust $ echo "\${nameof(out)}" | grep -c . $
+echo("count={count}")

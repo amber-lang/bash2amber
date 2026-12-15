@@ -1,0 +1,13 @@
+let words = [Text]
+trust $ read -ra {nameof(words)} <<< "the quick brown fox jumps" $
+let lens = [Text]
+for w in words {
+    lens += ["{len(w)}"]
+}
+trust $ echo "lens: \$\{{nameof(lens)}[*]}" $
+echo("widest index: ")
+let max = "0"
+let mi = "0"
+trust $ for i in "\$\{!{nameof(lens)}[@]}"; do if (( {nameof(lens)}[i] > {nameof(max)} )); then {nameof(max)}=\$\{{nameof(lens)}[i]}; {nameof(mi)}=\$i; fi; done $
+trust $ echo "\${nameof(mi)} \$\{{nameof(words)}[{nameof(mi)}]}" $
+exit(status())

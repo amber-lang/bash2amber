@@ -1,0 +1,5 @@
+let items = [Text]
+trust $ list_items() \{ local IFS=' | '; echo "items: \$\{*}"; echo "arr: \$\{{nameof(items)}[*]}"; } $
+items = ["one", "two three", "four"]
+trust $ list_items "\$\{{nameof(items)}[@]}" $
+exit(status())

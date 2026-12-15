@@ -1,0 +1,5 @@
+trust $ echo hi > /nonexistent_dir_zz/out.txt 2>/dev/null $
+echo("r1={status()}")
+trust $ \{ echo a; } > /nonexistent_dir_zz/x 2>/dev/null || echo "r2 caught" $
+trust $ cat < /nonexistent_dir_zz/in 2>/dev/null $
+echo("r3={status()}")

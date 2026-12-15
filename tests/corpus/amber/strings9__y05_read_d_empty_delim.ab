@@ -1,0 +1,4 @@
+let doc = ""
+trust $ IFS= read -r -d '' {nameof(doc)} <<<'line one
+line two' $
+echo("[{doc}]")

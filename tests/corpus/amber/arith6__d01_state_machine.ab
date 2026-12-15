@@ -1,0 +1,27 @@
+let state = 0
+let transitions = [1, 2, 0, 3, 1, 2, 2, 0]
+fun step(in_param: Int) {
+    if {
+        "{state}" == "0" {
+            if in_param > 1 {
+                state = 1
+            } else {
+                state = 0
+            }
+        }
+        "{state}" == "1" {
+            state = (state + in_param) % 4
+        }
+        "{state}" == "2" {
+            state = in_param * 2
+        }
+        else {
+            state = 0
+        }
+    }
+}
+for t in transitions {
+    step(t)
+    echo("in={t} state={state}")
+}
+echo("final={state}")

@@ -1,0 +1,7 @@
+let idx = [2, 0, 1]
+let arr = ["x", "y", "z"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(idx)}[1]]}" $
+for i in idx {
+    trust $ printf '%s ' "\$\{{nameof(arr)}[{nameof(arr)}[0]==x ? {nameof(i)} : 0]}" $
+}
+echo("")

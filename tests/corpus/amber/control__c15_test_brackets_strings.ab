@@ -1,0 +1,25 @@
+let a = "abc"
+let b = "abd"
+let e = ""
+if a == "abc" {
+    echo("eq")
+}
+if a != b {
+    echo("ne")
+}
+if e == "" {
+    echo("z")
+}
+if a != "" {
+    echo("n")
+}
+trust $ [ "\${nameof(a)}" \\< "\${nameof(b)}" ] && echo "lt" $
+if not (a == "") {
+    echo("not z")
+}
+if a == "abc" {
+    echo("test cmd")
+}
+if not ("" != "") {
+    echo("test empty false")
+}

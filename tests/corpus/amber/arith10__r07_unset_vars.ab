@@ -1,0 +1,5 @@
+trust $ echo "\$((undefined + 1))" $
+trust $ (( u++ )) $
+trust $ echo "u=\$u" $
+trust $ echo "[\$((empty_var * 4))]" $
+exit(status())

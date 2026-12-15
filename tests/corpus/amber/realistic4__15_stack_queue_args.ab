@@ -1,0 +1,41 @@
+let jobs = [Text]
+trust $ queue() \{ set -- "\$@" "\$1"; } $
+jobs = [Text]
+fun add_job(arg1: Text) {
+    jobs += [arg1]
+}
+add_job("compress logs")
+add_job("upload 'big file.tar'")
+add_job("notify \"ops team\"")
+add_job("cleanup $HOME/tmp")
+let processed = 0
+while len(jobs) > 0 {
+    let job = ""
+    trust $ {nameof(job)}=\$\{{nameof(jobs)}[0]} $
+    trust $ {nameof(jobs)}=("\$\{{nameof(jobs)}[@]:1}") $
+    trust $ set -- \${nameof(job)} $
+    let cmd = ""
+    trust $ {nameof(cmd)}=\$1 $
+    trust $ shift $
+    processed = processed + 1
+    trust $ printf 'job %d: cmd=%s args=%d\\n' "\${nameof(processed)}" "\${nameof(cmd)}" "\$#" $
+    if {
+        cmd == "upload" {
+            trust $ printf '  upload target: %s\\n' "\$*" $
+        }
+        cmd == "notify" {
+            trust $ printf '  notify: [%s]\\n' "\$*" $
+        }
+        else {
+            trust $ printf '  generic: %q\\n' "\${nameof(job)}" $
+        }
+    }
+}
+trust $ set -- alpha beta gamma delta $
+trust $ echo "before: \$# args, first=\$1" $
+trust $ shift 2 $
+trust $ echo "after shift 2: \$*" $
+trust $ set -- "\$\{@:2}" tail $
+trust $ echo "rebuilt: \$# => \$*" $
+trust $ printf '%s|' "\$@" $
+echo("")

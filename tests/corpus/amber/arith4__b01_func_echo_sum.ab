@@ -1,0 +1,9 @@
+fun double(arg1: Int): Int {
+    return arg1 * 2
+}
+let total = 0
+for n in [3, 5, 7] {
+    let r = double(n)
+    total = total + r
+}
+echo("total={total}")

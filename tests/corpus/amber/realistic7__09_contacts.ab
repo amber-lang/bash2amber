@@ -1,0 +1,32 @@
+trust $ declare -A phone email $
+let order = [Text]
+trust $ add() \{ local name=\$1 p=\$2 e=\$3; if [[ -n \$\{phone[\$name]:-} ]]; then echo "exists: \$name" >&2; return 1; fi; phone[\$name]=\$p; email[\$name]=\$e; {nameof(order)}+=("\$name"); } $
+fun remove(arg1: Text) {
+    let name = arg1
+    let new = [Text]
+    let x = ""
+    trust $ unset 'phone[\${nameof(name)}]' 'email[\${nameof(name)}]' $
+    for x_2 in order {
+        if x_2 != name {
+            new += [x_2]
+        }
+    }
+    trust $ {nameof(order)}=("\$\{{nameof(new)}[@]}") $
+}
+trust $ search() \{ local q=\$\{1,,} n; for n in "\$\{{nameof(order)}[@]}"; do local hay="\$\{n,,} \$\{phone[\$n]} \$\{email[\$n],,}"; if [[ \$hay == *"\$q"* ]]; then printf '%-8s %-12s %s\\n' "\$n" "\$\{phone[\$n]}" "\$\{email[\$n]}"; fi; done; } $
+trust $ add "Ada" "555-0101" "ada@example.com" $
+trust $ add "Grace" "555-0199" "grace@navy.example" $
+trust $ add "Linus" "555-0142" "linus@kernel.example" $
+trust $ add "Ada" "555-9999" "dup@example.com" || echo "duplicate rejected" $
+echo("search 'example':")
+trust $ search example $
+echo("search '01':")
+trust $ search 01 $
+remove("Grace")
+echo("after remove:")
+for n in order {
+    echo("  {n}")
+}
+trust $ echo "count: \$\{#{nameof(order)}[@]} keys: \$\{#phone[@]}" $
+trust $ search grace || echo "grace not found" $
+exit(status())

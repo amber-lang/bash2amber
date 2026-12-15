@@ -1,0 +1,14 @@
+fun square(arg1: Int): Null? {
+    fail arg1 * arg1
+}
+trust square(7)
+let r = status()
+echo("r={r}")
+trust square(20)
+echo("r={status()} ")
+fun half(arg1: Int): Int {
+    return arg1 / 2
+}
+let v = half(9)
+trust $ (( {nameof(v)} == 4 )) && echo "half ok \${nameof(v)}" $
+exit(status())

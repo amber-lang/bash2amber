@@ -1,0 +1,13 @@
+if not (false) {
+    echo("recovered")
+}
+if false {
+    echo("skipped")
+}
+echo("still alive")
+if false {
+    echo("x")
+}
+echo("after if")
+$ false $ failed(code) { exit(code) }
+echo("never")

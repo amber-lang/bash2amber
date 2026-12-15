@@ -1,0 +1,5 @@
+trust $ printf '%d %d\\n' "'A" "'z" $
+trust $ printf '%5.2f|%-6d|%+.1e\\n' 3 42 12345 $
+trust $ printf '%x %o %X %#x\\n' 255 8 255 255 $
+trust $ printf '%05.1f %s\\n' 2.5 \$((2*3)) $
+exit(status())

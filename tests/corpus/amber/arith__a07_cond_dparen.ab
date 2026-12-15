@@ -1,0 +1,25 @@
+let a = 3
+let b = 10
+if a < b {
+    echo("a less")
+}
+if a >= b {
+    echo("wrong")
+} else {
+    echo("a not >= b")
+}
+if a == 3 and b != 4 {
+    echo("both")
+}
+if a > 5 or b > 5 {
+    echo("either")
+}
+if not (a > 5) {
+    echo("notbig")
+}
+if a <= 3 {
+    echo("le ok")
+}
+if not (b > 100) {
+    echo("not gt 100")
+}

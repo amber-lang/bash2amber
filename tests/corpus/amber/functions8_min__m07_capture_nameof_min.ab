@@ -1,0 +1,10 @@
+fun g(): Text {
+    return "009"
+}
+fun f(): Int {
+    let n = ""
+    n = g()
+    return trust $ echo \$(( 10#\${nameof(n)} + 1 )) $ as Int
+}
+let v = f()
+echo("v={v}")

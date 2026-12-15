@@ -1,0 +1,20 @@
+let expect = "a b"
+let got = "a  b"
+if got == expect {
+    echo("same")
+} else {
+    echo("differ")
+}
+if got == "a  b" {
+    echo("literal-match")
+}
+let pat = "a*"
+trust $ [[ "\${nameof(expect)}" == \${nameof(pat)} ]] $
+if status() == 0 {
+    echo("glob-match")
+}
+if expect == pat {
+    echo("quoted-match")
+} else {
+    echo("quoted-nomatch")
+}

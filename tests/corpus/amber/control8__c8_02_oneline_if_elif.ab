@@ -1,0 +1,15 @@
+for x in [1, 5, 9, 12] {
+    if x > 10 {
+        echo("{x} big")
+    } else {
+        if x > 4 {
+            echo("{x} mid")
+        } else {
+            echo("{x} small")
+        }
+    }
+}
+let v = ""
+if v == "" {
+    echo("empty")
+}

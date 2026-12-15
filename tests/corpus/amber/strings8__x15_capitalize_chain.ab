@@ -1,0 +1,8 @@
+trust $ cap() \{ local w=\$1; printf '%s%s\\n' "\$\{w:0:1}" "\$\{w:1}"; } $
+trust $ cap hello $
+trust $ cap "éclair" $
+let s = "the quick brown fox"
+let out = ""
+trust $ for w in \${nameof(s)}; do {nameof(out)}+="\$(cap "\$w") "; done $
+trust $ echo "\$\{{nameof(out)}% }" $
+exit(status())

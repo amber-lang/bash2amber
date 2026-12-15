@@ -1,0 +1,7 @@
+trust $ echo -n "no newline" $
+echo("")
+trust $ echo -e "tab\\there" $
+trust $ echo -e "line1\\nline2" $
+trust $ echo -ne "x\\ty\\n" $
+trust $ echo -e 'back\\\\slash' $
+echo("plain\\tno-e")

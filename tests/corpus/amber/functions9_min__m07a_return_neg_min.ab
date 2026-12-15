@@ -1,0 +1,5 @@
+fun neg(): Null? {
+    fail 255
+}
+trust neg()
+echo("neg={status()}")

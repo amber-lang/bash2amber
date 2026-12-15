@@ -1,0 +1,3 @@
+trust $ echo -e "one\\ttwo\\\\nthree" $
+trust $ echo -e "stop\\cafter" $
+echo("done")

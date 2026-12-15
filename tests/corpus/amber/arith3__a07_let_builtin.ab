@@ -1,0 +1,8 @@
+let n = 4 * 5
+echo("n={n}")
+n = n + 2
+let m = n / 3
+echo("n={n} m={m}")
+trust $ let "k = {nameof(n)} % 7" && echo "k=\$k" $
+trust $ let x=0 || echo "x is zero" $
+exit(status())

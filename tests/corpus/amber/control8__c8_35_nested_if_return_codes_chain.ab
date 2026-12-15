@@ -1,0 +1,19 @@
+fun classify(arg1: Text): Null? {
+    if arg1 == "" {
+        fail 4
+    } else {
+        trust $ [[ \$1 == *[!0-9]* ]] $
+        if status() == 0 {
+            fail 5
+        } else {
+            if (arg1 as Int) > 100 {
+                fail 6
+            }
+            return null
+        }
+    }
+}
+for v in ["", "12", "x9", "500", "42"] {
+    trust classify(v)
+    echo("[{v}] -> {status()}")
+}

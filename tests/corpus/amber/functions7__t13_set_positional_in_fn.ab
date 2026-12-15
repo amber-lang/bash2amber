@@ -1,0 +1,5 @@
+trust $ reset_args() \{ set -- x y z; echo "inside: \$# \$*"; } $
+trust $ set -- a b $
+trust $ reset_args $
+trust $ echo "outside: \$# \$*" $
+exit(status())

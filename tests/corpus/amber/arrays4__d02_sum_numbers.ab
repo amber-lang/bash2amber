@@ -1,0 +1,9 @@
+let nums = [12, 7, -3, 40, 5]
+let total = 0
+for n in nums {
+    total = total + n
+}
+echo("sum={total}")
+let avg = 0
+trust $ {nameof(avg)}=\$(({nameof(total)} / \$\{#{nameof(nums)}[@]})) $
+echo("avg={avg}")

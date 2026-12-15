@@ -1,0 +1,8 @@
+let i = 2
+let s = "abcdefgh"
+trust $ echo "pair: \$\{{nameof(s)}:\$(({nameof(i)}+1)):2}" $
+trust $ echo "len: \$((\$\{#{nameof(s)}} * 2)) chars" $
+let msg = "index {i * 3} of {s}"
+echo(msg)
+trust $ echo "\$\{{nameof(s)}:{nameof(i)}:\$(({nameof(i)}*2))}" $
+exit(status())

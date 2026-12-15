@@ -1,0 +1,7 @@
+fun ok(arg1: Int): Null? {
+    fail arg1 > 5 then 0 else 1
+}
+trust ok(9)
+echo("a={status()}")
+trust ok(2)
+echo("b={status()}")

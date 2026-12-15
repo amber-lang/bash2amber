@@ -1,0 +1,14 @@
+let tmp = trust $ mktemp $
+trust $ echo "scratch data" > "\${nameof(tmp)}" $
+trust $ [ -s "\${nameof(tmp)}" ] $
+if status() == 0 {
+    echo("non-empty")
+}
+trust $ cat "\${nameof(tmp)}" $
+trust rm(tmp, false, true)
+trust $ [ -e "\${nameof(tmp)}" ] $
+if status() == 0 {
+    echo("still there")
+} else {
+    echo("removed")
+}

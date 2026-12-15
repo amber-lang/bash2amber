@@ -1,0 +1,15 @@
+let v = "zzz"
+if {
+    v == "a" {
+        echo("a")
+    }
+    v == "b" {
+        echo("b")
+    }
+}
+if 0 == 0 {
+    echo("case no match gives zero")
+}
+let x = trust $ printf 'abc' | grep -c q $
+echo("count={x}")
+exit(0)

@@ -1,0 +1,9 @@
+trust $ HOME=/tmp/fakehome $
+trust $ echo ~ $
+trust $ echo ~/docs $
+let x = ""
+trust $ {nameof(x)}=~ $
+echo(x)
+echo("~ is not expanded")
+trust $ echo a=~/bin $
+exit(status())

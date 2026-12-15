@@ -1,0 +1,4 @@
+let line = ""
+trust $ fmt_list() \{ local -a out=(); local x; for x in "\$@"; do printf -v {nameof(line)} '%-6s|' "\$x"; out+=("\${nameof(line)}"); done; printf '%s\\n' "\$\{out[@]}"; } $
+trust $ fmt_list ab cde $
+exit(status())

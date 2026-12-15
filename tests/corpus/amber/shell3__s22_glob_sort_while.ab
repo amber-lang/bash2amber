@@ -1,0 +1,9 @@
+trust $ mkdir -p logs && cd logs $
+trust $ touch b.log a.log c.txt $
+let f = ""
+trust $ for {nameof(f)} in *.log; do echo "log: \${nameof(f)}"; done $
+let n = 0
+trust $ for {nameof(f)} in *.none; do {nameof(n)}=\$(({nameof(n)}+1)); done $
+echo("n={n} pattern={f}")
+trust $ printf '%s\\n' *.txt | while IFS= read -r name; do echo "txt: \$name"; done $
+trust cd("..")

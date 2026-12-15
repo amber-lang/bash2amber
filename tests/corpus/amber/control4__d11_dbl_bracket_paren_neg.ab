@@ -1,0 +1,18 @@
+let a = 3
+let b = ""
+let s = "foo.txt"
+trust $ [[ ( \${nameof(a)} -gt 2 && -z \${nameof(b)} ) || ! ( \${nameof(s)} == *.md ) ]] $
+if status() == 0 {
+    echo("one")
+}
+trust $ [[ ! -n \${nameof(b)} && ( \${nameof(s)} == *.txt || \${nameof(a)} -eq 9 ) ]] $
+if status() == 0 {
+    echo("two")
+}
+if (not (b == "")) and (a < 10) {
+    echo("three")
+}
+trust $ [[ \${nameof(s)} == f* && ( \${nameof(a)} -eq 1 || \${nameof(a)} -eq 3 ) ]] $
+echo("four={status()}")
+trust $ [[ -n \${nameof(b)} || ! ( -e \${nameof(s)} ) ]] $
+echo("five={status()}")

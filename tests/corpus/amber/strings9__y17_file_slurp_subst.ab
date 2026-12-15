@@ -1,0 +1,5 @@
+trust $ printf 'alpha\\nbeta\\n\\n\\n' > data.txt $
+let c = trust $ <data.txt $
+echo("[{c}]")
+trust $ echo "words=\$(wc -w < data.txt)" $
+exit(status())

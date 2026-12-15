@@ -1,0 +1,18 @@
+let a = "10"
+let b = "9"
+trust $ [[ \${nameof(a)} > \${nameof(b)} ]] $
+if status() == 0 {
+    echo("str gt")
+}
+trust $ [ "\${nameof(a)}" -gt "\${nameof(b)}" ] $
+if status() == 0 {
+    echo("num gt")
+}
+if (a as Int) > (b as Int) {
+    echo("arith gt")
+}
+let x = "abc"
+if (x as Int) == 0 {
+    echo("abc is zero")
+}
+echo("done")

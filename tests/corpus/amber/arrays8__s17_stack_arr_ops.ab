@@ -1,0 +1,19 @@
+let stack = [Text]
+let POPPED = ""
+trust $ push() \{ {nameof(stack)}+=("\$@"); } $
+POPPED = ""
+fun pop() {
+    trust $ {nameof(POPPED)}=\$\{{nameof(stack)}[-1]} $
+    trust $ unset '{nameof(stack)}[-1]' $
+}
+trust $ push 1 2 $
+trust $ push 3 $
+pop()
+echo("pop {POPPED}")
+trust $ push 4 5 $
+while true {
+    trust $ \{ (( \$\{#{nameof(stack)}[@]} > 0 )); } $
+    if status() != 0 { break }
+    pop()
+    echo("pop {POPPED} left {len(stack)}")
+}

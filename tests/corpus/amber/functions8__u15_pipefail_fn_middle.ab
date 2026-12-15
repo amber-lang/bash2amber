@@ -1,0 +1,7 @@
+trust $ set -o pipefail $
+trust $ emit() \{ echo "one"; echo "two"; } $
+trust $ fail_mid() \{ cat >/dev/null; return 5; } $
+trust $ emit | fail_mid $
+echo("status={status()}")
+trust $ emit | sed 's/o/0/g' | tr a-z A-Z $
+echo("status={status()}")

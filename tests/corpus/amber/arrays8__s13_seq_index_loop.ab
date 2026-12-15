@@ -1,0 +1,6 @@
+let vals = ["5", "3", "9", "1"]
+let n = "{len(vals)}"
+let t = ""
+trust $ for i in \$(seq 0 \$(({nameof(n)} - 1))); do for j in \$(seq \$((i + 1)) \$(({nameof(n)} - 1))); do if [ "\$\{{nameof(vals)}[j]}" -lt "\$\{{nameof(vals)}[i]}" ]; then {nameof(t)}=\$\{{nameof(vals)}[i]}; {nameof(vals)}[i]=\$\{{nameof(vals)}[j]}; {nameof(vals)}[j]=\${nameof(t)}; fi; done; done $
+trust $ echo "\$\{{nameof(vals)}[*]}" $
+exit(status())

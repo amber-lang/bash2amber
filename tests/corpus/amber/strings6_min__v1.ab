@@ -1,0 +1,5 @@
+let s = "abc"
+if s == "x" {
+    echo("yes")
+}
+echo("after")

@@ -1,0 +1,7 @@
+let d = trust $ mktemp -d $
+trust $ printf '%s\\n' "first arg" "second" "" "fourth" > "\${nameof(d)}/args" $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < "\${nameof(d)}/args" $
+echo("n={len(got)}")
+trust $ for (( i=0; i<\$\{#{nameof(got)}[@]}; i++ )); do echo "\$i:[\$\{{nameof(got)}[i]}]"; done $
+exit(status())

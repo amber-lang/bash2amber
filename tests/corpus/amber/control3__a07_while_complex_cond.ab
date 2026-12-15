@@ -1,0 +1,13 @@
+let i = 0
+let limit = 4
+let flag = "yes"
+while true {
+    trust $ [ \${nameof(i)} -lt \${nameof(limit)} ] && \{ [ "\${nameof(flag)}" = yes ] || false; } $
+    if status() != 0 { break }
+    i = i + 1
+    if i == 3 {
+        flag = "no"
+    }
+    echo("iter {i} flag={flag}")
+}
+echo("done {i}")

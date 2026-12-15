@@ -1,0 +1,8 @@
+let stack = ["one", "two", "three"]
+trust $ echo "last1: \$\{{nameof(stack)}[-1]}" $
+trust $ echo "last2: \$\{{nameof(stack)}[\$\{#{nameof(stack)}[@]}-1]}" $
+let n = "{len(stack)}"
+trust $ echo "last3: \$\{{nameof(stack)}[{nameof(n)}-1]}" $
+trust $ unset '{nameof(stack)}[-1]' $
+trust $ echo "after: \$\{{nameof(stack)}[*]} (\$\{#{nameof(stack)}[@]})" $
+exit(status())

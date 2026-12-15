@@ -1,0 +1,6 @@
+for k in ["a", "b"] {
+    if k == "a" {
+        trust $ h=1 $
+    }
+    trust $ echo "k=\${nameof(k)} h=\$\{h-missing}" $
+}

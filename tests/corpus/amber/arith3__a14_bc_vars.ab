@@ -1,0 +1,8 @@
+let r = 5
+let area = trust $ echo "scale=3; 3.14159 * \${nameof(r)} * \${nameof(r)}" | bc $
+echo("area={area}")
+let q = trust $ echo "100 / 7" | bc $
+echo("q={q}")
+trust $ echo "2^16 = \$(echo '2^16' | bc)" $
+let p = trust $ bc <<< "17 * 3" $
+echo((p as Int) - 1)

@@ -1,0 +1,4 @@
+trust $ greet() \{ echo "hi \$1"; } $
+trust $ export -f greet $
+trust $ bash -c 'greet child' $
+exit(status())

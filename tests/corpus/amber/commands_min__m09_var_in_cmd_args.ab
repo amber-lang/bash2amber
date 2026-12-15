@@ -1,0 +1,6 @@
+let d = trust $ mktemp -d $
+trust $ mkdir "\${nameof(d)}/sub" $
+trust touch("{d}/sub/f")
+trust $ ls "\${nameof(d)}/sub" $
+trust rm(d, true, true)
+echo("done")

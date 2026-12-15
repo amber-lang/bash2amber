@@ -1,0 +1,6 @@
+trust $ printf '%q\\n' "a b" 'c\$d' plain $
+let s = trust $ printf '%q' "x y" $
+echo("s={s}")
+trust $ printf '%s\\n' "\${nameof(s)}" $
+trust $ printf '[%5s][%-5s][%05d]\\n' ab cd 42 $
+exit(status())

@@ -1,0 +1,7 @@
+trust $ cmd_add() \{ echo \$(( \$1 + \$2 )); } $
+trust $ cmd_mul() \{ echo \$(( \$1 * \$2 )); } $
+trust $ dispatch() \{ local op=\$1; shift; if declare -F "cmd_\$op" >/dev/null; then "cmd_\$op" "\$@"; else echo "unknown op: \$op" >&2; return 2; fi; } $
+trust $ dispatch add 2 3 $
+trust $ dispatch mul 4 5 $
+trust $ dispatch pow 2 3 $
+echo("rc={status()}")

@@ -1,0 +1,4 @@
+let d = trust $ mktemp -d $
+trust $ printf 'apple\\nbanana\\napple\\ncherry\\nbanana\\napple\\n' > "\${nameof(d)}/fruits.txt" $
+trust $ grep -v cherry "\${nameof(d)}/fruits.txt" | sort | uniq -c | sed 's/^ *//' $
+trust rm(d, true, true)

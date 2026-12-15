@@ -1,0 +1,23 @@
+trust $ set -uo pipefail $
+fun check_range(arg1: Text, arg2: Int, arg3: Int): Null? {
+    let n = arg1
+    let lo = arg2
+    let hi = arg3
+    trust $ [[ \${nameof(n)} =~ ^-?[0-9]+\$ ]] && [[ \${nameof(n)} -ge \${nameof(lo)} && \${nameof(n)} -le \${nameof(hi)} ]] $
+    if status() == 0 {
+        echo("in: {n}")
+        return null
+    }
+    echo("out: {n}")
+    fail 1
+}
+check_range("5", 1, 10) failed(code) { exit(code) }
+trust check_range("50", 1, 10)
+if status() != 0 {
+    echo("rejected 50")
+}
+trust check_range("abc", 1, 10)
+if status() != 0 {
+    echo("rejected abc")
+}
+echo("done")

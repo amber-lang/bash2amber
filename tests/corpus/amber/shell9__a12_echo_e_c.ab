@@ -1,0 +1,7 @@
+trust $ echo -e 'one\\ttwo\\nthree\\c' $
+echo(" <-- no newline above")
+trust $ echo -ne 'a\\x41\\n' $
+trust $ echo -n "n-flag " && echo "x" $
+trust $ echo -- -dash-arg $
+trust $ printf -- '-n\\n' $
+exit(status())

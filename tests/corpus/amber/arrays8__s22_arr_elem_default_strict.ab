@@ -1,0 +1,9 @@
+trust $ set -u $
+let names = ["ann", "bob"]
+let idx = 5
+trust $ echo "\$\{{nameof(names)}[{nameof(idx)}]:-none}" $
+trust $ echo "\$\{{nameof(names)}[1]:-none}" $
+trust $ echo "\$\{#{nameof(names)}[@]} \$\{{nameof(names)}[*]:-empty}" $
+let e = [Text]
+trust $ echo "\$\{{nameof(e)}[*]:-empty}" $
+exit(status())

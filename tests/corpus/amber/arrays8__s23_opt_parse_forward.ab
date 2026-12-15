@@ -1,0 +1,12 @@
+trust $ show() \{ local a; for a in "\$@"; do printf '<%s>' "\$a"; done; echo; } $
+let flags = [Text]
+while true {
+    trust $ [[ \$# -gt 0 ]] $
+    if status() != 0 { break }
+    trust $ case "\$1" in -v|-q) {nameof(flags)}+=("\$1") ;; -o) {nameof(flags)}+=(-o "\$2"); shift ;; --) shift; break ;; *) break ;; esac $
+    trust $ shift $
+}
+trust $ show "\$\{{nameof(flags)}[@]}" "\$@" $
+trust $ set -- "\$\{{nameof(flags)}[@]}" "\$@" $
+trust $ echo "total=\$#" $
+exit(status())

@@ -1,0 +1,10 @@
+fun collect() {
+    let items = [Text]
+    let label = ""
+    let count = ""
+    trust $ local -a {nameof(items)}=(one two) && local {nameof(label)}="set" {nameof(count)}=\$\{#{nameof(items)}[@]} $
+    items += ["three"]
+    trust $ echo "\${nameof(label)}:\$\{#{nameof(items)}[@]}:\$\{{nameof(items)}[*]}" $
+    echo("count={count}")
+}
+collect()

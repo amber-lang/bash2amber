@@ -1,0 +1,10 @@
+trust $ bigger() \{ return \$(( \$1 > \$2 ? 0 : 1 )); } $
+trust $ max_of() \{ local best=\$1 x; shift; for x in "\$@"; do if bigger "\$x" "\$best"; then best=\$x; fi; done; echo "\$best"; } $
+let m = trust $ max_of 3 9 4 7 $
+echo("max={m}")
+trust $ bigger 2 5 $
+if status() == 0 {
+    echo("yes")
+} else {
+    echo("no {status()}")
+}

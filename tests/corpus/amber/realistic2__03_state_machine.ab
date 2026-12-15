@@ -1,0 +1,27 @@
+let STATE = "idle"
+let TRANSITIONS = 0
+let LOG = ""
+trust $ set_state() \{ local next="\$1"; {nameof(LOG)}+="\${nameof(STATE)}->\$next "; {nameof(STATE)}="\$next"; {nameof(TRANSITIONS)}=\$(({nameof(TRANSITIONS)} + 1)); } $
+trust $ handle_event() \{ local ev="\$1"; case "\${nameof(STATE)}:\$ev" in idle:start) set_state running ;; running:pause) set_state paused ;; paused:resume) set_state running ;; running:stop|paused:stop) set_state stopped ;; stopped:reset) set_state idle ;; *) echo "ignored '\$ev' in state \${nameof(STATE)}"; return 1 ;; esac; return 0; } $
+trust $ run_events() \{ local ev rc=0 errors=0; for ev in "\$@"; do if handle_event "\$ev"; then :; else errors=\$((errors + 1)); fi; done; echo "errors=\$errors"; return \$errors; } $
+let EVENTS = ["start", "pause", "pause", "resume", "stop", "reset", "bogus", "start"]
+trust $ run_events "\$\{{nameof(EVENTS)}[@]}" $
+let rc = status()
+echo("final={STATE} transitions={TRANSITIONS} rc={rc}")
+echo("log: {LOG}")
+fun is_terminal(arg1: Text): Null? {
+    if arg1 == "stopped" {
+        return null
+    }
+    fail 1
+}
+trust is_terminal(STATE)
+if status() == 0 {
+    echo("terminal")
+} else {
+    echo("not terminal")
+}
+STATE = "running"
+trust $ run_events stop $
+echo("after stop: {STATE}")
+exit(rc)

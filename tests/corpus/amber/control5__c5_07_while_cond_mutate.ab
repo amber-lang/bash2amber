@@ -1,0 +1,14 @@
+let n = 5
+while true {
+    trust $ [ "\${nameof(n)}" -gt 0 ] && {nameof(n)}=\$(({nameof(n)} - 2)) $
+    if status() != 0 { break }
+    echo("n now {n}")
+}
+echo("end n={n}")
+let q = 3
+while true {
+    trust $ \{ (( {nameof(q)}-- > 0 )); } $
+    if status() != 0 { break }
+    echo("q={q}")
+}
+echo("after q={q}")

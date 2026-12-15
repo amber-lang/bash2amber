@@ -1,0 +1,5 @@
+let name = ""
+trust $ parse() \{ while IFS=: read -r key val; do case \$key in name) {nameof(name)}=\$val ;; stop) return 7 ;; skip) continue ;; *) echo "unk:\$key" ;; esac; echo "got \$key"; done; return 0; } $
+trust $ printf '%s\\n' name:bob skip:x foo:1 stop:now name:never > conf.txt $
+trust $ parse < conf.txt $
+echo("rc={status()} name={name}")

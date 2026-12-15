@@ -1,0 +1,2 @@
+trust $ echo x \\; | cat $
+exit(status())

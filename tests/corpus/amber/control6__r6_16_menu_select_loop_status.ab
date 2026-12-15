@@ -1,0 +1,34 @@
+let choices = ["start", "stop", "status", "exit"]
+let pick = 0
+fun run(arg1: Text): Null? {
+    if {
+        arg1 == "start" {
+            echo("starting")
+            return null
+        }
+        arg1 == "stop" {
+            echo("stopping")
+            fail 4
+        }
+        arg1 == "status" {
+            echo("running=no")
+            return null
+        }
+        arg1 == "exit" {
+            fail 9
+        }
+        else {
+            echo("bad choice")
+            fail 2
+        }
+    }
+}
+for c in choices {
+    trust run(c)
+    if status() != 0 {
+        echo("run {c} -> {status()}")
+    }
+    pick = pick + 1
+}
+trust run("exit")
+echo("exit status {status()}, picks {pick}")

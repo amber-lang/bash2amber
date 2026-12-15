@@ -1,0 +1,2 @@
+let r = trust $ \{ ( echo hi ); } $
+echo("r={r}")

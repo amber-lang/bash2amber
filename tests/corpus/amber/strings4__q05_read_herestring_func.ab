@@ -1,0 +1,10 @@
+fun parse(arg1: Text) {
+    let a = ""
+    let b = ""
+    let rest = ""
+    trust $ read -r {nameof(a)} {nameof(b)} {nameof(rest)} <<< "\$1" $
+    echo("a=[{a}] b=[{b}] rest=[{rest}]")
+}
+parse("one two three four")
+parse("  solo  ")
+parse("")

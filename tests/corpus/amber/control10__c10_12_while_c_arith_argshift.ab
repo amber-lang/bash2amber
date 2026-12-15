@@ -1,0 +1,20 @@
+trust $ set -- 3 1 4 1 5 $
+let total = 0
+while true {
+    trust $ \{ (( \$# > 0 )); } $
+    if status() != 0 { break }
+    trust $ {nameof(total)}=\$(({nameof(total)} + \$1)) $
+    trust $ shift $
+    if total > 8 {
+        trust $ break $
+    }
+}
+trust $ echo "total=\${nameof(total)} left=\$#" $
+trust $ set -- a b c $
+while true {
+    trust $ \{ (( \$# )); } $
+    if status() != 0 { break }
+    trust $ printf '[%s]' "\$1" $
+    trust $ shift $
+}
+echo("")

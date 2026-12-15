@@ -1,0 +1,4 @@
+trust $ gen() \{ local out=(); out+=(a); printf '%s\\n' "\$\{out[@]}"; } $
+let got = [Text]
+trust $ mapfile -t {nameof(got)} < <(gen) $
+echo("got {len(got)}")

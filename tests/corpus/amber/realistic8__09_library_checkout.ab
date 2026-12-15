@@ -1,0 +1,22 @@
+trust $ set -uo pipefail $
+$ readonly MAX_LOANS=2 $ failed(code) { exit(code) }
+$ declare -A owner=() $ failed(code) { exit(code) }
+$ declare -A loans=() $ failed(code) { exit(code) }
+$ declare -A books=( [b1]="Dune" [b2]="Emma" [b3]="Ulysses" [b4]="Beloved" ) $ failed(code) { exit(code) }
+let log = [Text]
+trust $ checkout() \{ local book=\$1 member=\$2; if [[ -z \$\{books[\$book]+x} ]]; then {nameof(log)}+=("ERR no such book \$book"); return 1; fi; if [[ -n \$\{owner[\$book]:-} ]]; then {nameof(log)}+=("ERR \$\{books[\$book]} already out to \$\{owner[\$book]}"); return 1; fi; local n=\$\{loans[\$member]:-0}; if (( n >= MAX_LOANS )); then {nameof(log)}+=("ERR \$member at limit (\$n)"); return 1; fi; owner[\$book]=\$member; loans[\$member]=\$((n + 1)); {nameof(log)}+=("OK \$member took \$\{books[\$book]}"); } $
+trust $ checkin() \{ local book=\$1; local member=\$\{owner[\$book]:-}; [[ -n \$member ]] || \{ {nameof(log)}+=("ERR \$book not checked out"); return 1; }; unset "owner[\$book]"; loans[\$member]=\$(( loans[\$member] - 1 )); {nameof(log)}+=("OK \$member returned \$\{books[\$book]}"); } $
+$ set -e; checkout b1 ann; set +e $ failed(code) { exit(code) }
+$ set -e; checkout b2 ann; set +e $ failed(code) { exit(code) }
+trust $ checkout b3 ann || true $
+trust $ checkout b9 bo || true $
+trust $ checkout b1 bo || true $
+$ set -e; checkin b1; set +e $ failed(code) { exit(code) }
+$ set -e; checkout b3 ann; set +e $ failed(code) { exit(code) }
+trust $ checkin b4 || true $
+trust $ checkin b1 || true $
+$ printf '%s\\n' "\$\{{nameof(log)}[@]}" $ failed(code) { exit(code) }
+echo("--- still out:")
+$ set -e; for b in \$(printf '%s\\n' "\$\{!owner[@]}" | sort); do echo "  \$\{books[\$b]} -> \$\{owner[\$b]}"; done; set +e $ failed(code) { exit(code) }
+$ echo "ann loans: \$\{loans[ann]}" $ failed(code) { exit(code) }
+$ echo "bo loans: \$\{loans[bo]:-0}" $ failed(code) { exit(code) }

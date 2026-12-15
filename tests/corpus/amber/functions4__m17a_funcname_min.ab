@@ -1,0 +1,3 @@
+trust $ outer() \{ echo "in \$\{FUNCNAME[0]}"; } $
+trust $ outer $
+exit(status())

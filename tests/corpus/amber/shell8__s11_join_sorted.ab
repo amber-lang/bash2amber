@@ -1,0 +1,10 @@
+let d = trust $ mktemp -d $
+trust $ cd "\${nameof(d)}" || exit 1 $
+trust $ printf '1 alice\\n2 bob\\n3 carol\\n' > names.txt $
+trust $ printf '2 90\\n3 75\\n4 60\\n' > scores.txt $
+trust $ join names.txt scores.txt $
+echo("--- unpaired")
+trust $ join -a1 names.txt scores.txt $
+trust $ join -v2 names.txt scores.txt $
+trust cd("/")
+trust rm(d, true, true)

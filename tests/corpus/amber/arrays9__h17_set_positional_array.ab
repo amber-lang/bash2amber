@@ -1,0 +1,5 @@
+let arr = ["one", "two three"]
+trust $ set -- "\$\{{nameof(arr)}[@]}" $
+trust $ echo "\$#" $
+trust $ echo "\$2" $
+exit(status())

@@ -1,0 +1,7 @@
+fun split_csv(arg1: Text) {
+    let parts = [Int]
+    trust $ IFS=, read -ra {nameof(parts)} <<< "\$1" $
+    trust $ echo "n=\$\{#{nameof(parts)}[@]} second=\$\{{nameof(parts)}[1]}" $
+}
+split_csv("x,y,z")
+split_csv("one")

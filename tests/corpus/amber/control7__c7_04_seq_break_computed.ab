@@ -1,0 +1,4 @@
+let sum = 0
+let i = ""
+trust $ for {nameof(i)} in \$(seq 1 20); do sq=\$(({nameof(i)} * {nameof(i)})); if (( sq > 50 )); then echo "break at i=\${nameof(i)} sq=\$sq"; break; fi; {nameof(sum)}=\$(({nameof(sum)} + sq)); done $
+echo("sum={sum} i={i}")

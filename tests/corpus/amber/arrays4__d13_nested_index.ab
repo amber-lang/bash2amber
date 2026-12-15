@@ -1,0 +1,8 @@
+let arr = [2, 0, 1]
+let names = ["zero", "one", "two"]
+trust $ echo "\$\{{nameof(arr)}[{nameof(arr)}[0]]}" $
+trust $ echo "\$\{{nameof(names)}[{nameof(arr)}[1]]}" $
+trust $ echo "\$\{{nameof(names)}[\$\{{nameof(arr)}[2]}]}" $
+trust $ {nameof(arr)}[{nameof(arr)}[1]]=9 $
+trust $ echo "\$\{{nameof(arr)}[*]}" $
+exit(status())

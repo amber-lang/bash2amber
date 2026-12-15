@@ -1,0 +1,16 @@
+let PREFIX = "app"
+let SEP = ":"
+let LEVEL = 2
+let TAGS = ["alpha", "beta"]
+fun make_key(name: Text): Text {
+    return "{PREFIX}{SEP}{name}{SEP}{LEVEL}"
+}
+trust $ tag_list() \{ local IFS=,; echo "\$\{{nameof(TAGS)}[*]}"; } $
+fun show(arg1: Text) {
+    let k = ""
+    k = make_key(arg1)
+    trust $ echo "key=\${nameof(k)} tags=\$(tag_list)" $
+}
+show("users")
+LEVEL = 5
+show("orders")

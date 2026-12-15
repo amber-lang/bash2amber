@@ -1,0 +1,5 @@
+trust $ row0=(1 2 3) $
+trust $ row1=(4 5 6) $
+trust $ rows=(row0 row1) $
+trust $ for r in "\$\{rows[@]}"; do declare -n ref=\$r; echo "\$r: \$\{ref[*]} (\$\{#ref[@]})"; done $
+exit(status())

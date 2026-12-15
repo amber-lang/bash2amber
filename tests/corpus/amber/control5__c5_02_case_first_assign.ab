@@ -1,0 +1,11 @@
+for kind in ["red", "green", "blue"] {
+    if {
+        kind == "red" {
+            trust $ hex=ff0000 $
+        }
+        kind == "green" {
+            trust $ hex=00ff00 $
+        }
+    }
+    trust $ echo "\${nameof(kind)} -> \$\{hex-missing}" $
+}

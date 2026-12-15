@@ -1,0 +1,8 @@
+let d = trust $ mktemp -d $
+trust $ printf 'a b\\nc\\n' > "\${nameof(d)}/one" $
+trust $ printf 'x\\n' > "\${nameof(d)}/two" $
+let lines_var = ""
+let words = ""
+let chars = ""
+trust $ read -r {nameof(lines_var)} {nameof(words)} {nameof(chars)} < <(cat "\${nameof(d)}/one" "\${nameof(d)}/two" | wc -lwc) $
+echo("lines={lines_var} words={words} chars={chars}")

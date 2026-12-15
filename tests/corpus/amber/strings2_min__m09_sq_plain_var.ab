@@ -1,0 +1,3 @@
+let v = "X"
+trust $ printf "%s\\n" 'a'"\${nameof(v)}"'a' $
+exit(status())

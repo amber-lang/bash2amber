@@ -1,0 +1,8 @@
+trust $ unset a $
+let b = ""
+trust $ c=val $
+trust $ echo "[\$\{a:+alt}] [\$\{{nameof(b)}:+alt}] [\$\{c:+alt}] [\$\{a:-d}]" $
+trust $ echo "[\$\{c:=newc}] [\$c]" $
+trust $ [[ -v a ]] && echo set || echo unset $
+trust $ [[ -v c ]] && echo csetr $
+exit(status())

@@ -1,0 +1,5 @@
+let d = trust $ mktemp -d $
+trust $ printf 'sku1 4 2.50\\nsku2 1 10.00\\nsku3 3 0.75\\n' > "\${nameof(d)}/order" $
+let total = "0"
+trust $ while read -r sku qty price; do line=\$(awk -v q="\$qty" -v p="\$price" 'BEGIN \{ printf "%.2f", q * p }'); echo "\$sku \$line"; {nameof(total)}=\$(awk -v t="\${nameof(total)}" -v l="\$line" 'BEGIN \{ printf "%.2f", t + l }'); done < "\${nameof(d)}/order" $
+echo("total={total}")

@@ -1,0 +1,8 @@
+let a = ""
+let b = ""
+let c = ""
+trust $ IFS=: read -r -d '' {nameof(a)} {nameof(b)} {nameof(c)} <<< "x:y:z" $
+echo("a={a} b={b} c={c}")
+let rec = "k1=v1;k2=v2;"
+trust $ while IFS= read -r -d ';' pair; do echo "pair: \$\{pair%%=*} -> \$\{pair#*=}"; done <<< "\${nameof(rec)}" $
+exit(status())

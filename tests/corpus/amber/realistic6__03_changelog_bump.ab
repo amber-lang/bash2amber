@@ -1,0 +1,24 @@
+let work = trust $ mktemp -d $
+trust $ cd "\${nameof(work)}" || exit 1 $
+trust $ cat > VERSION <<<'2.4.9' $
+trust $ cat > CHANGELOG.md <<<'# Changelog
+
+## 2.4.9
+- fixed parser crash' $
+let new = ""
+trust $ bump() \{ local kind=\$1 cur major minor patch; cur=\$(< VERSION); IFS=. read -r major minor patch <<< "\$cur"; case \$kind in major) major=\$((major + 1)); minor=0; patch=0 ;; minor) minor=\$((minor + 1)); patch=0 ;; patch) patch=\$((patch + 1)) ;; *) echo "bad kind: \$kind" >&2; return 1 ;; esac; {nameof(new)}="\$major.\$minor.\$patch"; echo "\${nameof(new)}" > VERSION; printf '%s\\n' "\${nameof(new)}"; } $
+let entry = ""
+let v = ""
+for kind in ["minor", "patch", "major", "bogus"] {
+    trust $ {nameof(v)}=\$(bump "\${nameof(kind)}") $
+    if status() == 0 {
+        trust $ {nameof(entry)}+="* \${nameof(kind)} -> \${nameof(v)}"\$'\\n' $
+        echo("now {v}")
+    } else {
+        trust $ echo "error for \${nameof(kind)}" >&2 $
+    }
+}
+trust $ \{ head -n 1 CHANGELOG.md; echo; printf '%s' "\${nameof(entry)}"; tail -n +2 CHANGELOG.md; } > CHANGELOG.new && mv CHANGELOG.new CHANGELOG.md $
+trust $ cat CHANGELOG.md $
+trust $ echo "final: \$(cat VERSION)" $
+trust rm(work, true, true)

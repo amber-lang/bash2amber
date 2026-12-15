@@ -1,0 +1,14 @@
+let arr = ["", "a", "", "b", ""]
+let nonempty = 0
+let e = ""
+for e_item in arr {
+    e = e_item
+    if e != "" {
+        nonempty = nonempty + 1
+    }
+}
+echo("total={len(arr)} nonempty={nonempty}")
+trust $ printf '[%s]' "\$\{{nameof(arr)}[@]}" $
+echo("")
+trust $ for {nameof(e)} in \$\{{nameof(arr)}[@]}; do printf '<%s>' "\${nameof(e)}"; done $
+echo("")

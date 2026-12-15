@@ -1,0 +1,4 @@
+trust $ pick() \{ local -a items=("\$@"); local idx=\$(( \$\{#items[@]} / 2 )); echo "\$\{items[idx]} \$\{items[\$(( idx - 1 ))]}"; } $
+trust $ pick a b c d e f $
+trust $ pick x y z $
+exit(status())

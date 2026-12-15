@@ -1,0 +1,3 @@
+trust $ join() \{ local IFS=\$1; echo "\$*"; } $
+trust $ join - a b c $
+exit(status())
