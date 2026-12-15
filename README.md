@@ -241,5 +241,4 @@ jobs, ...) stay Bash functions.
 | `trap '...' ERR` | Handler runs when a command fails | Handler never runs (Amber checks every command status itself) |
 | `$0` | Name of the original script | Name of the compiled script |
 | `echo "$var"` where `$var` is `-n` or `-e` at runtime | Value is taken as an `echo` option | Value is printed as text, unless the script assigns that literal to the variable |
-| Script or function ending with an `if` or a loop whose last command fails | Returns that command's status | Returns 0 |
-| Function ending with `a && b` where `a` fails | Returns `a`'s status | Returns 0 (at the end of a script the status is kept) |
+| Exit status of a function (or of a script ending with an `if` or a loop) | Status of the last command it ran | The last command's status is not propagated; returns 0 |
