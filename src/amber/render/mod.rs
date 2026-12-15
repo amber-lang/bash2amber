@@ -432,6 +432,9 @@ fn render_condition(command: &Command, ctx: &RenderContext, negate: bool) -> Con
             native: true,
         };
     }
+    if let Command::Not(inner) = command {
+        return render_condition(inner, ctx, !negate);
+    }
     if let Command::Simple(simple) = command
         && let [bang, rest @ ..] = simple.words.as_slice()
         && bang == "!"
@@ -539,7 +542,7 @@ fn render_command(
         }
         Command::For(for_cmd) => {
             // A loop variable that has to stay a shell variable.
-            if ctx.inferred_type(&for_cmd.variable).is_none() {
+            if for_cmd.select || ctx.inferred_type(&for_cmd.variable).is_none() {
                 return vec![raw(statement_from_command(command, ctx))];
             }
             let Some((items, element)) = render_for_items(&for_cmd.items, ctx) else {
@@ -648,7 +651,7 @@ fn render_command(
             }
             vec![raw(statement_from_command(command, ctx))]
         }
-        Command::Subshell(_) => vec![raw(statement_from_command(command, ctx))],
+        Command::Subshell(_) | Command::Not(_) => vec![raw(statement_from_command(command, ctx))],
         Command::Background(_) => vec![raw(command_literal_from_command(command, ctx))],
         Command::Case(case_cmd) => {
             vec![render_case(case_cmd, ctx, tail_return, render_commands)]

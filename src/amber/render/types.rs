@@ -172,12 +172,12 @@ fn set_tested_names(commands: &[Command]) -> (HashSet<String>, HashSet<String>) 
                     let name = &after[..end];
                     if is_identifier(name) {
                         let op = &after[end..];
-                        if op.starts_with(['-', '+', '=', '?']) {
+                        // `${x:?msg}` also prints the variable name.
+                        if op.starts_with(['-', '+', '=', '?']) || op.starts_with(":?") {
                             names.insert(name.to_string());
                         } else if op.starts_with(":-")
                             || op.starts_with(":+")
                             || op.starts_with(":=")
-                            || op.starts_with(":?")
                         {
                             empty_tested.insert(name.to_string());
                         }
@@ -323,7 +323,9 @@ impl Collector<'_> {
                     self.facts.assignments.push((name, Source::Int));
                 }
             }
-            Command::Background(inner) | Command::Redirect(inner, _) => self.command(inner),
+            Command::Background(inner) | Command::Redirect(inner, _) | Command::Not(inner) => {
+                self.command(inner)
+            }
             Command::Connection(connection) => {
                 self.command(&connection.left);
                 self.command(&connection.right);

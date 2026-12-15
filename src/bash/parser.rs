@@ -160,33 +160,24 @@ fn parse_command_unit(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, "Expected command");
     };
 
-    // `! { cmd; }` negates a group: kept as one shell word after `!`.
-    if word == "!" && peek_is(meta, 1, "{") {
-        let start_index = meta.get_index() + 1;
+    // `! { cmd; }`, `! (( x ))`, `! [[ ... ]]` negate compound commands.
+    if word == "!"
+        && let Some(next) = peek_word(meta, 1)
+        && (matches!(
+            next.as_str(),
+            "{" | "(" | "[[" | "if" | "while" | "until" | "for" | "case"
+        ) || looks_like_arithmetic_command_start(&next))
+    {
         meta.increment_index();
-        let start = meta.get_token_at(start_index).map(|token| token.start);
-        parse_group(meta)?;
-        let end = meta
-            .get_token_at(meta.get_index().saturating_sub(1))
-            .map(|token| token.start + token.word.chars().count());
-        if let (Some(start), Some(end)) = (start, end)
-            && let Some(group) = source_slice(meta, start, end)
-        {
-            return parse_trailing_redirections(
-                meta,
-                Command::Simple(SimpleCommand {
-                    words: vec!["!".to_string(), group],
-                }),
-            );
-        }
-        return error!(meta, None, "Expected command group");
+        let inner = parse_command_unit(meta)?;
+        return Ok(Command::Not(Box::new(inner)));
     }
 
     let command = match word.as_str() {
         "if" => parse_if(meta)?,
         "while" | "until" => parse_while(meta)?,
         "(" => parse_subshell(meta)?,
-        "for" => parse_for(meta)?,
+        "for" | "select" => parse_for(meta)?,
         "case" => parse_case(meta)?,
         "function" => return parse_function_keyword(meta),
         "{" => parse_group(meta)?,
@@ -382,9 +373,10 @@ fn append_arithmetic_segment(expression: &mut String, segment: &str) {
         return;
     }
 
-    // The lexer splits `|=` into `|` and `=`.
-    let joins_operator =
-        expression.ends_with('|') && !expression.ends_with("||") && segment.starts_with('=');
+    // The lexer splits `|=` and `&=` into two tokens.
+    let joins_operator = segment.starts_with('=')
+        && ((expression.ends_with('|') && !expression.ends_with("||"))
+            || (expression.ends_with('&') && !expression.ends_with("&&")));
     if !expression.is_empty() && !joins_operator {
         expression.push(' ');
     }
@@ -673,10 +665,11 @@ fn parse_while(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
 }
 
 fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
-    expect_word(meta, "for")?;
+    let select = current_word(meta).as_deref() == Some("select");
+    expect_word(meta, if select { "select" } else { "for" })?;
     consume_separators(meta);
 
-    if is_c_style_for_start(meta) {
+    if !select && is_c_style_for_start(meta) {
         return parse_c_style_for(meta);
     }
 
@@ -695,6 +688,7 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         let body = parse_program(meta, &["done"])?;
         expect_word(meta, "done")?;
         return Ok(Command::For(ForCommand {
+            select,
             variable: name,
             items: vec!["\"$@\"".to_string()],
             body,
@@ -722,6 +716,7 @@ fn parse_for(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     expect_word(meta, "done")?;
 
     Ok(Command::For(ForCommand {
+        select,
         variable: name,
         items,
         body,
@@ -835,7 +830,7 @@ fn parse_function_keyword(meta: &mut DefaultMetadata) -> Result<Command, Failure
     };
     let name = word.strip_suffix("()").unwrap_or(&word).to_string();
 
-    if !is_identifier(&name) {
+    if !is_function_name(&name) {
         return error!(meta, None, format!("Invalid function name '{name}'"));
     }
 
@@ -844,7 +839,7 @@ fn parse_function_keyword(meta: &mut DefaultMetadata) -> Result<Command, Failure
     }
 
     consume_separators(meta);
-    let body = parse_block_in_braces(meta, "function body")?;
+    let body = parse_function_body(meta)?;
 
     Ok(Command::Function(FunctionDef { name, body }))
 }
@@ -863,14 +858,37 @@ fn parse_function_style(meta: &mut DefaultMetadata) -> Result<Command, Failure> 
         return error!(meta, None, "Expected function declaration");
     };
 
-    if !is_identifier(&name) {
+    if !is_function_name(&name) {
         return error!(meta, None, format!("Invalid function name '{name}'"));
     }
 
     consume_separators(meta);
-    let body = parse_block_in_braces(meta, "function body")?;
+    let body = parse_function_body(meta)?;
 
     Ok(Command::Function(FunctionDef { name, body }))
+}
+
+/// `{ ...; }` or `( ... )`, optionally followed by redirections that apply
+/// whenever the function runs.
+fn parse_function_body(meta: &mut DefaultMetadata) -> Result<Vec<Command>, Failure> {
+    let body = if current_word(meta).as_deref() == Some("(") {
+        vec![parse_subshell(meta)?]
+    } else {
+        parse_block_in_braces(meta, "function body")?
+    };
+    match parse_trailing_redirections(meta, Command::Group(body))? {
+        Command::Group(body) => Ok(body),
+        redirected => Ok(vec![redirected]),
+    }
+}
+
+/// Bash accepts function names such as `util::join` or `my-fn`.
+fn is_function_name(text: &str) -> bool {
+    !text.is_empty()
+        && !text.chars().all(|c| c.is_ascii_digit())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '-' | '.' | '@' | '+'))
 }
 
 fn parse_subshell(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
@@ -1064,9 +1082,9 @@ fn consume_word(meta: &mut DefaultMetadata) -> Option<String> {
     token.map(|tok| tok.word)
 }
 
-fn peek_is(meta: &DefaultMetadata, offset: usize, expected: &str) -> bool {
+fn peek_word(meta: &DefaultMetadata, offset: usize) -> Option<String> {
     meta.get_token_at(meta.get_index() + offset)
-        .is_some_and(|token| token.word == expected)
+        .map(|tok| tok.word)
 }
 
 fn looks_like_function(meta: &DefaultMetadata) -> bool {
@@ -1075,10 +1093,10 @@ fn looks_like_function(meta: &DefaultMetadata) -> bool {
     };
 
     if let Some(name) = first.strip_suffix("()") {
-        return is_identifier(name);
+        return is_function_name(name);
     }
 
-    if !is_identifier(&first) {
+    if !is_function_name(&first) {
         return false;
     }
 
@@ -1149,7 +1167,7 @@ fn split_compact_function_heads(tokens: Vec<Token>) -> Vec<Token> {
     let mut result = Vec::with_capacity(tokens.len());
     for token in tokens {
         if let Some(name) = token.word.strip_suffix("(){")
-            && is_identifier(name)
+            && is_function_name(name)
         {
             let head_length = name.chars().count() + 2;
             result.push(Token {
@@ -1490,6 +1508,43 @@ fn protect_literal_characters(source: &str) -> String {
                 }
                 continue;
             }
+            // An unquoted `$(...)` is one word, however much shell code it
+            // contains (`$(case x in a) echo A;; esac)`).
+            '$' if !in_double
+                && !in_backtick
+                && chars.get(i + 1) == Some(&'(')
+                && chars.get(i + 2) != Some(&'(') =>
+            {
+                if let Some(end) = find_substitution_end(&chars, i + 2) {
+                    out.push_str("$(");
+                    for &inner in &chars[i + 2..end] {
+                        out.push(
+                            if inner.is_whitespace()
+                                || matches!(
+                                    inner,
+                                    ';' | '|'
+                                        | '&'
+                                        | '<'
+                                        | '>'
+                                        | '('
+                                        | ')'
+                                        | '\''
+                                        | '"'
+                                        | '`'
+                                        | '#'
+                                )
+                            {
+                                protect(inner)
+                            } else {
+                                inner
+                            },
+                        );
+                    }
+                    out.push(')');
+                    i = end + 1;
+                    continue;
+                }
+            }
             '"' if !in_backtick => in_double = !in_double,
             '`' if !in_double => in_backtick = !in_backtick,
             '\'' if !in_double && !in_backtick => {
@@ -1537,6 +1592,68 @@ fn protect_literal_characters(source: &str) -> String {
     }
 
     out
+}
+
+/// Index of the `)` closing a command substitution whose code starts at
+/// `start`. Parentheses in quotes and the `)` ending `case` patterns do not
+/// count.
+fn find_substitution_end(chars: &[char], start: usize) -> Option<usize> {
+    let is_boundary = |index: usize| {
+        index == 0
+            || chars
+                .get(index)
+                .is_none_or(|c| c.is_whitespace() || matches!(c, ';' | '(' | ')' | '|' | '&'))
+    };
+    let word_at = |index: usize, word: &str| {
+        let length = word.chars().count();
+        chars.len() >= index + length
+            && chars[index..index + length]
+                .iter()
+                .copied()
+                .eq(word.chars())
+            && (index == 0 || is_boundary(index - 1))
+            && is_boundary(index + length)
+    };
+    let mut depth = 1usize;
+    let mut cases: Vec<usize> = Vec::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut i = start;
+    while i < chars.len() {
+        let ch = chars[i];
+        if in_single {
+            in_single = ch != '\'';
+            i += 1;
+            continue;
+        }
+        match ch {
+            '\\' => {
+                i += 2;
+                continue;
+            }
+            '\'' if !in_double => in_single = true,
+            '"' => in_double = !in_double,
+            _ if in_double => {}
+            '(' => depth += 1,
+            ')' => {
+                if cases.last() == Some(&depth) {
+                    // The end of a `case` pattern.
+                } else {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(i);
+                    }
+                }
+            }
+            'c' if word_at(i, "case") => cases.push(depth),
+            'e' if word_at(i, "esac") => {
+                cases.pop();
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
 }
 
 fn restore_literal_characters(word: &str) -> String {

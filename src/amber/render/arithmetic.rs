@@ -419,6 +419,10 @@ fn parse_expression(text: &str, ctx: &RenderContext) -> Option<Expr> {
 /// Renders an arithmetic expression as an Amber `Int` expression.
 pub(super) fn render_arithmetic_int(text: &str, ctx: &RenderContext) -> Option<String> {
     let rendered = parse_expression(text, ctx)?.into_int().code;
+    // Bash prints a negated zero as `0`.
+    if !rendered.is_empty() && rendered.trim_start_matches('-').chars().all(|c| c == '0') {
+        return Some("0".to_string());
+    }
     // `$((x))` of an empty text variable is 0, while the cast keeps it empty.
     if rendered.starts_with('(') && rendered.ends_with(" as Int)") && !rendered[1..].contains('(') {
         return Some(format!("{rendered} + 0"));

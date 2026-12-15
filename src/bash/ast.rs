@@ -19,6 +19,8 @@ pub enum Command {
     Subshell(Vec<Command>),
     /// A compound command followed by redirections (`done < file`).
     Redirect(Box<Command>, Vec<String>),
+    /// `! cmd` for compound commands (`! (( x < 3 ))`, `! { ...; }`).
+    Not(Box<Command>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +64,8 @@ pub struct WhileCommand {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForCommand {
+    /// `select name in ...` (an interactive menu loop) instead of `for`.
+    pub select: bool,
     pub variable: String,
     pub items: Vec<String>,
     pub body: Vec<Command>,
@@ -107,7 +111,9 @@ impl Command {
     pub fn children(&self) -> Vec<&Command> {
         match self {
             Command::Simple(_) | Command::Arithmetic(_) => Vec::new(),
-            Command::Background(inner) | Command::Redirect(inner, _) => vec![inner.as_ref()],
+            Command::Background(inner) | Command::Redirect(inner, _) | Command::Not(inner) => {
+                vec![inner.as_ref()]
+            }
             Command::Connection(connection) => {
                 vec![connection.left.as_ref(), connection.right.as_ref()]
             }
@@ -135,7 +141,9 @@ impl Command {
     pub fn bodies_mut(&mut self) -> Vec<&mut Vec<Command>> {
         match self {
             Command::Simple(_) | Command::Arithmetic(_) | Command::Connection(_) => Vec::new(),
-            Command::Background(inner) | Command::Redirect(inner, _) => inner.bodies_mut(),
+            Command::Background(inner) | Command::Redirect(inner, _) | Command::Not(inner) => {
+                inner.bodies_mut()
+            }
             Command::If(if_cmd) => std::iter::once(&mut if_cmd.then_body)
                 .chain(if_cmd.else_body.as_mut())
                 .collect(),

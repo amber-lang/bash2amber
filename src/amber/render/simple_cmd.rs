@@ -295,6 +295,15 @@ fn render_return(args: &[String], ctx: &RenderContext) -> Option<String> {
     match args {
         [] => Some("return null".to_string()),
         [code] if code == "0" => Some("return null".to_string()),
+        // `return -2` returns 254: Bash keeps the low 8 bits.
+        [code] if failable && code.starts_with('-') && code[1..].parse::<i64>().is_ok() => {
+            let value = code.parse::<i64>().ok()?.rem_euclid(256);
+            Some(if value == 0 {
+                "return null".to_string()
+            } else {
+                format!("fail {value}")
+            })
+        }
         [code] if failable => {
             let typed = word_to_typed(code, ctx)?;
             let code = match typed.ty {

@@ -374,6 +374,7 @@ pub(super) fn render_condition_expr(command: &Command, ctx: &RenderContext) -> O
             Some(format!("({left}) {op} ({right})"))
         }
         Command::Arithmetic(arith) => render_arithmetic_condition_expr(&arith.expression, ctx),
+        Command::Not(inner) => Some(format!("not ({})", render_condition_expr(inner, ctx)?)),
         Command::Simple(simple) => {
             if simple
                 .words

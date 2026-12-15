@@ -168,7 +168,8 @@ impl<'a> ShellWriter<'a> {
                     .join(" ");
                 let body = self.render_shell_block(&for_cmd.body);
                 let variable = self.rewrite_name(&for_cmd.variable);
-                format!("for {variable} in {items}; do {body}; done")
+                let keyword = if for_cmd.select { "select" } else { "for" };
+                format!("{keyword} {variable} in {items}; do {body}; done")
             }
             Command::CStyleFor(for_cmd) => {
                 let body = self.render_shell_block(&for_cmd.body);
@@ -220,6 +221,7 @@ impl<'a> ShellWriter<'a> {
             }
             Command::Group(body) => format!("\\{{ {}; }}", self.render_shell_block(body)),
             Command::Subshell(body) => format!("( {} )", self.render_shell_block(body)),
+            Command::Not(inner) => format!("! {}", self.render_shell_command(inner)),
             Command::Redirect(inner, redirections) => {
                 let redirections = redirections
                     .iter()
@@ -618,7 +620,7 @@ impl<'a> ShellWriter<'a> {
         // Array subscripts are arithmetic: `${arr[i]}` reads the variable `i`.
         let mut tail = tail;
         if let Some(subscript) = tail.strip_prefix('[')
-            && let Some(close) = subscript.find(']')
+            && let Some(close) = matching_bracket(subscript)
         {
             let index = &subscript[..close];
             out.push('[');
@@ -714,6 +716,20 @@ impl<'a> ShellWriter<'a> {
 
         out
     }
+}
+
+/// Index of the `]` closing a subscript (`arr[arr[0] + 1]`).
+fn matching_bracket(text: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (index, ch) in text.char_indices() {
+        match ch {
+            '[' => depth += 1,
+            ']' if depth == 0 => return Some(index),
+            ']' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
 }
 
 fn command_literal(body: &str) -> String {

@@ -444,11 +444,19 @@ pub(super) fn nested_functions(program: &Program) -> HashSet<String> {
     let mut uses_funcname = false;
     for statement in &program.statements {
         statement.walk(&mut |command| {
-            if command
-                .own_words()
-                .iter()
-                .any(|word| word.contains("FUNCNAME"))
-            {
+            // `FUNCNAME` and function listings (`compgen -A function`,
+            // `declare -F`) see Amber's names of functions.
+            let words = command.own_words();
+            let lists_functions = (words.first() == Some(&"compgen")
+                && words.contains(&"function"))
+                || words.iter().any(|word| {
+                    (word.contains("compgen") && word.contains("function"))
+                        || word.contains("declare -F")
+                        || word.contains("typeset -F")
+                })
+                || matches!(words.as_slice(), [first, flag]
+                if matches!(*first, "declare" | "typeset") && matches!(*flag, "-F" | "-f"));
+            if lists_functions || words.iter().any(|word| word.contains("FUNCNAME")) {
                 uses_funcname = true;
             }
             if let Command::Function(function) = command {

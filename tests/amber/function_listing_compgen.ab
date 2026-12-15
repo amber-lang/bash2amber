@@ -1,0 +1,6 @@
+trust $ foo() \{ :; } $
+trust $ bar() \{ echo bar; } $
+trust $ bar $
+trust $ compgen -A function | sort $
+let tests = trust $ declare -F | wc -l $
+echo(tests)

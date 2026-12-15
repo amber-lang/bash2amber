@@ -1,0 +1,19 @@
+let n = 5
+trust $ ! (( {nameof(n)} < 3 )) $
+echo("rc={status()}")
+trust $ [[ {nameof(n)} -lt 3 ]] $
+if status() != 0 {
+    echo("not less")
+}
+let y = 17
+trust $ (( {nameof(y)} &= 0xf )) $
+let w = 0
+echo("y={y} w=[{w}]")
+let res = ""
+trust $ {nameof(res)}=\$(case b in a) echo A;; b) echo B;; esac) $
+echo(res)
+trust $ select opt in apple banana; do echo "got \$opt"; break; done <<< "1" $
+let arr = ["x", "y", "z"]
+let i = 1
+trust $ echo "\$\{{nameof(arr)}[{nameof(arr)}[0]==x ? {nameof(i)} : 0]}" $
+exit(status())
