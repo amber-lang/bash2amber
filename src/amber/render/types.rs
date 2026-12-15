@@ -467,7 +467,9 @@ impl Collector<'_> {
                 }
             }
         }
-        let associative = flags.contains('A') || flags.contains('r');
+        // Attributes that change how Bash stores values (associative,
+        // read-only, upper/lower/capitalized case) keep the variable in Bash.
+        let associative = flags.contains(['A', 'r', 'u', 'l', 'c']);
 
         let assignment_words = simple.words[start..]
             .iter()

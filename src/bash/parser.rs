@@ -22,7 +22,7 @@ pub fn parse(source: &str, path: Option<String>) -> Result<Program, String> {
             token
         })
         .collect();
-    let tokens = split_subshell_parens(merge_adjacent_tokens(tokens));
+    let tokens = split_subshell_parens(split_compact_function_heads(merge_adjacent_tokens(tokens)));
 
     let mut module = ProgramModule::new();
     let mut meta = DefaultMetadata::new(tokens, path, Some(prepared.clone()));
@@ -123,8 +123,22 @@ fn parse_pipeline(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut node = parse_command_unit(meta)?;
 
     while let Some(word) = current_word(meta) {
-        if word != "|" {
+        if word != "|" && word != "|&" {
             break;
+        }
+        // `a |& b` is `a 2>&1 | b`.
+        if word == "|&" {
+            node = match node {
+                Command::Simple(mut simple) => {
+                    simple.words.push("2>&1".to_string());
+                    Command::Simple(simple)
+                }
+                Command::Redirect(inner, mut redirections) => {
+                    redirections.push("2>&1".to_string());
+                    Command::Redirect(inner, redirections)
+                }
+                other => Command::Redirect(Box::new(other), vec!["2>&1".to_string()]),
+            };
         }
 
         meta.increment_index();
@@ -1093,7 +1107,7 @@ fn is_comment(word: &str) -> bool {
 }
 
 fn is_simple_stop(word: &str) -> bool {
-    is_separator(word) || matches!(word, "|" | "&&" | "||" | "&" | ")")
+    is_separator(word) || matches!(word, "|" | "|&" | "&&" | "||" | "&" | ")")
 }
 
 /// The lexer splits words on quotes and operator symbols, which loses Bash word
@@ -1128,6 +1142,31 @@ fn merge_adjacent_tokens(tokens: Vec<Token>) -> Vec<Token> {
     }
 
     merged
+}
+
+/// `f(){` (no space before the brace) is a function head and a `{`.
+fn split_compact_function_heads(tokens: Vec<Token>) -> Vec<Token> {
+    let mut result = Vec::with_capacity(tokens.len());
+    for token in tokens {
+        if let Some(name) = token.word.strip_suffix("(){")
+            && is_identifier(name)
+        {
+            let head_length = name.chars().count() + 2;
+            result.push(Token {
+                word: format!("{name}()"),
+                pos: token.pos,
+                start: token.start,
+            });
+            result.push(Token {
+                word: "{".to_string(),
+                pos: (token.pos.0, token.pos.1 + head_length),
+                start: token.start + head_length,
+            });
+            continue;
+        }
+        result.push(token);
+    }
+    result
 }
 
 fn token_end(token: &Token) -> usize {

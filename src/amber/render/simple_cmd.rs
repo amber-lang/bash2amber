@@ -5,6 +5,7 @@ use crate::amber::fragments::{
     BlockFragment, FragmentKind, FragmentRenderable, RawFragment, VarStmtFragment,
 };
 
+use super::analysis::referenced_names;
 use super::bash_word::{has_unquoted_redirection, word_literal_value};
 use super::context::{FunctionRenderMode, RenderContext, TypeCommentReturnContract, VarType};
 use super::control_flow::render_arithmetic_assignment;
@@ -57,6 +58,28 @@ fn split_declaration(simple: &SimpleCommand, ctx: &RenderContext) -> Option<Vec<
     }
     // `declare` in a function declares a local variable.
     let local = first == "local" || ctx.current_function().is_some();
+    // `local a=1 b=$a` expands every value before assigning: `b` sees the
+    // previous `a`. Values reading a name declared earlier in the statement
+    // are therefore assigned first.
+    let declared: Vec<&str> = names
+        .iter()
+        .map(|word| word.split_once('=').map(|(name, _)| name).unwrap_or(word))
+        .collect();
+    let reads_declared = |word: &str| {
+        let value = word.split_once('=').map(|(_, value)| value).unwrap_or("");
+        referenced_names(&[Command::Simple(SimpleCommand {
+            words: vec![value.to_string()],
+        })])
+        .iter()
+        .any(|name| declared.contains(&name.as_str()))
+    };
+    let (readers, others): (Vec<&String>, Vec<&String>) =
+        names.into_iter().partition(|word| reads_declared(word));
+    // A reader of another reader cannot be ordered.
+    if readers.len() > 1 {
+        return None;
+    }
+    let names: Vec<&String> = readers.into_iter().chain(others).collect();
     let mut parts = Vec::new();
     for word in names {
         let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
@@ -156,9 +179,14 @@ pub(super) fn render_simple(
         if !assignment.is_reassignment && assignment.name == assignment.value {
             return None;
         }
-        // `x=$(cmd)` fails when `cmd` fails (relevant with `set -e`).
+        // `x=$(cmd)` fails when `cmd` fails (relevant with `set -e`), while
+        // `local x=$(cmd)` takes the status of `local`.
+        let is_declaration = simple
+            .words
+            .first()
+            .is_some_and(|word| matches!(word.as_str(), "local" | "declare" | "typeset"));
         let value = match assignment.value.strip_prefix("trust ") {
-            Some(failable) if ctx.errexit() => ctx.handle_failure(failable),
+            Some(failable) if ctx.errexit() && !is_declaration => ctx.handle_failure(failable),
             _ => assignment.value,
         };
         // `arr+=(x)` appends after the highest index, keeping sparse arrays.
@@ -219,10 +247,15 @@ pub(super) fn render_simple(
             }
         }
 
+        // An `echo` that has no native form still returns its output.
         if simple.words.first().is_some_and(|word| word == "echo")
-            && ctx.echo_return() == Some(VarType::Text)
+            && let Some(return_type) = ctx.echo_return()
         {
             let output = command_literal_from_command(&Command::Simple(simple.clone()), ctx);
+            let output = match return_type {
+                VarType::Int => format!("{output} as Int"),
+                _ => output,
+            };
             return Some(raw(format!("return {output}")));
         }
 

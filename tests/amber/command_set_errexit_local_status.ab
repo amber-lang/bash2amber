@@ -1,0 +1,12 @@
+fun f() {
+    let x = trust $ false $
+    echo("x=[{x}]")
+}
+f()
+trust $ check() \{ [ "\$1" -gt 2 ]; echo "check \$1 passed"; } $
+trust $ check 1 $
+if status() == 0 {
+    echo("yes")
+}
+$ set -e; check 0; set +e $ failed(code) { exit(code) }
+echo("unreached")

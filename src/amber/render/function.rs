@@ -470,6 +470,29 @@ pub(super) fn nested_functions(program: &Program) -> HashSet<String> {
     if uses_funcname {
         return counts.into_keys().collect();
     }
+    // `set -- a b` replaces the parameters, which Amber functions take by name.
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            if let Command::Function(function) = command {
+                let mut sets_parameters = false;
+                for inner in &function.body {
+                    visit_function_scope(inner, &mut |command| {
+                        if let Command::Simple(simple) = command
+                            && simple.words.first().is_some_and(|word| word == "set")
+                            && simple.words[1..]
+                                .iter()
+                                .any(|word| word == "--" || !word.starts_with(['-', '+']))
+                        {
+                            sets_parameters = true;
+                        }
+                    });
+                }
+                if sets_parameters {
+                    nested.insert(function.name.clone());
+                }
+            }
+        });
+    }
     // A function defined twice is redefined at runtime.
     nested.extend(
         counts
