@@ -1,4 +1,9 @@
+<div align="center">
+  <img src="assets/icon.png" alt="bash2amber icon" width="160">
+
 # bash2amber
+
+</div>
 
 A transpiler that converts Bash scripts into [Amber](https://amber-lang.com), the programming language that compiles to shell.
 

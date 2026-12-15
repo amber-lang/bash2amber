@@ -198,7 +198,10 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
         run: |
+          icon="https://raw.githubusercontent.com/$GH_REPO/$SHA/assets/icon.png"
+          notes="<p align=\"center\"><img src=\"$icon\" alt=\"bash2amber\" width=\"128\"></p>"
           gh release create "$TAG" dist/* \
             --target "$SHA" \
             --title "$TAG" \
+            --notes "$notes" \
             --generate-notes
