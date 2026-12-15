@@ -1,0 +1,14 @@
+let dir = trust $ mktemp -d $
+trust cd(dir)
+trust $ touch b.txt a.txt $
+trust $ ls $
+trust $ ls -a $
+trust $ basename "\$(pwd)" > /dev/null $
+trust $ mkdir sub $
+trust cd("sub")
+trust cd("..")
+trust $ cd -- sub $
+trust $ cd - > /dev/null $
+trust $ ls $
+trust cd("/")
+trust rm(dir, true, true)

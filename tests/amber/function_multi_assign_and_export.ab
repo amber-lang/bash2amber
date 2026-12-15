@@ -1,0 +1,10 @@
+let a = 0
+let b = 0
+fun foo() {
+    a = 1
+    b = 2
+    trust $ export c=3 $
+}
+foo()
+trust $ echo "\${nameof(a)} \${nameof(b)} \$c" $
+exit(status())

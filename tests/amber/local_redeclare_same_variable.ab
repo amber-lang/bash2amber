@@ -1,0 +1,45 @@
+let i = 0
+fun nested() {
+    let x = "1"
+    if true {
+        x = "2"
+        echo("inner: {x}")
+    }
+    echo("outer: {x}")
+}
+nested()
+fun twice() {
+    let v = 1
+    echo("[{v}]")
+    v = 3
+    echo("[{v}]")
+}
+twice()
+fun first_in_block() {
+    let y = ""
+    if true {
+        y = "2"
+    }
+    echo("after: {y}")
+}
+first_in_block()
+fun loop_fn() {
+    let n = 0
+    let out = ""
+    for i_2 in [1, 2, 3] {
+        out = "{out}{i_2}"
+        n = n + i_2
+    }
+    echo("{out} {n}")
+}
+loop_fn()
+let x = "g"
+fun shadow() {
+    let x_2 = "1"
+    for i_2 in [1, 2] {
+        x_2 = "it{i_2}"
+    }
+    echo("shadow: {x_2}")
+}
+shadow()
+echo("global: {x}")
