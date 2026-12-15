@@ -26,10 +26,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc
-          bash -- <(curl -sL "https://github.com/amber-lang/amber/releases/latest/download/install.sh") --user
-          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p "$HOME/.local/bin"
+          curl -sfL https://github.com/amber-lang/amber/releases/latest/download/amber-linux-gnu-x86_64.tar.xz \
+            | tar -xJ -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          amber --version
+          "$HOME/.local/bin/amber" --version
 
       - name: Build project
         run: cargo build --locked --verbose
