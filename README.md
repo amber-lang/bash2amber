@@ -237,7 +237,6 @@ jobs, ...) stay Bash functions.
 | Construct | Bash | Converted Amber |
 | --- | --- | --- |
 | `while read -r line; do ...; done < file` | Skips a last line that has no trailing newline | Becomes `for line in lines(file)`, which also processes that line |
-| `while read -r line; ...; done < missing.txt` | Error: `missing.txt: No such file or directory` | Error comes from `cat`: `cat: missing.txt: No such file or directory` |
 | Function whose output is used as a value, called as a plain statement | Prints its output unchanged | Prints the output with trailing newlines stripped, as `$(...)` would |
 | `trap '...' ERR` | Handler runs when a command fails | Handler never runs (Amber checks every command status itself) |
 | `$0` | Name of the original script | Name of the compiled script |
