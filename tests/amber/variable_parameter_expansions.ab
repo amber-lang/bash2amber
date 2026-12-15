@@ -5,6 +5,6 @@ trust $ echo "\$\{{nameof(s)}/World/There}" $
 trust $ echo "\$\{{nameof(s)},,}" $
 let file = "archive.tar.gz"
 trust $ echo "\$\{{nameof(file)}%%.*} \$\{{nameof(file)}#*.}" $
-trust $ x=\$\{undefined:-default} $
-trust $ echo "\$x" $
-exit(status())
+let x = ""
+trust $ {nameof(x)}=\$\{undefined:-default} $
+echo(x)

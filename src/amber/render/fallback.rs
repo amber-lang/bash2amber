@@ -49,7 +49,11 @@ fn record_shell_calls(command: &Command, ctx: &RenderContext) {
             }
         }
         for word in inner.own_words() {
-            if word.contains("$(") || word.contains('`') {
+            if word.contains("$(")
+                || word.contains('`')
+                || word.contains("<(")
+                || word.contains(">(")
+            {
                 record_shell_calls_in_text(word, ctx);
             }
         }
@@ -321,7 +325,7 @@ impl<'a> ShellWriter<'a> {
         Some(format!(
             "{quote}{}[{}]{quote}",
             self.rewrite_name(name),
-            self.rewrite_arithmetic_expression(index)
+            self.rewrite_subscript(name, index)
         ))
     }
 
@@ -335,7 +339,7 @@ impl<'a> ShellWriter<'a> {
             return Some(format!(
                 "{}[{}]={}",
                 self.rewrite_name(name),
-                self.rewrite_arithmetic_expression(index),
+                self.rewrite_subscript(name, index),
                 self.rewrite_shell_text(value)
             ));
         }
@@ -540,7 +544,7 @@ impl<'a> ShellWriter<'a> {
             if index == "@" || index == "*" {
                 out.push_str(index);
             } else {
-                out.push_str(&self.rewrite_arithmetic_expression(index));
+                out.push_str(&self.rewrite_subscript(name, index));
             }
             out.push(']');
             tail = &subscript[close + 1..];
@@ -563,6 +567,16 @@ impl<'a> ShellWriter<'a> {
         }
         out.push_str(&self.rewrite_shell_text(tail));
         out
+    }
+
+    /// Subscripts of indexed arrays are arithmetic; keys of associative
+    /// arrays are plain words.
+    fn rewrite_subscript(&self, array: &str, index: &str) -> String {
+        if self.ctx.type_info().is_associative(array) {
+            self.rewrite_shell_text(index)
+        } else {
+            self.rewrite_arithmetic_expression(index)
+        }
     }
 
     /// Rewrites an arithmetic expression: bare identifiers and `$name`

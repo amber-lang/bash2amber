@@ -27,12 +27,7 @@ fn render_each(
             Some(fragment) if !matches!(&fragment, FragmentKind::Raw(raw) if raw.value.starts_with("trust $")) => {
                 fragments.push(fragment)
             }
-            _ => {
-                return Some(raw(statement_from_command(
-                    &Command::Simple(simple.clone()),
-                    ctx,
-                )));
-            }
+            _ => return Some(fallback_assignment(simple, ctx)),
         }
     }
     *ctx = trial;
@@ -53,34 +48,80 @@ fn split_declaration(simple: &SimpleCommand, ctx: &RenderContext) -> Option<Vec<
     if simple_local || names.is_empty() {
         return None;
     }
+    // `-r` (read-only) has no Amber equivalent that Bash code would respect.
     if !flags
         .iter()
-        .all(|flag| flag.len() > 1 && flag[1..].chars().all(|c| matches!(c, 'a' | 'r')))
+        .all(|flag| flag.len() > 1 && flag[1..].chars().all(|c| c == 'a'))
     {
         return None;
     }
     // `declare` in a function declares a local variable.
     let local = first == "local" || ctx.current_function().is_some();
-    names
-        .into_iter()
-        .map(|word| {
-            let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
-            if !is_identifier(name) {
-                return None;
+    let mut parts = Vec::new();
+    for word in names {
+        let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
+        if !is_identifier(name) {
+            return None;
+        }
+        if local {
+            parts.push(SimpleCommand {
+                words: vec!["local".to_string(), word.clone()],
+            });
+        } else if word.contains('=') {
+            parts.push(SimpleCommand {
+                words: vec![word.clone()],
+            });
+        } else if ctx.resolve_var(name).is_none() {
+            // A global `declare x` creates an empty variable; an existing one
+            // keeps its value.
+            let empty = if flags.is_empty() { "=" } else { "=()" };
+            parts.push(SimpleCommand {
+                words: vec![format!("{name}{empty}")],
+            });
+        }
+    }
+    Some(parts)
+}
+
+/// Shell code assigning variables that Amber declares later: declare them
+/// first, so that the shell code assigns the Amber variables.
+fn fallback_assignment(simple: &SimpleCommand, ctx: &mut RenderContext) -> FragmentKind {
+    let mut fragments = Vec::new();
+    let is_assignment = |word: &String| {
+        word.split_once('=')
+            .is_some_and(|(name, _)| is_identifier(name.trim_end_matches('+')))
+    };
+    // `local x=...` in an Amber function: the Amber variable is local too.
+    let words = match simple.words.split_first() {
+        Some((first, rest)) if first == "local" && ctx.current_function().is_some() => rest,
+        _ => simple.words.as_slice(),
+    };
+    if words.iter().all(is_assignment) {
+        for word in words {
+            let Some((name, _)) = word.split_once('=') else {
+                continue;
+            };
+            let name = name.trim_end_matches('+');
+            if ctx.resolve_var(name).is_none()
+                && let Some(ty) = ctx.inferred_type(name)
+            {
+                let alias = ctx.declare_var_typed(name, ty);
+                fragments.push(
+                    VarStmtFragment {
+                        name: alias,
+                        value: ty.default_value().to_string(),
+                        is_reassignment: false,
+                    }
+                    .to_frag(),
+                );
             }
-            // A global `declare x` without a value keeps the current value.
-            if !local && !word.contains('=') {
-                return None;
-            }
-            Some(SimpleCommand {
-                words: if local {
-                    vec!["local".to_string(), word.clone()]
-                } else {
-                    vec![word.clone()]
-                },
-            })
-        })
-        .collect()
+        }
+    }
+    fragments.push(raw(statement_from_command(
+        &Command::Simple(simple.clone()),
+        ctx,
+    )));
+    FragmentKind::block(fragments)
 }
 
 pub(super) fn render_simple(
@@ -193,10 +234,7 @@ pub(super) fn render_simple(
         }
     }
 
-    Some(raw(statement_from_command(
-        &Command::Simple(simple.clone()),
-        ctx,
-    )))
+    Some(fallback_assignment(simple, ctx))
 }
 
 /// `let "a = 1" b++` evaluates each argument as an arithmetic statement.

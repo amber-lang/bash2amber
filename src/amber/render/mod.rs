@@ -12,7 +12,7 @@ mod type_comment;
 mod types;
 pub(crate) mod word;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::rc::Rc;
 
 use crate::amber::fragments::{
@@ -40,7 +40,6 @@ pub fn render_program(
     source: Option<&str>,
     source_path: Option<&str>,
 ) -> String {
-    let program = &hoist_nested_functions(program);
     let hints = source.map(collect_function_hints).unwrap_or_default();
     let shapes = EchoReturnShapes::new(program);
     let (dynamic_scope_functions, dynamically_scoped) = function::dynamic_scope_functions(program);
@@ -49,6 +48,7 @@ pub fn render_program(
     let type_info = Rc::new(type_info);
     let mut forced_shell_functions: HashSet<String> = dynamic_scope_functions;
     forced_shell_functions.extend(function::functions_named_in_words(program));
+    forced_shell_functions.extend(function::nested_functions(program));
 
     // Functions called from shell code have to be Bash functions. Which calls
     // end up in shell code is only known after rendering, so render again
@@ -74,54 +74,6 @@ pub fn render_program(
     }
 }
 
-/// Amber only allows functions in the global scope. Functions defined inside
-/// blocks or other functions are moved before the top-level statement that
-/// contains them, unless the name is defined more than once (then the
-/// definition order matters).
-fn hoist_nested_functions(program: &Program) -> Program {
-    let mut counts: HashMap<String, usize> = HashMap::new();
-    for statement in &program.statements {
-        statement.walk(&mut |command| {
-            if let Command::Function(function) = command {
-                *counts.entry(function.name.clone()).or_default() += 1;
-            }
-        });
-    }
-    let hoistable = |name: &str| counts.get(name) == Some(&1);
-
-    fn extract(body: &mut Vec<Command>, hoistable: &dyn Fn(&str) -> bool, out: &mut Vec<Command>) {
-        let mut kept = Vec::with_capacity(body.len());
-        for mut command in std::mem::take(body) {
-            if let Command::Function(function) = &command
-                && hoistable(&function.name)
-            {
-                let mut function = command;
-                for inner in function.bodies_mut() {
-                    extract(inner, hoistable, out);
-                }
-                out.push(function);
-                continue;
-            }
-            for inner in command.bodies_mut() {
-                extract(inner, hoistable, out);
-            }
-            kept.push(command);
-        }
-        *body = kept;
-    }
-
-    let mut statements = Vec::with_capacity(program.statements.len());
-    for mut statement in program.statements.clone() {
-        let mut hoisted = Vec::new();
-        for body in statement.bodies_mut() {
-            extract(body, &hoistable, &mut hoisted);
-        }
-        statements.extend(hoisted);
-        statements.push(statement);
-    }
-    Program { statements }
-}
-
 fn finish_program(
     program: &Program,
     mut items: Vec<FragmentKind>,
@@ -129,7 +81,11 @@ fn finish_program(
     helpers: Vec<String>,
 ) -> String {
     // A Bash script exits with the status of its last command.
-    if let Some(FragmentKind::Raw(last)) = items.last()
+    let mut last = items.last();
+    while let Some(FragmentKind::Block(block)) = last {
+        last = block.statements.last();
+    }
+    if let Some(FragmentKind::Raw(last)) = last
         && last.value.starts_with("trust $ ")
         && !program.statements.last().is_some_and(is_exit_command)
     {
@@ -312,6 +268,17 @@ fn always_succeeds(command: &Command) -> bool {
     let Some(first) = simple.words.first() else {
         return false;
     };
+    // Declarations succeed even when a command substitution fails.
+    if matches!(
+        first.as_str(),
+        "local" | "declare" | "typeset" | "export" | "readonly"
+    ) && !simple
+        .words
+        .iter()
+        .any(|word| has_unquoted_redirection(word))
+    {
+        return true;
+    }
     if simple.words.iter().any(|word| {
         word.contains('`')
             || word.replace("$((", "").contains("$(")
@@ -357,6 +324,8 @@ fn sets_status_natively(command: &Command) -> bool {
         | Command::Case(_)
         | Command::Group(_)
         | Command::Arithmetic(_) => true,
+        // `let` fails when the last expression is zero.
+        Command::Simple(simple) => simple.words.first().is_some_and(|word| word == "let"),
         _ => false,
     }
 }
@@ -691,6 +660,20 @@ fn render_while_read(
         return None;
     };
     if read != "read" || flag != "-r" || !syntax::is_identifier(variable) {
+        return None;
+    }
+    // A loop left with `break` keeps the last value read for later commands.
+    let breaks = while_cmd.body.iter().any(|command| {
+        let mut found = false;
+        command.walk(&mut |inner| {
+            if matches!(inner, Command::Simple(simple) if simple.words.first().is_some_and(|w| w == "break"))
+            {
+                found = true;
+            }
+        });
+        found
+    });
+    if breaks && ctx.outer_refs().contains(variable.as_str()) {
         return None;
     }
     let path = word::arg_to_text(file, ctx)?;

@@ -146,6 +146,28 @@ fn parse_command_unit(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         return error!(meta, None, "Expected command");
     };
 
+    // `! { cmd; }` negates a group: kept as one shell word after `!`.
+    if word == "!" && peek_is(meta, 1, "{") {
+        let start_index = meta.get_index() + 1;
+        meta.increment_index();
+        let start = meta.get_token_at(start_index).map(|token| token.start);
+        parse_group(meta)?;
+        let end = meta
+            .get_token_at(meta.get_index().saturating_sub(1))
+            .map(|token| token.start + token.word.chars().count());
+        if let (Some(start), Some(end)) = (start, end)
+            && let Some(group) = source_slice(meta, start, end)
+        {
+            return parse_trailing_redirections(
+                meta,
+                Command::Simple(SimpleCommand {
+                    words: vec!["!".to_string(), group],
+                }),
+            );
+        }
+        return error!(meta, None, "Expected command group");
+    }
+
     let command = match word.as_str() {
         "if" => parse_if(meta)?,
         "while" | "until" => parse_while(meta)?,
@@ -840,8 +862,24 @@ fn parse_block_in_braces(
 
 fn parse_simple(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
     let mut words: Vec<String> = Vec::new();
+    // Inside `[[ ... ]]`, `&&`, `||` and parentheses are part of the test.
+    let mut in_conditional = false;
 
     while let Some(token) = meta.get_current_token() {
+        if in_conditional {
+            meta.increment_index();
+            in_conditional = token.word != "]]";
+            if token.word != "\n" {
+                words.push(token.word);
+            }
+            continue;
+        }
+        if words.is_empty() && token.word == "[[" {
+            in_conditional = true;
+            meta.increment_index();
+            words.push(token.word);
+            continue;
+        }
         if is_simple_stop(&token.word) || is_comment(&token.word) {
             break;
         }
@@ -978,6 +1016,11 @@ fn consume_word(meta: &mut DefaultMetadata) -> Option<String> {
     token.map(|tok| tok.word)
 }
 
+fn peek_is(meta: &DefaultMetadata, offset: usize, expected: &str) -> bool {
+    meta.get_token_at(meta.get_index() + offset)
+        .is_some_and(|token| token.word == expected)
+}
+
 fn looks_like_function(meta: &DefaultMetadata) -> bool {
     let Some(first) = current_word(meta) else {
         return false;
@@ -1070,8 +1113,22 @@ fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
     let mut subshell_depth = 0usize;
     let mut case_depth = 0usize;
     let mut command_start = true;
+    // Parentheses group conditions inside `[[ ... ]]`.
+    let mut in_conditional = false;
 
     for mut token in tokens {
+        if in_conditional {
+            in_conditional = token.word != "]]";
+            command_start = false;
+            result.push(token);
+            continue;
+        }
+        if command_start && token.word == "[[" {
+            in_conditional = true;
+            command_start = false;
+            result.push(token);
+            continue;
+        }
         if command_start && token.word.starts_with('(') && !token.word.starts_with("((") {
             subshell_depth += 1;
             let rest = token.word[1..].to_string();

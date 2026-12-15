@@ -434,6 +434,52 @@ fn last_status_known(commands: &[Command]) -> bool {
     }
 }
 
+/// Amber only allows functions in the global scope. Functions defined in
+/// blocks or other functions stay Bash functions defined at the same place,
+/// so they exist only once the definition has run. When a script reads
+/// `FUNCNAME`, every function stays a Bash function (Amber renames them).
+pub(super) fn nested_functions(program: &Program) -> HashSet<String> {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut nested = HashSet::new();
+    let mut uses_funcname = false;
+    for statement in &program.statements {
+        statement.walk(&mut |command| {
+            if command
+                .own_words()
+                .iter()
+                .any(|word| word.contains("FUNCNAME"))
+            {
+                uses_funcname = true;
+            }
+            if let Command::Function(function) = command {
+                *counts.entry(function.name.clone()).or_default() += 1;
+            }
+        });
+        let inner: Vec<&Command> = match statement {
+            Command::Function(function) => function.body.iter().collect(),
+            other => vec![other],
+        };
+        for command in inner {
+            command.walk(&mut |command| {
+                if let Command::Function(function) = command {
+                    nested.insert(function.name.clone());
+                }
+            });
+        }
+    }
+    if uses_funcname {
+        return counts.into_keys().collect();
+    }
+    // A function defined twice is redefined at runtime.
+    nested.extend(
+        counts
+            .into_iter()
+            .filter(|(_, count)| *count > 1)
+            .map(|(name, _)| name),
+    );
+    nested
+}
+
 /// Functions whose name appears as a plain word (`retry f`, `type f`,
 /// `fn=f; "$fn"`) may be called by name from shell code, so they are kept as
 /// Bash functions.
@@ -447,8 +493,32 @@ pub(super) fn functions_named_in_words(program: &Program) -> HashSet<String> {
         });
     }
     let mut result = HashSet::new();
+    // `"greet_$lang"` or `"${p}_add"` may name any function with that
+    // prefix and suffix.
+    let match_dynamic = |word: &str, result: &mut HashSet<String>| {
+        let Some((prefix, suffix)) = dynamic_name_parts(word) else {
+            return;
+        };
+        for name in &names {
+            if name.len() > prefix.len() + suffix.len()
+                && name.starts_with(&prefix)
+                && name.ends_with(&suffix)
+            {
+                result.insert(name.clone());
+            }
+        }
+    };
     for statement in &program.statements {
         statement.walk(&mut |command| {
+            // `for t in f g; do $t; done`
+            if let Command::For(for_cmd) = command {
+                for item in &for_cmd.items {
+                    let item = item.trim_matches(|c| c == '"' || c == '\'');
+                    if names.contains(item) {
+                        result.insert(item.to_string());
+                    }
+                }
+            }
             let Command::Simple(simple) = command else {
                 return;
             };
@@ -478,6 +548,7 @@ pub(super) fn functions_named_in_words(program: &Program) -> HashSet<String> {
                     }
                 }
                 if command_name.is_none() {
+                    match_dynamic(word, &mut result);
                     command_name = Some(word.clone());
                     continue;
                 }
@@ -498,16 +569,44 @@ pub(super) fn functions_named_in_words(program: &Program) -> HashSet<String> {
                         | "builtin"
                 );
             if runs_arguments {
-                for word in &simple.words {
+                for word in &simple.words[1..] {
                     let value = unquote(word);
                     if value != command_name && names.contains(&value) {
                         result.insert(value);
                     }
+                    match_dynamic(word, &mut result);
                 }
             }
         });
     }
     result
+}
+
+/// Literal prefix and suffix around the expansions of a word that builds a
+/// command name at runtime (`"cmd_$1"` → (`cmd_`, ``)). `None` for literal
+/// words and for words made of a single expansion.
+fn dynamic_name_parts(word: &str) -> Option<(String, String)> {
+    let unquoted: String = word.chars().filter(|c| !matches!(c, '"' | '\'')).collect();
+    let start = unquoted.find('$')?;
+    let prefix = unquoted[..start].to_string();
+    let rest = &unquoted[start..];
+    let suffix_start = if rest.starts_with("${") {
+        rest.rfind('}').map(|end| end + 1)?
+    } else {
+        rest.rfind('$').map(|index| {
+            index
+                + 1
+                + rest[index + 1..]
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .unwrap_or(rest.len() - index - 1)
+        })?
+    };
+    let suffix = rest[suffix_start..].to_string();
+    let is_name = |text: &str| text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if (prefix.is_empty() && suffix.is_empty()) || !is_name(&prefix) || !is_name(&suffix) {
+        return None;
+    }
+    Some((prefix, suffix))
 }
 
 /// Bash `local` variables are dynamically scoped: a function called while
@@ -752,8 +851,10 @@ pub(super) fn infer_positional_bindings_prefix(
         let Some((raw_name, index)) = parse_positional_binding(command) else {
             break;
         };
+        // `local IFS="$1"` changes shell behaviour and must stay a variable.
         if index == 0
             || index > arity
+            || super::types::is_special_shell_variable(&raw_name)
             || bindings
                 .iter()
                 .any(|(name, idx)| *name == raw_name || *idx == index)

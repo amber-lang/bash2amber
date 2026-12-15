@@ -1,16 +1,12 @@
-fun greet(arg1: Text) {
-    echo("hi {arg1}")
-}
 if true {
+    trust $ greet() \{ echo "hi \$1"; } $
 }
-greet("bob")
-fun helper() {
-    echo("helper")
-}
+trust $ greet bob $
 fun setup() {
+    trust $ helper() \{ echo helper; } $
 }
 setup()
-helper()
+trust $ helper $
 fun named() {
     echo("named")
 }

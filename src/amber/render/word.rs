@@ -409,11 +409,47 @@ fn parse_test_expression(words: &[String], ctx: &RenderContext) -> Option<String
     render_test_operands(inner, is_double_bracket, ctx)
 }
 
+/// Last position of `op` outside of parentheses (operators are
+/// left-associative, so the last one splits the expression).
+fn top_level_position(words: &[String], op: &str) -> Option<usize> {
+    let mut depth = 0isize;
+    let mut found = None;
+    for (index, word) in words.iter().enumerate() {
+        match word.as_str() {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            word if word == op && depth == 0 => found = Some(index),
+            _ => {}
+        }
+        if depth < 0 {
+            return Some(index);
+        }
+    }
+    found
+}
+
 fn render_test_operands(
     inner: &[String],
     is_double_bracket: bool,
     ctx: &RenderContext,
 ) -> Option<String> {
+    // `[[ a || b && (c) ]]`: `||` binds weakest, then `&&`, then `!`.
+    if is_double_bracket {
+        for (op, amber_op) in [("||", "or"), ("&&", "and")] {
+            if let Some(index) = top_level_position(inner, op) {
+                let left = render_test_operands(&inner[..index], true, ctx)?;
+                let right = render_test_operands(&inner[index + 1..], true, ctx)?;
+                return Some(format!("({left}) {amber_op} ({right})"));
+            }
+        }
+        if let [open, rest @ .., close] = inner
+            && open == "("
+            && close == ")"
+            && top_level_position(rest, ")").is_none()
+        {
+            return render_test_operands(rest, true, ctx);
+        }
+    }
     match inner {
         [bang, rest @ ..] if bang == "!" && !rest.is_empty() => {
             let rendered = render_test_operands(rest, is_double_bracket, ctx)?;

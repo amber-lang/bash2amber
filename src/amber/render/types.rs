@@ -33,9 +33,15 @@ pub(crate) struct TypeInfo {
     echo_options: HashSet<String>,
     /// `local` variables that functions called by the declaring function use.
     dynamically_scoped: HashSet<String>,
+    /// Variables declared as associative arrays.
+    associative: HashSet<String>,
 }
 
 impl TypeInfo {
+    pub(crate) fn is_associative(&self, raw: &str) -> bool {
+        self.associative.contains(raw)
+    }
+
     pub(crate) fn set_dynamically_scoped(&mut self, names: HashSet<String>) {
         self.dynamically_scoped = names;
     }
@@ -86,6 +92,7 @@ struct Facts {
     calls: Vec<(String, Vec<Source>)>,
     returns: Vec<(String, Source)>,
     echo_options: Vec<String>,
+    associative: Vec<String>,
 }
 
 /// Information about function shapes that the inference needs.
@@ -376,7 +383,15 @@ impl Collector<'_> {
             String::new()
         };
         // Associative arrays have no Amber equivalent.
-        let associative = flags.contains('A');
+        if flags.contains('A') {
+            for word in &simple.words[1..] {
+                let name = word.split_once('=').map(|(name, _)| name).unwrap_or(word);
+                if is_identifier(name) {
+                    self.facts.associative.push(name.to_string());
+                }
+            }
+        }
+        let associative = flags.contains('A') || flags.contains('r');
 
         let assignment_words = simple.words[start..]
             .iter()
@@ -695,6 +710,7 @@ fn solve(facts: &Facts) -> TypeInfo {
             split_safe: HashSet::new(),
             echo_options: HashSet::new(),
             dynamically_scoped: HashSet::new(),
+            associative: HashSet::new(),
             vars,
             params: params
                 .into_iter()
@@ -761,6 +777,7 @@ fn solve(facts: &Facts) -> TypeInfo {
         }
     }
     info.echo_options = echo_options;
+    info.associative = facts.associative.iter().cloned().collect();
 
     // Variables whose sources never resolved (e.g. parameters of functions that
     // are never called) hold text like any other Bash variable.

@@ -245,3 +245,6 @@ jobs, ...) stay Bash functions.
 - `echo "$var"` treats the value as an option (`-n`, `-e`) only when the
   variable is assigned such a literal somewhere in the script; values read at
   runtime are always printed as text.
+- With `set -e`, a function that has to stay a Bash function (for example
+  because it is called in a condition or a pipeline) does not stop at a
+  failing command inside its body.
