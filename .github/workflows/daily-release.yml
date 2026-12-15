@@ -75,7 +75,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y bc
 
       - name: Setup Amber
-        uses: lens0021/setup-amber@v2
+        uses: lens0021/setup-amber@v2.3.0
         with:
           amber-version: 0.6.0-alpha
 
@@ -180,7 +180,7 @@ jobs:
           merge-multiple: true
 
       - name: Setup Amber
-        uses: lens0021/setup-amber@v2
+        uses: lens0021/setup-amber@v2.3.0
         with:
           amber-version: 0.6.0-alpha
 
@@ -199,7 +199,13 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
         run: |
           icon="https://raw.githubusercontent.com/$GH_REPO/$SHA/assets/icon.png"
-          notes="<p align=\"center\"><img src=\"$icon\" alt=\"bash2amber\" width=\"128\"></p>"
+          # The tagline is the first paragraph after the README header block.
+          tagline="$(awk '/^<\/div>/ { found = 1; next } found && NF { print; exit }' src/README.md)"
+          if [ -z "$tagline" ]; then
+            echo "Could not find the tagline in README.md" >&2
+            exit 1
+          fi
+          notes="$(printf '<p align="center"><img src="%s" alt="bash2amber icon" width="128"></p>\n\n<h1 align="center">bash2amber</h1>\n\n<div align="center">\n\n%s\n\n</div>\n' "$icon" "$tagline")"
           gh release create "$TAG" dist/* \
             --target "$SHA" \
             --title "$TAG" \

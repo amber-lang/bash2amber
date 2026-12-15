@@ -26,7 +26,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y bc
 
       - name: Setup Amber
-        uses: lens0021/setup-amber@v2
+        uses: lens0021/setup-amber@v2.3.0
         with:
           amber-version: 0.6.0-alpha
 
