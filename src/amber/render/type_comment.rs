@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 
 use super::context::{
-    FunctionHint, FunctionTypeHint, TypeCommentParam, TypeCommentReturnContract,
-    TypeCommentSignature,
+    FunctionHint, TypeCommentParam, TypeCommentReturnContract, TypeCommentSignature,
 };
 use super::syntax::is_identifier;
 
@@ -26,7 +25,10 @@ pub(super) fn collect_function_hints(source: &str) -> HashMap<String, Vec<Functi
     by_name
 }
 
-fn find_preceding_type_hint(lines: &[&str], function_line_index: usize) -> FunctionTypeHint {
+fn find_preceding_type_hint(
+    lines: &[&str],
+    function_line_index: usize,
+) -> Option<TypeCommentSignature> {
     let mut scan = function_line_index;
     while scan > 0 {
         scan -= 1;
@@ -35,7 +37,7 @@ fn find_preceding_type_hint(lines: &[&str], function_line_index: usize) -> Funct
             continue;
         }
         if !trimmed.starts_with('#') {
-            return FunctionTypeHint::Missing;
+            return None;
         }
         if !trimmed.starts_with("##") {
             continue;
@@ -44,19 +46,16 @@ fn find_preceding_type_hint(lines: &[&str], function_line_index: usize) -> Funct
         return parse_type_comment(trimmed);
     }
 
-    FunctionTypeHint::Missing
+    None
 }
 
-fn parse_type_comment(comment_line_text: &str) -> FunctionTypeHint {
+fn parse_type_comment(comment_line_text: &str) -> Option<TypeCommentSignature> {
     let raw = comment_line_text
         .trim()
         .strip_prefix("##")
         .unwrap_or(comment_line_text.trim())
         .trim();
-    let Some(signature) = parse_type_comment_signature(raw) else {
-        return FunctionTypeHint::Invalid;
-    };
-    FunctionTypeHint::Typed(signature)
+    parse_type_comment_signature(raw)
 }
 
 fn parse_type_comment_signature(raw: &str) -> Option<TypeCommentSignature> {

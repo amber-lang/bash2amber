@@ -2,18 +2,15 @@ use std::collections::{HashMap, HashSet};
 
 use crate::bash::ast::*;
 
-use crate::amber::fragments::{
-    BlockFragment, FragmentKind, FragmentRenderable, FunctionFragment, RawFragment,
-};
+use crate::amber::fragments::{BlockFragment, FragmentKind, FragmentRenderable, FunctionFragment};
 
 use super::analysis::{assigned_names, referenced_names};
 use super::context::{
-    FunctionRenderMode, FunctionSig, FunctionTypeHint, RenderContext, TypeCommentReturnContract,
-    VarType,
+    FunctionRenderMode, FunctionSig, RenderContext, TypeCommentReturnContract, VarType,
 };
 use super::fallback::command_literal_from_command;
 use super::syntax::{
-    detect_function_traits, is_double_quoted, is_identifier, is_reserved_keyword,
+    detect_function_arity, is_double_quoted, is_identifier, is_reserved_keyword,
     normalize_identifier, sanitize_function_name,
 };
 use super::types::FunctionShapes;
@@ -233,8 +230,7 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
         };
 
         let amber_name = sanitize_function_name(&function.name);
-        let traits = detect_function_traits(&function.body);
-        let arity = traits.arity;
+        let arity = detect_function_arity(&function.body);
         let positional_bindings = infer_positional_bindings_prefix(&function.body, arity);
         let function_body = &function.body[positional_bindings.len()..];
         let hint = ctx.next_function_hint(&function.name);
@@ -247,12 +243,7 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
         let mut sig = FunctionSig {
             amber_name,
             arity,
-            returns_value: echo_return.is_some(),
-            render_mode: if traits.is_variadic {
-                FunctionRenderMode::ShallowFallback
-            } else {
-                FunctionRenderMode::Native
-            },
+            render_mode: FunctionRenderMode::Native,
             typed_signature: None,
             global_vars: Vec::new(),
             param_types,
@@ -269,7 +260,7 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
         }
 
         if let Some(hint) = hint.as_ref()
-            && let FunctionTypeHint::Typed(type_signature) = &hint.type_hint
+            && let Some(type_signature) = &hint.type_hint
             && type_signature.params.len() == arity
         {
             let usable = match &type_signature.return_contract {
@@ -284,10 +275,6 @@ pub(super) fn preregister_function_signatures(commands: &[Command], ctx: &mut Re
                     .iter()
                     .map(|param| parse_type_name(&param.type_name))
                     .collect();
-                sig.returns_value = matches!(
-                    type_signature.return_contract,
-                    TypeCommentReturnContract::TypedVariable { .. }
-                );
                 sig.echo_return = None;
                 sig.failable = false;
                 sig.typed_signature = Some(type_signature.clone());
@@ -343,7 +330,6 @@ fn make_shell_function(sig: &mut FunctionSig, body: &[Command], ctx: &RenderCont
     sig.render_mode = FunctionRenderMode::FullFallback;
     sig.echo_return = None;
     sig.failable = false;
-    sig.returns_value = false;
     sig.typed_signature = None;
 
     let locals = local_names(body);
@@ -743,16 +729,16 @@ pub(super) fn render_function(
     render_commands: fn(&[Command], &mut RenderContext, bool) -> Vec<FragmentKind>,
 ) -> FragmentKind {
     let Some(sig) = ctx.resolve_function(&function.name).cloned() else {
-        return RawFragment {
-            value: command_literal_from_command(&Command::Function(function.clone()), ctx),
-        }
-        .to_frag();
+        return FragmentKind::raw(command_literal_from_command(
+            &Command::Function(function.clone()),
+            ctx,
+        ));
     };
     if sig.render_mode == FunctionRenderMode::FullFallback {
-        return RawFragment {
-            value: command_literal_from_command(&Command::Function(function.clone()), ctx),
-        }
-        .to_frag();
+        return FragmentKind::raw(command_literal_from_command(
+            &Command::Function(function.clone()),
+            ctx,
+        ));
     }
 
     let positional_bindings = infer_positional_bindings_prefix(&function.body, sig.arity);
@@ -830,12 +816,7 @@ pub(super) fn render_function(
             Some(VarType::Int) => "0",
             _ => "\"\"",
         };
-        statements.push(
-            RawFragment {
-                value: format!("return {empty}"),
-            }
-            .to_frag(),
-        );
+        statements.push(FragmentKind::raw(format!("return {empty}")));
     }
     let body = BlockFragment::new(statements, true);
     ctx.merge_from_child(fn_ctx);
@@ -874,10 +855,7 @@ fn ends_with_return(statements: &[FragmentKind]) -> bool {
     }
 }
 
-pub(super) fn infer_positional_bindings_prefix(
-    commands: &[Command],
-    arity: usize,
-) -> Vec<(String, usize)> {
+fn infer_positional_bindings_prefix(commands: &[Command], arity: usize) -> Vec<(String, usize)> {
     let mut bindings: Vec<(String, usize)> = Vec::new();
     for command in commands {
         let Some((raw_name, index)) = parse_positional_binding(command) else {
@@ -963,7 +941,7 @@ fn build_function_params(arity: usize, bindings: &[(String, usize)]) -> Vec<Stri
     params
 }
 
-fn push_unique_param_name(params: &mut Vec<String>, candidate: String) -> String {
+fn push_unique_param_name(params: &mut Vec<String>, candidate: String) {
     let base = candidate;
     let mut name = base.clone();
     let mut suffix = 2usize;
@@ -973,8 +951,7 @@ fn push_unique_param_name(params: &mut Vec<String>, candidate: String) -> String
         suffix += 1;
     }
 
-    params.push(name.clone());
-    name
+    params.push(name);
 }
 
 fn sanitize_param_name(raw_name: &str) -> String {
@@ -1001,10 +978,7 @@ fn unique_param_name(mut candidate: String, params: &[String], current_index: us
     candidate
 }
 
-pub(super) fn function_contains_assignment_target(
-    commands: &[Command],
-    variable_name: &str,
-) -> bool {
+fn function_contains_assignment_target(commands: &[Command], variable_name: &str) -> bool {
     let mut found = false;
     for command in commands {
         command.walk(&mut |inner| {

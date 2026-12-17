@@ -17,8 +17,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::rc::Rc;
 
 use crate::amber::fragments::{
-    BlockFragment, ForFragment, FragmentKind, FragmentRenderable, Fragments, IfFragment,
-    RawFragment, TranslateMetadata, VarStmtFragment, WhileFragment,
+    BlockFragment, ForFragment, FragmentKind, FragmentRenderable, IfFragment, TranslateMetadata,
+    VarStmtFragment, WhileFragment,
 };
 use crate::bash::ast::*;
 
@@ -91,7 +91,7 @@ fn finish_program(
         && last.value.starts_with("trust $ ")
         && !program.statements.last().is_some_and(is_exit_command)
     {
-        items.push(raw("exit(status())".to_string()));
+        items.push(FragmentKind::raw("exit(status())".to_string()));
     }
 
     let mut output = String::new();
@@ -107,18 +107,11 @@ fn finish_program(
         output.push_str("\n\n");
     }
 
-    let fragments = Fragments {
-        fragment: FragmentKind::block(items),
-    };
-    output.push_str(&fragments.to_string(&mut TranslateMetadata::default()));
+    output.push_str(&FragmentKind::block(items).to_string(&mut TranslateMetadata::default()));
     if !output.is_empty() && !output.ends_with('\n') {
         output.push('\n');
     }
     output
-}
-
-fn raw(value: String) -> FragmentKind {
-    RawFragment { value }.to_frag()
 }
 
 fn declare(alias: String, ty: VarType) -> FragmentKind {
@@ -219,7 +212,7 @@ fn render_commands(
                     Some(VarType::Int) => "0",
                     _ => "\"\"",
                 };
-                fragments.push(raw(format!("return {empty}")));
+                fragments.push(FragmentKind::raw(format!("return {empty}")));
                 continue;
             }
         }
@@ -246,7 +239,7 @@ fn render_commands(
                 .any(|word| word.contains("PIPESTATUS"))
         {
             let group = Command::Group(vec![command.clone(), next.clone()]);
-            fragments.push(raw(statement_from_command(&group, ctx)));
+            fragments.push(FragmentKind::raw(statement_from_command(&group, ctx)));
             skip_merged = true;
             continue;
         }
@@ -263,7 +256,7 @@ fn render_commands(
             && sets_status_natively(command)
             && !status_is_zero(command)
         {
-            fragments.push(raw(statement_from_command(command, ctx)));
+            fragments.push(FragmentKind::raw(statement_from_command(command, ctx)));
             continue;
         }
 
@@ -311,7 +304,7 @@ fn always_succeeds(command: &Command) -> bool {
     }) {
         return false;
     }
-    matches!(first.as_str(), "echo" | ":" | "true" | "local")
+    matches!(first.as_str(), "echo" | ":" | "true")
         || simple.words.iter().all(|word| {
             word.split_once('=').is_some_and(|(name, _)| {
                 is_identifier(name.trim_end_matches('+').split('[').next().unwrap_or(""))
@@ -489,7 +482,7 @@ fn render_command(
             if ctx.echo_return().is_none()
                 && let Some(ternary_assignment) = render_if_ternary_assignment(if_cmd, ctx)
             {
-                return vec![raw(ternary_assignment)];
+                return vec![FragmentKind::raw(ternary_assignment)];
             }
 
             let condition = render_condition(&if_cmd.condition, ctx, false);
@@ -501,7 +494,7 @@ fn render_command(
 
             let mut fragments = Vec::new();
             if let Some(setup) = condition.setup {
-                fragments.push(raw(setup));
+                fragments.push(FragmentKind::raw(setup));
             }
             fragments.push(
                 IfFragment {
@@ -527,8 +520,10 @@ fn render_command(
                         "status() != 0" => "status() == 0".to_string(),
                         expr => format!("not ({expr})"),
                     };
-                    body.push(raw(setup));
-                    body.push(raw(format!("if {exit_condition} {{ break }}")));
+                    body.push(FragmentKind::raw(setup));
+                    body.push(FragmentKind::raw(format!(
+                        "if {exit_condition} {{ break }}"
+                    )));
                     "true".to_string()
                 }
             };
@@ -545,10 +540,10 @@ fn render_command(
         Command::For(for_cmd) => {
             // A loop variable that has to stay a shell variable.
             if for_cmd.select || ctx.inferred_type(&for_cmd.variable).is_none() {
-                return vec![raw(statement_from_command(command, ctx))];
+                return vec![FragmentKind::raw(statement_from_command(command, ctx))];
             }
             let Some((items, element)) = render_for_items(&for_cmd.items, ctx) else {
-                return vec![raw(statement_from_command(command, ctx))];
+                return vec![FragmentKind::raw(statement_from_command(command, ctx))];
             };
 
             let mut fragments = Vec::new();
@@ -610,7 +605,7 @@ fn render_command(
         }
         Command::CStyleFor(for_cmd) => {
             // A range cannot leave the final value in the counter.
-            let range = parse_c_style_for_range(for_cmd, ctx)
+            let range = parse_c_style_for_range(for_cmd)
                 .filter(|spec| !ctx.outer_refs().contains(&spec.variable));
             if let Some(spec) = range {
                 let mut loop_ctx = ctx.with_child_scope();
@@ -634,27 +629,33 @@ fn render_command(
             if let Some(fragments) = render_c_style_while(for_cmd, ctx, render_commands) {
                 return fragments;
             }
-            vec![raw(statement_from_command(command, ctx))]
+            vec![FragmentKind::raw(statement_from_command(command, ctx))]
         }
         Command::Arithmetic(arith) => {
             // `((x++))` fails when the value is zero, which stops a script
             // running with `set -e`.
             if ctx.errexit() {
-                return vec![raw(statement_from_command(command, ctx))];
+                return vec![FragmentKind::raw(statement_from_command(command, ctx))];
             }
             if let Some(fragment) = render_arithmetic_assignment(&arith.expression, ctx) {
                 return vec![fragment];
             }
-            vec![raw(statement_from_command(command, ctx))]
+            vec![FragmentKind::raw(statement_from_command(command, ctx))]
         }
         Command::Redirect(inner, redirections) => {
             if let Some(fragments) = render_while_read(inner, redirections, ctx) {
                 return fragments;
             }
-            vec![raw(statement_from_command(command, ctx))]
+            vec![FragmentKind::raw(statement_from_command(command, ctx))]
         }
-        Command::Subshell(_) | Command::Not(_) => vec![raw(statement_from_command(command, ctx))],
-        Command::Background(_) => vec![raw(command_literal_from_command(command, ctx))],
+        Command::Subshell(_) | Command::Not(_) => {
+            vec![FragmentKind::raw(statement_from_command(command, ctx))]
+        }
+        Command::Background(_) => {
+            vec![FragmentKind::raw(command_literal_from_command(
+                command, ctx,
+            ))]
+        }
         Command::Case(case_cmd) => {
             vec![render_case(case_cmd, ctx, tail_return, render_commands)]
         }
@@ -664,7 +665,7 @@ fn render_command(
         Command::Group(body) => render_commands(body, ctx, tail_return),
         Command::Simple(simple) => {
             if tail_return && let Some(expr) = render_tail_return_expr(simple, ctx) {
-                return vec![raw(format!("return {expr}"))];
+                return vec![FragmentKind::raw(format!("return {expr}"))];
             }
             render_simple(simple, ctx).into_iter().collect()
         }
@@ -759,11 +760,11 @@ fn render_connection(
     ctx: &mut RenderContext,
 ) -> Vec<FragmentKind> {
     if let Some(rendered) = render_echo_ternary_connection(connection, ctx) {
-        return vec![raw(rendered)];
+        return vec![FragmentKind::raw(rendered)];
     }
 
     if connection.op == Connector::Pipe {
-        return vec![raw(statement_from_command(command, ctx))];
+        return vec![FragmentKind::raw(statement_from_command(command, ctx))];
     }
 
     // `cond && a || b` with a native condition becomes `if cond { a } else { b }`.
@@ -788,7 +789,9 @@ fn render_connection(
     }
 
     if matches!(connection.right.as_ref(), Command::Connection(_)) {
-        return vec![raw(command_literal_from_command(command, ctx))];
+        return vec![FragmentKind::raw(command_literal_from_command(
+            command, ctx,
+        ))];
     }
 
     let negate = connection.op == Connector::Or;
@@ -796,13 +799,15 @@ fn render_connection(
     // Keep plain shell code (and its exit status) unless the condition is
     // native or the command needs Amber (function calls, returned output).
     if !condition.native && !needs_amber(&connection.right, ctx) && ctx.echo_return().is_none() {
-        return vec![raw(command_literal_from_command(command, ctx))];
+        return vec![FragmentKind::raw(command_literal_from_command(
+            command, ctx,
+        ))];
     }
 
     let then_body = render_block(std::slice::from_ref(connection.right.as_ref()), ctx, false);
     let mut fragments = Vec::new();
     if let Some(setup) = condition.setup {
-        fragments.push(raw(setup));
+        fragments.push(FragmentKind::raw(setup));
     }
     fragments.push(
         IfFragment {

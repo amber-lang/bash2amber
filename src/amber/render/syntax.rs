@@ -67,54 +67,23 @@ pub(super) fn is_reserved_keyword(word: &str) -> bool {
     RESERVED_KEYWORDS.contains(&word)
 }
 
-/// Result of analyzing a function body for positional parameters
-#[derive(Debug, Clone, Copy, Default)]
-pub(super) struct FunctionTraits {
-    /// Maximum positional parameter used ($1, $2, etc.)
-    pub(super) arity: usize,
-    /// Whether the function uses variadic parameters ($@ or $*)
-    pub(super) is_variadic: bool,
+/// Returns the highest positional parameter index referenced (`$1`, `${2}`, ...).
+pub(super) fn detect_function_arity(commands: &[Command]) -> usize {
+    commands.iter().map(detect_command_arity).max().unwrap_or(0)
 }
 
-impl FunctionTraits {
-    fn merge(self, other: Self) -> Self {
-        Self {
-            arity: self.arity.max(other.arity),
-            is_variadic: self.is_variadic || other.is_variadic,
-        }
-    }
-}
-
-/// Analyze function body for arity and variadic usage in a single pass
-pub(super) fn detect_function_traits(commands: &[Command]) -> FunctionTraits {
-    commands
-        .iter()
-        .map(detect_command_traits)
-        .fold(FunctionTraits::default(), FunctionTraits::merge)
-}
-
-fn detect_command_traits(command: &Command) -> FunctionTraits {
+fn detect_command_arity(command: &Command) -> usize {
     let own = command
         .own_words()
         .into_iter()
-        .map(analyze_text)
-        .fold(FunctionTraits::default(), FunctionTraits::merge);
+        .map(max_positional_reference)
+        .max()
+        .unwrap_or(0);
     command
         .children()
         .into_iter()
-        .map(detect_command_traits)
-        .fold(own, FunctionTraits::merge)
-}
-
-/// Analyze text for positional references and variadic usage
-fn analyze_text(text: &str) -> FunctionTraits {
-    FunctionTraits {
-        arity: max_positional_reference(text),
-        is_variadic: text.contains("$@")
-            || text.contains("$*")
-            || text.contains("${@")
-            || text.contains("${*"),
-    }
+        .map(detect_command_arity)
+        .fold(own, usize::max)
 }
 
 fn max_positional_reference(text: &str) -> usize {
