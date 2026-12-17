@@ -1,6 +1,6 @@
 use super::{FragmentKind, FragmentRenderable, TranslateMetadata};
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct BlockFragment {
     pub statements: Vec<FragmentKind>,
     pub increase_indent: bool,
@@ -13,10 +13,6 @@ impl BlockFragment {
             increase_indent,
         }
     }
-
-    pub fn append(&mut self, statement: FragmentKind) {
-        self.statements.push(statement);
-    }
 }
 
 impl FragmentRenderable for BlockFragment {
@@ -27,19 +23,9 @@ impl FragmentRenderable for BlockFragment {
 
         let mut result = Vec::new();
         for statement in self.statements {
-            match statement {
-                FragmentKind::Block(block) => {
-                    let rendered = block.to_string(meta);
-                    if !rendered.is_empty() {
-                        result.push(rendered);
-                    }
-                }
-                _ => {
-                    let rendered = statement.to_string(meta);
-                    if !rendered.is_empty() {
-                        result.push(rendered);
-                    }
-                }
+            let rendered = statement.to_string(meta);
+            if !rendered.is_empty() {
+                result.push(rendered);
             }
         }
 

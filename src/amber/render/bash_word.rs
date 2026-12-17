@@ -118,10 +118,6 @@ pub(crate) fn parse_word_parts(word: &str, ctx: &RenderContext) -> Option<Vec<Wo
             '*' | '?' | '[' | '{' | '`' | '<' | '>' | '(' | ')' | '|' | '&' | ';' => return None,
             // `~` expands at the start of a word and after `=` or `:`.
             '~' if i == 0 || matches!(chars[i - 1], '=' | ':') => return None,
-            '=' if i == 0 => {
-                literal.push(ch);
-                i += 1;
-            }
             _ => {
                 literal.push(ch);
                 i += 1;
@@ -271,7 +267,7 @@ pub(crate) fn has_unquoted_text_expansion(parts: &[WordPart]) -> bool {
 }
 
 /// Escapes plain text so it can be placed inside an Amber text literal.
-pub(crate) fn escape_amber_text(text: &str) -> String {
+fn escape_amber_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
         match ch {

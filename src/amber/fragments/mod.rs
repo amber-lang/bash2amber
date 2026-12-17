@@ -36,10 +36,6 @@ impl TranslateMetadata {
         self.indent = self.indent.saturating_sub(1);
     }
 
-    pub(crate) fn gen_indent(&self) -> String {
-        self.pad()
-    }
-
     pub(crate) fn pad(&self) -> String {
         "    ".repeat(self.indent)
     }
@@ -48,21 +44,6 @@ impl TranslateMetadata {
 pub trait FragmentRenderable: Sized {
     fn to_string(self, meta: &mut TranslateMetadata) -> String;
     fn to_frag(self) -> FragmentKind;
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct Fragments {
-    pub fragment: FragmentKind,
-}
-
-impl FragmentRenderable for Fragments {
-    fn to_string(self, meta: &mut TranslateMetadata) -> String {
-        self.fragment.to_string(meta)
-    }
-
-    fn to_frag(self) -> FragmentKind {
-        self.fragment
-    }
 }
 
 #[derive(Debug, Clone)]
@@ -75,12 +56,6 @@ pub enum FragmentKind {
     Function(FunctionFragment),
     IfChain(IfChainFragment),
     VarStmt(VarStmtFragment),
-}
-
-impl Default for FragmentKind {
-    fn default() -> Self {
-        BlockFragment::new(Vec::new(), false).to_frag()
-    }
 }
 
 impl FragmentKind {

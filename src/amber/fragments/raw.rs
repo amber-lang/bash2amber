@@ -7,7 +7,7 @@ pub struct RawFragment {
 
 impl FragmentRenderable for RawFragment {
     fn to_string(self, meta: &mut TranslateMetadata) -> String {
-        format!("{}{}", meta.gen_indent(), self.value)
+        format!("{}{}", meta.pad(), self.value)
     }
 
     fn to_frag(self) -> FragmentKind {

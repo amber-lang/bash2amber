@@ -1,7 +1,7 @@
 use crate::bash::ast::*;
 
 use crate::amber::fragments::{
-    BlockFragment, FragmentKind, FragmentRenderable, IfChainBranch, IfChainFragment, RawFragment,
+    BlockFragment, FragmentKind, FragmentRenderable, IfChainBranch, IfChainFragment,
 };
 
 use super::analysis::assigned_names;
@@ -25,11 +25,8 @@ pub(super) struct CStyleForRangeSpec {
 }
 
 /// Translates `for ((i = a; i < b; i++))` into an Amber range when the loop
-/// counts by one and the body does not modify the counter.
-pub(super) fn parse_c_style_for_range(
-    for_cmd: &CStyleForCommand,
-    ctx: &RenderContext,
-) -> Option<CStyleForRangeSpec> {
+/// counts by one between integer literals and the body does not modify the counter.
+pub(super) fn parse_c_style_for_range(for_cmd: &CStyleForCommand) -> Option<CStyleForRangeSpec> {
     let init = strip_all_spaces(&for_cmd.init);
     let condition = strip_all_spaces(&for_cmd.condition);
     let update = strip_all_spaces(&for_cmd.update);
@@ -60,29 +57,28 @@ pub(super) fn parse_c_style_for_range(
         return None;
     }
 
-    let start = parse_c_style_bound_expr(start_raw, ctx)?;
-    let end = parse_c_style_bound_expr(end_raw, ctx)?;
+    if !is_int_literal(start_raw) || !is_int_literal(end_raw) {
+        return None;
+    }
+    let start: i64 = start_raw.parse().ok()?;
+    let end: i64 = end_raw.parse().ok()?;
 
     // A range does not run when it is empty in the counting direction, but
     // Amber ranges count in whichever direction the bounds point to.
-    if let (Ok(start), Ok(end)) = (start.parse::<i64>(), end.parse::<i64>()) {
-        let runs = match op {
-            "<" => start < end,
-            "<=" => start <= end,
-            ">" => start > end,
-            _ => start >= end,
-        };
-        if !runs {
-            return None;
-        }
-    } else {
+    let runs = match op {
+        "<" => start < end,
+        "<=" => start <= end,
+        ">" => start > end,
+        _ => start >= end,
+    };
+    if !runs {
         return None;
     }
 
     Some(CStyleForRangeSpec {
         variable: variable.to_string(),
-        start,
-        end,
+        start: start_raw.to_string(),
+        end: end_raw.to_string(),
         inclusive: op.ends_with('='),
     })
 }
@@ -117,18 +113,6 @@ fn parse_c_style_update(update: &str, variable: &str) -> Option<CStyleUpdateKind
         || update == format!("{variable}-=1")
     {
         return Some(CStyleUpdateKind::Decrement);
-    }
-    None
-}
-
-fn parse_c_style_bound_expr(raw: &str, ctx: &RenderContext) -> Option<String> {
-    if is_int_literal(raw) {
-        return Some(raw.to_string());
-    }
-    let name = raw.strip_prefix('$').unwrap_or(raw);
-    if is_identifier(name) {
-        let alias = ctx.resolve_var(name)?;
-        return (ctx.alias_type(&alias) == VarType::Int).then_some(alias);
     }
     None
 }
@@ -212,7 +196,7 @@ pub(super) fn render_arithmetic_assignment(
         let alias = ctx.declare_var_typed(&assignment.raw_name, ty);
         format!("let {alias} = {coerced}")
     };
-    Some(RawFragment { value: statement }.to_frag())
+    Some(FragmentKind::raw(statement))
 }
 
 fn strip_all_spaces(input: &str) -> String {
@@ -287,10 +271,10 @@ pub(super) fn render_tail_return_expr(
 }
 
 fn case_fallback(case_cmd: &CaseCommand, ctx: &RenderContext) -> FragmentKind {
-    RawFragment {
-        value: statement_from_command(&Command::Case(case_cmd.clone()), ctx),
-    }
-    .to_frag()
+    FragmentKind::raw(statement_from_command(
+        &Command::Case(case_cmd.clone()),
+        ctx,
+    ))
 }
 
 pub(super) fn render_case(
@@ -407,11 +391,7 @@ const GLOB_MATCH_HELPER: &str = "bash_glob_match";
 
 /// Condition matching `subject` against a literal glob pattern (`*.txt`,
 /// `[0-9]*`).
-pub(super) fn render_glob_condition(
-    subject: &str,
-    pattern: &str,
-    ctx: &RenderContext,
-) -> Option<String> {
+fn render_glob_condition(subject: &str, pattern: &str, ctx: &RenderContext) -> Option<String> {
     if pattern.contains(['\'', '"', '\\', '$', '`', '(', ')', '|']) {
         return None;
     }

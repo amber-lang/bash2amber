@@ -1,9 +1,7 @@
 use crate::bash::ast::*;
 
 use crate::amber::builtins;
-use crate::amber::fragments::{
-    BlockFragment, FragmentKind, FragmentRenderable, RawFragment, VarStmtFragment,
-};
+use crate::amber::fragments::{BlockFragment, FragmentKind, FragmentRenderable, VarStmtFragment};
 
 use super::analysis::referenced_names;
 use super::bash_word::{has_unquoted_redirection, word_literal_value};
@@ -35,7 +33,7 @@ fn render_each(
     Some(FragmentKind::block(fragments))
 }
 
-/// Splits `local`/`declare` with several names or with the `-a`/`-r` flags
+/// Splits `local`/`declare` with several names or with the `-a` flag
 /// into single `local name[=value]` (or plain assignment) commands.
 fn split_declaration(simple: &SimpleCommand, ctx: &RenderContext) -> Option<Vec<SimpleCommand>> {
     let first = simple.words.first()?;
@@ -140,7 +138,7 @@ fn fallback_assignment(simple: &SimpleCommand, ctx: &mut RenderContext) -> Fragm
             }
         }
     }
-    fragments.push(raw(statement_from_command(
+    fragments.push(FragmentKind::raw(statement_from_command(
         &Command::Simple(simple.clone()),
         ctx,
     )));
@@ -194,7 +192,7 @@ pub(super) fn render_simple(
             && ctx.alias_type(&assignment.name).is_array()
             && let Some(items) = value.strip_prefix(&format!("{} + ", assignment.name))
         {
-            return Some(raw(format!("{} += {items}", assignment.name)));
+            return Some(FragmentKind::raw(format!("{} += {items}", assignment.name)));
         }
         return Some(
             VarStmtFragment {
@@ -214,7 +212,7 @@ pub(super) fn render_simple(
         if simple.words.first().is_some_and(|word| word == "return")
             && let Some(statement) = render_return(&simple.words[1..], ctx)
         {
-            return Some(raw(statement));
+            return Some(FragmentKind::raw(statement));
         }
 
         if simple.words.first().is_some_and(|word| word == "set")
@@ -231,7 +229,7 @@ pub(super) fn render_simple(
         }
 
         if let Some(call) = render_function_call_statement(simple, ctx) {
-            return Some(raw(call));
+            return Some(FragmentKind::raw(call));
         }
 
         if simple.words.first().is_some_and(|word| word == "echo")
@@ -240,10 +238,10 @@ pub(super) fn render_simple(
             if let Some(return_type) = ctx.echo_return() {
                 // The enclosing function returns its output (see `EchoReturnShapes`).
                 if let Some(value) = payload.coerce(return_type) {
-                    return Some(raw(format!("return {value}")));
+                    return Some(FragmentKind::raw(format!("return {value}")));
                 }
             } else {
-                return Some(raw(format!("echo({})", payload.code)));
+                return Some(FragmentKind::raw(format!("echo({})", payload.code)));
             }
         }
 
@@ -256,7 +254,7 @@ pub(super) fn render_simple(
                 VarType::Int => format!("{output} as Int"),
                 _ => output,
             };
-            return Some(raw(format!("return {output}")));
+            return Some(FragmentKind::raw(format!("return {output}")));
         }
 
         if let Some(builtin) = builtins::render_builtin(simple, ctx) {
@@ -264,7 +262,7 @@ pub(super) fn render_simple(
                 Some(failable) => ctx.handle_failure(failable),
                 None => builtin,
             };
-            return Some(raw(statement));
+            return Some(FragmentKind::raw(statement));
         }
     }
 
@@ -359,14 +357,10 @@ fn render_set(args: &[String], ctx: &RenderContext) -> Option<FragmentKind> {
     }
     let mut words = vec!["set".to_string()];
     words.extend(kept);
-    Some(raw(command_literal_from_command(
+    Some(FragmentKind::raw(command_literal_from_command(
         &Command::Simple(SimpleCommand { words }),
         ctx,
     )))
-}
-
-fn raw(value: String) -> FragmentKind {
-    RawFragment { value }.to_frag()
 }
 
 fn render_function_call_statement(
@@ -390,8 +384,7 @@ fn render_function_call_statement(
         return Some(format!("echo({expr})"));
     }
 
-    if sig.returns_value
-        && let Some(type_signature) = sig.typed_signature
+    if let Some(type_signature) = sig.typed_signature
         && let TypeCommentReturnContract::TypedVariable { variable_name, .. } =
             type_signature.return_contract
     {

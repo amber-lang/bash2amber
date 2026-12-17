@@ -275,10 +275,6 @@ fn parse_arithmetic(meta: &mut DefaultMetadata) -> Result<Command, Failure> {
         )?;
     }
 
-    if !closed {
-        return error!(meta, None, "Unterminated arithmetic command");
-    }
-
     Ok(Command::Arithmetic(ArithmeticCommand {
         expression: expression.trim().to_string(),
     }))
@@ -1285,10 +1281,7 @@ fn split_subshell_parens(tokens: Vec<Token>) -> Vec<Token> {
                     | "while"
                     | "until"
                     | "time"
-            ) || (closing == 0 && word.is_empty()));
-        if closing > 0 {
-            command_start = false;
-        }
+            ) || word.is_empty());
     }
 
     result

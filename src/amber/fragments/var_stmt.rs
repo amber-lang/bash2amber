@@ -14,7 +14,7 @@ impl FragmentRenderable for VarStmtFragment {
         } else {
             format!("let {}", self.name)
         };
-        format!("{}{} = {}", meta.gen_indent(), lhs, self.value)
+        format!("{}{} = {}", meta.pad(), lhs, self.value)
     }
 
     fn to_frag(self) -> FragmentKind {
